@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-navy-950: #061529;
+  --color-navy-900: #0b2545;
+  --color-navy-800: #13315c;
+  --color-navy-700: #1b4965;
+  --color-sky-600: #0284c7;
+  --color-sky-500: #0ea5e9;
+  --color-gold-600: #a16207;
+  --color-gold-500: #d4a017;
+  --color-gold-100: #fef3c7;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes campusDrift {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.5%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes breezeLight {
+  0% {
+    transform: translate3d(-40%, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.22;
+  }
+  50% {
+    opacity: 0.14;
+  }
+  80% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate3d(140%, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes emblemBreathe {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+@keyframes portraitBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+.animate-campus-drift {
+  animation: campusDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-breeze-light {
+  animation: breezeLight 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-emblem-breathe {
+  animation: emblemBreathe 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-portrait-breathe {
+  animation: portraitBreathe 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-campus-drift,
+  .animate-breeze-light,
+  .animate-emblem-breathe,
+  .animate-portrait-breathe {
+    animation: none !important;
+  }
+}
+
+/* Print layout styling for official school documents */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-document {
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+}

@@ -1,0 +1,1002 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  Link2,
+  Loader2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { CLASSROOM_NAMES, SCHOOL_IDENTITY, SUBJECT_NAMES } from '../../lib/constants';
+import { exportDocumentToPdf, exportDocumentToWord } from '../../lib/exports';
+import { exportRowsToExcel } from '../../lib/tableExports';
+import { MENU_THEMES, getMenuTheme } from '../../lib/menuColors';
+import {
+  formatBahanAjarForExport,
+  getBahanAjarSummaryStats,
+} from '../../lib/bahanAjarLibrary';
+import {
+  fetchBahanAjarReadings,
+  fetchPublishedBahanAjar,
+  loadDraftBahanAjar,
+  publishBahanAjar,
+  resetDraftBahanAjar,
+  saveDraftBahanAjar,
+  unpublishBahanAjar,
+} from '../../lib/bahanAjarStore';
+import type {
+  BahanAjarModule,
+  BahanAjarPublishedItem,
+  BahanAjarReadingRecord,
+} from '../../lib/bahanAjarTypes';
+import type { AuthUser } from '../../types/app';
+import { NoticeBanner } from '../ui/NoticeBanner';
+import { BahanAjarImportPanel, type BahanAjarImportChannel } from './BahanAjarImportPanel';
+
+interface BahanAjarLibraryPanelProps {
+  selectedSubject: string;
+  onChangeSubject: (subject: string) => void;
+  selectedGrade: 'X' | 'XI' | 'XII';
+  selectedClass: string;
+  selectedSemester: 'Ganjil' | 'Genap';
+  user: AuthUser | null;
+}
+
+type PanelMode = 'kelola' | 'semua-mapel' | 'progres-siswa';
+
+export function BahanAjarLibraryPanel({
+  selectedSubject,
+  onChangeSubject,
+  selectedGrade,
+  selectedClass,
+  selectedSemester,
+  user,
+}: BahanAjarLibraryPanelProps) {
+  const [panelMode, setPanelMode] = useState<PanelMode>('kelola');
+  const [modules, setModules] = useState<BahanAjarModule[]>(() =>
+    loadDraftBahanAjar(selectedSubject),
+  );
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [publishedList, setPublishedList] = useState<BahanAjarPublishedItem[]>([]);
+  const [readings, setReadings] = useState<BahanAjarReadingRecord[]>([]);
+  const [loadingReadings, setLoadingReadings] = useState(false);
+
+  // Publikasi ke Ruang Murid
+  const [targetClass, setTargetClass] = useState<string>('Semua Kelas');
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [confirmUnpublishId, setConfirmUnpublishId] = useState<string | null>(null);
+
+  // Panel impor otomatis
+  const [importChannel, setImportChannel] = useState<BahanAjarImportChannel | null>(null);
+
+  // Form tambah / edit manual
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftChapter, setDraftChapter] = useState(`Bab Baru · Semester ${selectedSemester}`);
+  const [draftSemester, setDraftSemester] = useState<'Ganjil' | 'Genap'>(selectedSemester);
+  const [draftMinutes, setDraftMinutes] = useState(30);
+  const [draftObjectives, setDraftObjectives] = useState('');
+  const [draftSummary, setDraftSummary] = useState('');
+  const [draftBody, setDraftBody] = useState('');
+  const [draftExample, setDraftExample] = useState('');
+  const [draftReflections, setDraftReflections] = useState('');
+  const [draftTask, setDraftTask] = useState('');
+
+  const [notice, setNotice] = useState<{
+    variant: 'success' | 'warning' | 'error' | 'info';
+    message: string;
+  } | null>(null);
+
+  const stats = useMemo(() => getBahanAjarSummaryStats(), []);
+
+  useEffect(() => {
+    const next = loadDraftBahanAjar(selectedSubject);
+    setModules(next);
+    setActiveId(next[0]?.id || null);
+    setShowForm(false);
+    setImportChannel(null);
+    setEditingId(null);
+  }, [selectedSubject]);
+
+  const loadPublished = useCallback(async () => {
+    const res = await fetchPublishedBahanAjar();
+    setPublishedList(res.data || []);
+  }, []);
+
+  const loadReadings = useCallback(async () => {
+    setLoadingReadings(true);
+    try {
+      const res = await fetchBahanAjarReadings({ subject: selectedSubject });
+      setReadings(res.data || []);
+    } finally {
+      setLoadingReadings(false);
+    }
+  }, [selectedSubject]);
+
+  useEffect(() => {
+    void loadPublished();
+  }, [loadPublished]);
+
+  useEffect(() => {
+    if (panelMode === 'progres-siswa') {
+      void loadReadings();
+    }
+  }, [panelMode, loadReadings]);
+
+  const activeModule = useMemo(
+    () => modules.find((m) => m.id === activeId) || modules[0] || null,
+    [modules, activeId],
+  );
+
+  function isModulePublished(modId: string): BahanAjarPublishedItem | undefined {
+    return publishedList.find((p) => p.id === modId);
+  }
+
+  function openNewForm() {
+    setImportChannel(null);
+    setEditingId(null);
+    setDraftTitle('');
+    setDraftChapter(`Bab ${modules.length + 1} · Semester ${selectedSemester}`);
+    setDraftSemester(selectedSemester);
+    setDraftMinutes(30);
+    setDraftObjectives('Memahami konsep utama materi ini.\nMenerapkan pengetahuan dalam kehidupan sehari-hari.');
+    setDraftSummary('');
+    setDraftBody('');
+    setDraftExample('');
+    setDraftReflections('Sebutkan satu hal baru yang Anda pahami dari bacaan ini!\nBagaimana penerapan materi ini di lingkungan sekolah?');
+    setDraftTask('Tuliskan ringkasan 1 paragraf mengenai poin utama materi ini di buku catatan Anda.');
+    setShowForm(true);
+  }
+
+  function openEditForm(mod: BahanAjarModule) {
+    setImportChannel(null);
+    setEditingId(mod.id);
+    setDraftTitle(mod.title);
+    setDraftChapter(mod.chapterLabel);
+    setDraftSemester(mod.semester);
+    setDraftMinutes(mod.estimatedMinutes);
+    setDraftObjectives(mod.learningObjectives.join('\n'));
+    setDraftSummary(mod.summary);
+    setDraftBody(mod.sections.map((s) => `## ${s.heading}\n${s.body}`).join('\n\n'));
+    setDraftExample(mod.workedExample || '');
+    setDraftReflections(mod.reflectionQuestions.join('\n'));
+    setDraftTask(mod.practiceTask);
+    setShowForm(true);
+  }
+
+  function parseSectionsFromTextarea(raw: string): Array<{ heading: string; body: string }> {
+    const blocks = raw
+      .split(/\n{2,}/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (blocks.length === 0) return [];
+    return blocks.map((blk, idx) => {
+      const lines = blk.split('\n');
+      if (lines[0].startsWith('##')) {
+        return {
+          heading: lines[0].replace(/^#+\s*/, '').trim() || `Sub-Bab ${idx + 1}`,
+          body: lines.slice(1).join('\n').trim() || blk,
+        };
+      }
+      return {
+        heading: `Bagian ${idx + 1}`,
+        body: blk,
+      };
+    });
+  }
+
+  function handleSaveManualForm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draftTitle.trim() || !draftBody.trim()) {
+      setNotice({ variant: 'warning', message: 'Judul dan uraian materi bacaan wajib diisi.' });
+      return;
+    }
+
+    const sections = parseSectionsFromTextarea(draftBody);
+    const built: BahanAjarModule = {
+      id: editingId || `ba-manual-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      subjectName: selectedSubject,
+      chapterNumber: editingId
+        ? modules.find((m) => m.id === editingId)?.chapterNumber || modules.length + 1
+        : modules.length + 1,
+      chapterLabel: draftChapter.trim() || `Bab ${modules.length + 1}`,
+      title: draftTitle.trim(),
+      fase: selectedGrade === 'X' ? 'Fase E' : 'Fase F',
+      semester: draftSemester,
+      estimatedMinutes: Math.max(5, Math.min(180, draftMinutes || 30)),
+      learningObjectives: draftObjectives.split('\n').map((s) => s.trim()).filter(Boolean),
+      summary: draftSummary.trim() || sections[0]?.body.slice(0, 220) || draftTitle.trim(),
+      sections,
+      keyConcepts: editingId ? modules.find((m) => m.id === editingId)?.keyConcepts || [] : [],
+      workedExample: draftExample.trim() || undefined,
+      reflectionQuestions: draftReflections.split('\n').map((s) => s.trim()).filter(Boolean),
+      practiceTask: draftTask.trim() || 'Buat ringkasan singkat dari bacaan di atas.',
+      sourceLabel: editingId ? modules.find((m) => m.id === editingId)?.sourceLabel || 'Disusun Guru' : 'Disusun Guru',
+    };
+
+    const next = editingId
+      ? modules.map((m) => (m.id === editingId ? built : m))
+      : [built, ...modules];
+    setModules(next);
+    setActiveId(built.id);
+    saveDraftBahanAjar(selectedSubject, next);
+    setShowForm(false);
+    setEditingId(null);
+    setNotice({
+      variant: 'success',
+      message: editingId
+        ? 'Perubahan bahan ajar berhasil disimpan. Klik Perbarui di Ruang Murid bila modul sudah dipublikasikan.'
+        : 'Bahan ajar baru berhasil ditambahkan ke daftar siap pakai.',
+    });
+  }
+
+  function handleDeleteModule(id: string) {
+    const next = modules.filter((m) => m.id !== id);
+    setModules(next);
+    saveDraftBahanAjar(selectedSubject, next);
+    if (activeId === id) setActiveId(next[0]?.id || null);
+    setNotice({ variant: 'info', message: 'Bahan ajar dihapus dari daftar lokal mata pelajaran ini.' });
+  }
+
+  function handleResetLibrary() {
+    const restored = resetDraftBahanAjar(selectedSubject);
+    setModules(restored);
+    setActiveId(restored[0]?.id || null);
+    setNotice({
+      variant: 'info',
+      message: `Daftar bahan ajar ${selectedSubject} dikembalikan ke modul acuan standar siap pakai.`,
+    });
+  }
+
+  async function handlePublishModule(mod: BahanAjarModule) {
+    setPublishingId(mod.id);
+    setNotice(null);
+    try {
+      const res = await publishBahanAjar({
+        ...mod,
+        gradeLevel: selectedGrade,
+        targetClass,
+        academicYear: SCHOOL_IDENTITY.defaultAcademicYear,
+        publishedByName: user?.fullName || `Guru ${selectedSubject}`,
+        publishedByEmail: user?.email,
+      });
+      await loadPublished();
+      setNotice({
+        variant: res.source === 'server' ? 'success' : 'warning',
+        message: res.message,
+      });
+    } finally {
+      setPublishingId(null);
+    }
+  }
+
+  async function handleUnpublish(id: string) {
+    const res = await unpublishBahanAjar(id);
+    setConfirmUnpublishId(null);
+    await loadPublished();
+    setNotice({ variant: 'info', message: res.message });
+  }
+
+  async function handleSaveImportedModule(mod: BahanAjarModule, publishImmediately: boolean) {
+    const next = [mod, ...modules];
+    setModules(next);
+    setActiveId(mod.id);
+    saveDraftBahanAjar(selectedSubject, next);
+    setImportChannel(null);
+
+    if (publishImmediately) {
+      await handlePublishModule(mod);
+      return;
+    }
+
+    setNotice({
+      variant: 'success',
+      message: `Bahan ajar "${mod.title}" berhasil dibuat otomatis dan ditambahkan ke daftar ${selectedSubject}.`,
+    });
+  }
+
+  function handleExportDoc(kind: 'word' | 'pdf', mod: BahanAjarModule) {
+    const content = formatBahanAjarForExport(mod, {
+      gradeLevel: selectedGrade,
+      academicYear: SCHOOL_IDENTITY.defaultAcademicYear,
+      teacherName: user?.fullName,
+      teacherNip: user?.nip || undefined,
+    });
+    const docTitle = `Bahan Ajar - ${mod.subjectName} - ${mod.title}`;
+    const subtitle = `SMAN 2 Buay Bahuga · Kelas ${selectedGrade} · Semester ${mod.semester} · ${SCHOOL_IDENTITY.defaultAcademicYear}`;
+    const meta = {
+      teacherName: user?.fullName,
+      teacherNip: user?.nip || undefined,
+    };
+    if (kind === 'word') {
+      void exportDocumentToWord(docTitle, subtitle, content, meta);
+    } else {
+      exportDocumentToPdf(docTitle, subtitle, content, meta);
+    }
+  }
+
+  function handleExportReadingsExcel() {
+    if (readings.length === 0) return;
+    exportRowsToExcel(
+      `Progres_Baca_${selectedSubject.replace(/\s+/g, '_')}.xlsx`,
+      `Progres Baca ${selectedSubject}`,
+      readings.map((r) => ({
+        'Waktu Kirim': new Date(r.submittedAt).toLocaleString('id-ID'),
+        'Nama Siswa': r.studentName,
+        Kelas: r.className,
+        NISN: r.nisn || '-',
+        'Judul Bahan Ajar': r.moduleTitle,
+        Semester: r.semester,
+        'Jawaban Refleksi': (r.reflectionAnswers || []).filter(Boolean).join(' | ') || '-',
+        'Tugas Mandiri': r.practiceResponse || '-',
+      })),
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Header Ringkasan */}
+      <div className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50 via-white to-sky-50 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Bahan Ajar &amp; Bacaan Siswa Siap Pakai</span>
+            </div>
+            <h3 className="text-base font-bold text-navy-900 sm:text-lg">
+              {selectedSubject} — Kelas {selectedGrade} (Semester {selectedSemester})
+            </h3>
+            <p className="max-w-2xl text-xs text-slate-600">
+              Seluruh <strong>{stats.subjectCount} mata pelajaran</strong> sudah terisi{' '}
+              <strong>{stats.totalModules} modul bacaan lengkap</strong> ({stats.ganjilCount} Ganjil + {stats.genapCount} Genap)
+              lengkap dengan tujuan pembelajaran, glosarium, contoh kasus, refleksi, dan tugas mandiri. Guru tinggal klik{' '}
+              <strong>Publikasikan ke Ruang Murid</strong> atau tambah lewat <strong>Impor / Link / Foto</strong>.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-teal-200 bg-white px-3 py-2">
+              <p className="font-mono text-lg font-extrabold text-teal-700 tabular-nums">{stats.subjectCount}</p>
+              <p className="text-[10px] font-semibold text-slate-600">Mapel Terisi</p>
+            </div>
+            <div className="rounded-lg border border-blue-200 bg-white px-3 py-2">
+              <p className="font-mono text-lg font-extrabold text-blue-700 tabular-nums">{stats.totalModules}</p>
+              <p className="text-[10px] font-semibold text-slate-600">Modul Siap Baca</p>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2">
+              <p className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">{publishedList.length}</p>
+              <p className="text-[10px] font-semibold text-slate-600">Dipublikasikan</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-teal-200/60 pt-3">
+          <button
+            type="button"
+            onClick={() => setPanelMode('kelola')}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              panelMode === 'kelola' ? MENU_THEMES.teal.active : MENU_THEMES.teal.inactive
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Kelola Bahan Ajar Mapel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanelMode('semua-mapel')}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              panelMode === 'semua-mapel' ? MENU_THEMES.indigo.active : MENU_THEMES.indigo.inactive
+            }`}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>Daftar 27 Mapel Terisi</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanelMode('progres-siswa')}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              panelMode === 'progres-siswa' ? MENU_THEMES.emerald.active : MENU_THEMES.emerald.inactive
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Progres Baca &amp; Refleksi Siswa</span>
+          </button>
+        </div>
+      </div>
+
+      {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
+
+      {/* MODE 1: KATALOG 27 MAPEL */}
+      {panelMode === 'semua-mapel' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <div>
+            <h4 className="text-sm font-bold text-navy-900">Katalog Bahan Ajar Seluruh 27 Mata Pelajaran</h4>
+            <p className="text-xs text-slate-500">
+              Klik mata pelajaran untuk membuka modul bacaan Semester Ganjil dan Genap yang sudah siap diterbitkan ke Ruang Murid.
+            </p>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {SUBJECT_NAMES.map((subject, idx) => {
+              const theme = getMenuTheme(idx);
+              const pubCount = publishedList.filter((p) => p.subjectName === subject).length;
+              const isSelected = subject === selectedSubject;
+              return (
+                <button
+                  key={subject}
+                  type="button"
+                  onClick={() => {
+                    onChangeSubject(subject);
+                    setPanelMode('kelola');
+                  }}
+                  className={`flex items-center justify-between rounded-lg border p-3 text-left transition-all cursor-pointer ${
+                    isSelected ? theme.active : theme.inactive
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="truncate text-xs font-bold">{idx + 1}. {subject}</p>
+                    <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-white/90' : 'opacity-80'}`}>
+                      2 modul lengkap (Ganjil &amp; Genap)
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                      isSelected
+                        ? theme.activeBadge
+                        : pubCount > 0
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-white/80 text-slate-700'
+                    }`}
+                  >
+                    {pubCount > 0 ? `${pubCount} Terbit` : 'Siap'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* MODE 2: PROGRES BACA & REFLEKSI SISWA */}
+      {panelMode === 'progres-siswa' && (
+        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div>
+              <h4 className="text-sm font-bold text-navy-900">
+                Rekap Progres Baca &amp; Refleksi Siswa — {selectedSubject}
+              </h4>
+              <p className="text-xs text-slate-500">
+                Daftar siswa yang telah menyelesaikan bahan bacaan dan mengirim jawaban refleksi/tugas mandiri di Ruang Murid.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadReadings()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingReadings ? 'animate-spin' : ''}`} />
+                <span>Muat Ulang</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportReadingsExcel}
+                disabled={readings.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Unduh Excel</span>
+              </button>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5">Siswa</th>
+                  <th className="px-4 py-2.5">Kelas</th>
+                  <th className="px-4 py-2.5">Bahan Ajar</th>
+                  <th className="px-4 py-2.5">Ringkasan Refleksi</th>
+                  <th className="px-4 py-2.5">Waktu Kirim</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loadingReadings ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                      Memuat progres baca siswa...
+                    </td>
+                  </tr>
+                ) : readings.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                      Belum ada siswa yang mengirim refleksi bacaan untuk mata pelajaran {selectedSubject}.
+                    </td>
+                  </tr>
+                ) : (
+                  readings.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-semibold text-navy-900">
+                        {r.studentName}
+                        {r.nisn && <span className="ml-1 font-mono text-[10px] text-slate-500">({r.nisn})</span>}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium">{r.className}</td>
+                      <td className="px-4 py-2.5 max-w-[200px] truncate">{r.moduleTitle}</td>
+                      <td className="px-4 py-2.5 max-w-[260px] truncate text-slate-600">
+                        {(r.reflectionAnswers || []).filter(Boolean).join(' · ') || r.practiceResponse || 'Selesai dibaca'}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500">
+                        {new Date(r.submittedAt).toLocaleString('id-ID')}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MODE 3: KELOLA BAHAN AJAR MAPEL */}
+      {panelMode === 'kelola' && (
+        <div className="space-y-4">
+          {/* Toolbar Aksi */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openNewForm}
+                className="inline-flex items-center gap-1.5 rounded-md border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Tambah Manual</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setImportChannel((prev) => (prev === 'impor' ? null : 'impor'));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  importChannel === 'impor' ? MENU_THEMES.emerald.active : MENU_THEMES.emerald.inactive
+                }`}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Impor Bahan Ajar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setImportChannel((prev) => (prev === 'link' ? null : 'link'));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  importChannel === 'link' ? MENU_THEMES.sky.active : MENU_THEMES.sky.inactive
+                }`}
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Link Materi / Soal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setImportChannel((prev) => (prev === 'foto' ? null : 'foto'));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  importChannel === 'foto' ? MENU_THEMES.violet.active : MENU_THEMES.violet.inactive
+                }`}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                <span>Foto Buku / Catatan</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleResetLibrary}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Acuan</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] font-semibold text-slate-600">Target Kelas:</label>
+              <select
+                value={targetClass}
+                onChange={(e) => setTargetClass(e.target.value)}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="Semua Kelas">Semua Kelas (X1–XII10)</option>
+                <option value={selectedClass}>Kelas Saat Ini ({selectedClass})</option>
+                {CLASSROOM_NAMES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Panel Pembuat Otomatis */}
+          {importChannel && (
+            <BahanAjarImportPanel
+              channel={importChannel}
+              onChangeChannel={setImportChannel}
+              selectedSubject={selectedSubject}
+              selectedGrade={selectedGrade}
+              selectedSemester={selectedSemester}
+              onSaveModule={handleSaveImportedModule}
+              onClose={() => setImportChannel(null)}
+            />
+          )}
+
+          {/* Form Tambah / Edit Manual */}
+          {showForm && (
+            <form
+              onSubmit={handleSaveManualForm}
+              className="rounded-xl border border-blue-200 bg-blue-50/40 p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-navy-900">
+                  {editingId ? 'Ubah Bahan Ajar' : 'Tambah Bahan Ajar Baru'} — {selectedSubject}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="rounded p-1 text-slate-500 hover:bg-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-6">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Judul Bahan Ajar</label>
+                  <input
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    placeholder="Contoh: Memahami Struktur Teks Eksposisi"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Label Bab</label>
+                  <input
+                    value={draftChapter}
+                    onChange={(e) => setDraftChapter(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Semester</label>
+                  <select
+                    value={draftSemester}
+                    onChange={(e) => setDraftSemester(e.target.value as 'Ganjil' | 'Genap')}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Menit</label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={180}
+                    value={draftMinutes}
+                    onChange={(e) => setDraftMinutes(Number(e.target.value) || 30)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Ringkasan / Pengantar</label>
+                <textarea
+                  rows={2}
+                  value={draftSummary}
+                  onChange={(e) => setDraftSummary(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Uraian Materi Bacaan (pisahkan sub-bab dengan baris kosong; awali judul sub-bab dengan ##)
+                </label>
+                <textarea
+                  rows={6}
+                  value={draftBody}
+                  onChange={(e) => setDraftBody(e.target.value)}
+                  placeholder="## 1. Pengertian Utama&#10;Tuliskan uraian materi lengkap yang mudah dipahami siswa...&#10;&#10;## 2. Langkah Penerapan&#10;Tuliskan contoh dan penjelasannya..."
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Tujuan Pembelajaran (1 baris per poin)</label>
+                  <textarea
+                    rows={2}
+                    value={draftObjectives}
+                    onChange={(e) => setDraftObjectives(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Contoh Penerapan / Pembahasan</label>
+                  <textarea
+                    rows={2}
+                    value={draftExample}
+                    onChange={(e) => setDraftExample(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Pertanyaan Refleksi (1 baris per soal)</label>
+                  <textarea
+                    rows={2}
+                    value={draftReflections}
+                    onChange={(e) => setDraftReflections(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Tugas Mandiri Siswa</label>
+                  <textarea
+                    rows={2}
+                    value={draftTask}
+                    onChange={(e) => setDraftTask(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="rounded-md border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-md bg-navy-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 cursor-pointer"
+                >
+                  Simpan Bahan Ajar
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Pilihan Kartu Modul + Pratinjau Lengkap */}
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-4 space-y-2.5">
+              {modules.map((mod, idx) => {
+                const pub = isModulePublished(mod.id);
+                const isActive = activeModule?.id === mod.id;
+                const theme = getMenuTheme(idx + 1);
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => setActiveId(mod.id)}
+                    className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer space-y-1 ${
+                      isActive ? theme.active : theme.inactive
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold opacity-90">{mod.chapterLabel}</span>
+                      {pub && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            isActive ? 'bg-white/25 text-white' : 'bg-emerald-600 text-white'
+                          }`}
+                        >
+                          TERBIT
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-bold leading-snug">{mod.title}</p>
+                    <div className={`flex flex-wrap items-center gap-2 text-[10px] ${isActive ? 'text-white/90' : 'opacity-80'}`}>
+                      <span>{mod.semester}</span>
+                      <span>·</span>
+                      <span>±{mod.estimatedMinutes} mnt</span>
+                      {mod.isAiGenerated && (
+                        <span className="inline-flex items-center gap-0.5 font-bold">
+                          <Sparkles className="h-2.5 w-2.5" /> Otomatis
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="lg:col-span-8">
+              {activeModule ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          {activeModule.chapterLabel}
+                        </span>
+                        <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                          {activeModule.fase}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                          <Clock className="h-3 w-3" /> ±{activeModule.estimatedMinutes} menit baca
+                        </span>
+                        {isModulePublished(activeModule.id) && (
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Aktif di Ruang Murid ({isModulePublished(activeModule.id)?.targetClass})
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="text-base font-bold text-navy-900">{activeModule.title}</h4>
+                      <p className="text-xs text-slate-600">{activeModule.summary}</p>
+                    </div>
+                  </div>
+
+                  {/* Aksi Publikasi & Ekspor */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={publishingId === activeModule.id}
+                        onClick={() => void handlePublishModule(activeModule)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                      >
+                        {publishingId === activeModule.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isModulePublished(activeModule.id)
+                            ? 'Perbarui di Ruang Murid'
+                            : 'Publikasikan ke Ruang Murid'}
+                        </span>
+                      </button>
+
+                      {isModulePublished(activeModule.id) && (
+                        confirmUnpublishId === activeModule.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleUnpublish(activeModule.id)}
+                              className="rounded bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                            >
+                              Ya, Tarik
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmUnpublishId(null)}
+                              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnpublishId(activeModule.id)}
+                            className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          >
+                            Tarik
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(activeModule)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Ubah</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExportDoc('word', activeModule)}
+                        className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100 cursor-pointer"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>Word</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExportDoc('pdf', activeModule)}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteModule(activeModule.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                        title="Hapus bahan ajar"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Isi Pratinjau Bahan Bacaan */}
+                  <div className="space-y-3 text-sm">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-900">Tujuan Pembelajaran</p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-emerald-950">
+                        {activeModule.learningObjectives.map((obj, i) => (
+                          <li key={i}>{obj}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {activeModule.sections.map((sec, i) => (
+                      <div key={i} className="space-y-1">
+                        <h5 className="text-sm font-bold text-navy-900">{sec.heading}</h5>
+                        <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-line">{sec.body}</p>
+                      </div>
+                    ))}
+
+                    {activeModule.keyConcepts.length > 0 && (
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3.5 space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-sky-900">Istilah &amp; Konsep Kunci</p>
+                        <div className="grid gap-1.5 sm:grid-cols-2">
+                          {activeModule.keyConcepts.map((kc, i) => (
+                            <div key={i} className="rounded border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
+                              <strong className="text-sky-900">{kc.term}:</strong> {kc.definition}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeModule.workedExample && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900">Contoh Penerapan / Pembahasan</p>
+                        <p className="mt-1 text-xs leading-relaxed text-amber-950 whitespace-pre-line">{activeModule.workedExample}</p>
+                      </div>
+                    )}
+
+                    <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-3.5 space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-violet-900">Refleksi &amp; Tugas Mandiri Siswa</p>
+                      <ol className="list-decimal pl-5 text-xs text-violet-950 space-y-0.5">
+                        {activeModule.reflectionQuestions.map((q, i) => (
+                          <li key={i}>{q}</li>
+                        ))}
+                      </ol>
+                      <p className="pt-1 text-xs text-violet-950">
+                        <strong>Tugas Mandiri:</strong> {activeModule.practiceTask}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-xs text-slate-500">
+                  Belum ada bahan ajar. Klik Tambah Manual, Impor, Link, atau Foto untuk mulai menyusun bahan ajar baru.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

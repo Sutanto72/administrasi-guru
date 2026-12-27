@@ -1,0 +1,6 @@
+{
+  "name": "Administrasi Guru SMAN 2 Buay Bahuga",
+  "description": "Sistem Informasi Administrasi dan Pembelajaran Digital Berbasis AI untuk SMAN 2 Buay Bahuga, Kecamatan Buay Bahuga, Kabupaten Way Kanan, Provinsi Lampung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

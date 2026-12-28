@@ -9,10 +9,12 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  RotateCcw,
   Send,
   Shuffle,
   Sparkles,
   Trash2,
+  Upload,
   Users,
   Utensils,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { buildWhatsAppShareUrl } from '../../lib/exportShareBridge';
 import { MENU_THEMES } from '../../lib/menuColors';
 import { isDriveUnauthorizedError, uploadBlobToUserDrive } from '../../lib/googleDrive';
+import { resizeStampFileToDataUrl } from '../../lib/kartuPelajarGenerator';
 import {
   LOGO_LAMPUNG_DATA_URL,
   LOGO_SMAN2_DATA_URL,
@@ -1699,6 +1702,141 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
                   </div>
                 </div>
 
+                {/* Pengaturan Manual Nama, NIP Kepala Sekolah, Tanggal & Stempel (sewaktu-waktu ganti kepsek) */}
+                <div className="rounded-md border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold text-navy-900">
+                      Kepala Sekolah &amp; Tanggal Kartu Ujian (Bisa Diubah Manual)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        commit({
+                          ...state,
+                          officers: {
+                            ...state.officers,
+                            principalName: 'Apriyani, S.Si., M.M.Pd.',
+                            principalNip: '19720405 200501 2 005',
+                            showPrincipalStamp: true,
+                            customPrincipalStampDataUrl: null,
+                          },
+                        });
+                        setCardFeedback({
+                          variant: 'info',
+                          message: 'Nama, NIP, dan stempel Kepala Sekolah dikembalikan ke data default.',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Reset Default</span>
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-semibold text-slate-600">Nama Kepala Sekolah</label>
+                      <input
+                        value={state.officers.principalName}
+                        onChange={(e) =>
+                          commit({
+                            ...state,
+                            officers: { ...state.officers, principalName: e.target.value },
+                          })
+                        }
+                        placeholder="Nama lengkap & gelar"
+                        className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-semibold text-slate-600">NIP Kepala Sekolah</label>
+                      <input
+                        value={state.officers.principalNip}
+                        onChange={(e) =>
+                          commit({
+                            ...state,
+                            officers: { ...state.officers, principalNip: e.target.value },
+                          })
+                        }
+                        placeholder="19720405 200501 2 005"
+                        className="w-full rounded border border-slate-300 bg-white px-2 py-1 font-mono text-[11px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-semibold text-slate-600">Tanggal Kartu Ujian</label>
+                      <input
+                        type="date"
+                        value={state.cardDateIso}
+                        onChange={(e) => commit({ ...state, cardDateIso: e.target.value })}
+                        className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px]"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={state.officers.showPrincipalStamp !== false}
+                        onChange={(e) =>
+                          commit({
+                            ...state,
+                            officers: { ...state.officers, showPrincipalStamp: e.target.checked },
+                          })
+                        }
+                        className="accent-navy-900"
+                      />
+                      <span>Tampilkan Stempel &amp; TTD</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-semibold text-navy-900 hover:bg-slate-50 cursor-pointer">
+                      <Upload className="h-3 w-3" />
+                      <span>Ganti Stempel/TTD</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          try {
+                            const dataUrl = await resizeStampFileToDataUrl(file, 420, 240);
+                            commit({
+                              ...state,
+                              officers: {
+                                ...state.officers,
+                                showPrincipalStamp: true,
+                                customPrincipalStampDataUrl: dataUrl,
+                              },
+                            });
+                            setCardFeedback({
+                              variant: 'success',
+                              message: 'Stempel & TTD Kepala Sekolah baru berhasil dipasang pada Kartu Ujian.',
+                            });
+                          } catch (err) {
+                            setCardFeedback({
+                              variant: 'error',
+                              message: err instanceof Error ? err.message : 'Gagal memuat gambar stempel/TTD.',
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                    {state.officers.customPrincipalStampDataUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          commit({
+                            ...state,
+                            officers: { ...state.officers, customPrincipalStampDataUrl: null },
+                          })
+                        }
+                        className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-900 cursor-pointer"
+                      >
+                        Pakai Stempel Default
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 {/* Ringkasan otomatis jumlah peserta per kelas X1–XII10 */}
                 {cardSummaryByClass.length > 0 && (
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
@@ -1961,14 +2099,16 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
                       <p>Buay Bahuga, {formatIndonesianDateFull(state.cardDateIso)}</p>
                       <p>Kepala Sekolah,</p>
                       <div className="relative h-10 my-0.5">
-                        <img
-                          src="/assets/stempel-ttd-kepsek.png"
-                          alt="Stempel dan Tanda Tangan Kepala Sekolah"
-                          className="absolute -left-5 -top-1 h-12 w-auto object-contain pointer-events-none"
-                        />
+                        {state.officers.showPrincipalStamp !== false && (
+                          <img
+                            src={state.officers.customPrincipalStampDataUrl || '/assets/stempel-ttd-kepsek.png'}
+                            alt="Stempel dan Tanda Tangan Kepala Sekolah"
+                            className="absolute -left-5 -top-1 h-12 w-auto object-contain pointer-events-none"
+                          />
+                        )}
                       </div>
-                      <p className="font-bold underline">{state.officers.principalName}</p>
-                      <p className="text-[7.5px]">NIP. {state.officers.principalNip}</p>
+                      <p className="font-bold underline">{state.officers.principalName || '-'}</p>
+                      <p className="text-[7.5px]">NIP. {state.officers.principalNip || '-'}</p>
                     </div>
                   </div>
                 </div>

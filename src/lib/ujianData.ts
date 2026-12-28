@@ -50,6 +50,8 @@ export interface ExamCommitteeOfficers {
   konsumsiName: string;
   principalName: string;
   principalNip: string;
+  showPrincipalStamp?: boolean;
+  customPrincipalStampDataUrl?: string | null;
 }
 
 export interface ExamKonsumsiState {

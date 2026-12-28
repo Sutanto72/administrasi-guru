@@ -1910,17 +1910,19 @@ export async function exportKartuUjianPdf(
     doc.text(`Buay Bahuga, ${dateText}`, sx, sy);
     doc.text('Kepala Sekolah,', sx, sy + 2.8);
 
-    if (stampDataUrl) {
+    const shouldShowStamp = state.officers.showPrincipalStamp !== false;
+    const activeStampUrl = state.officers.customPrincipalStampDataUrl || stampDataUrl;
+    if (shouldShowStamp && activeStampUrl) {
       // Slightly overlapping signature & stamp as on official school cards (441x254 aspect)
-      addImageSafe(doc, stampDataUrl, sx - 6.5, sy + 2.2, 26.5, 15.2);
+      addImageSafe(doc, activeStampUrl, sx - 6.5, sy + 2.2, 26.5, 15.2);
     }
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.4);
-    doc.text(state.officers.principalName, sx, sy + 15.0);
+    doc.text(state.officers.principalName || '-', sx, sy + 15.0);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(4.9);
-    doc.text(`NIP. ${state.officers.principalNip}`, sx, sy + 17.6);
+    doc.text(`NIP. ${state.officers.principalNip || '-'}`, sx, sy + 17.6);
   });
 
   triggerDownload(doc.output('blob'), `Kartu_Ujian_SMAN2BB_${safeSlug(state.academicYear)}.pdf`);

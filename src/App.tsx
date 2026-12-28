@@ -354,9 +354,9 @@ export default function App() {
               <div>
                 <h3 className="font-bold text-navy-900">1. Mengaktifkan Database Supabase</h3>
                 <p>
-                  Buka menu <strong>Database</strong> untuk mengunduh 3 file migrasi SQL (001 Skema Inti, 002 Aturan RLS,
-                  dan 003 Data Referensi 30 Rombel + 27 Mapel). Jalankan berurutan di Supabase SQL Editor, lalu tambahkan
-                  environment variable di panel Settings &gt; Secrets.
+                  {systemStatus?.showSqlMigrations
+                    ? 'Buka menu Database untuk mengunduh file migrasi SQL, jalankan berurutan di Supabase SQL Editor, lalu tambahkan environment variable di panel Settings > Secrets.'
+                    : 'Buka menu Database lalu tekan tombol "Uji Koneksi Sekarang" untuk memeriksa kesiapan layanan server sekolah.'}
                 </p>
               </div>
               <div>
@@ -398,7 +398,7 @@ export default function App() {
               onClick={() => navigate('pengaturan-supabase')}
               className="hover:text-navy-900 hover:underline cursor-pointer"
             >
-              Status Koneksi &amp; Migrasi SQL
+              {systemStatus?.showSqlMigrations ? 'Status Koneksi & Migrasi SQL' : 'Status Koneksi Database'}
             </button>
           </div>
         </div>

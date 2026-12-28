@@ -47,6 +47,7 @@ export interface SystemStatus {
     tataUsaha: boolean;
     guru: boolean;
   };
+  showSqlMigrations?: boolean;
 }
 
 export interface AuthUser {

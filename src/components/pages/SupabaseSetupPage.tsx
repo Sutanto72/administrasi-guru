@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Database,
   Download,
@@ -15,15 +15,11 @@ import {
   Youtube,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
-import {
-  COMBINED_SQL_FILE,
-  SQL_MIGRATIONS,
-  downloadSqlBlob,
-  getCombinedMigrationSql,
-} from '../../lib/migrations';
 import { SCHOOL_IDENTITY } from '../../lib/constants';
 import type { SystemStatus } from '../../types/app';
 import { NoticeBanner } from '../ui/NoticeBanner';
+
+type MigrationsModule = typeof import('../../lib/migrations');
 
 interface SupabaseSetupPageProps {
   systemStatus: SystemStatus | null;
@@ -31,12 +27,28 @@ interface SupabaseSetupPageProps {
 }
 
 export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSetupPageProps) {
+  const showAdminSetup = Boolean(systemStatus?.showSqlMigrations);
+  const [migrationsMod, setMigrationsMod] = useState<MigrationsModule | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [testingYt, setTestingYt] = useState(false);
   const [ytLiveStatus, setYtLiveStatus] = useState<SystemStatus['youtube'] | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+
+  useEffect(() => {
+    if (!showAdminSetup) {
+      setMigrationsMod(null);
+      return;
+    }
+    let active = true;
+    void import('../../lib/migrations').then((mod) => {
+      if (active) setMigrationsMod(mod);
+    });
+    return () => {
+      active = false;
+    };
+  }, [showAdminSetup]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -86,13 +98,24 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
   const YtIcon =
     yt?.status === 'Terhubung' ? CheckCircle2 : yt?.status === 'Gagal terhubung' ? XCircle : AlertTriangle;
 
+  const sqlMigrations = migrationsMod?.SQL_MIGRATIONS || [];
+  const combinedSqlFile = migrationsMod?.COMBINED_SQL_FILE || '';
+  const downloadSqlBlob = migrationsMod?.downloadSqlBlob;
+  const getCombinedMigrationSql = migrationsMod?.getCombinedMigrationSql;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900">Pengaturan Database Supabase & Integrasi YouTube</h2>
+          <h2 className="text-2xl font-bold text-navy-900">
+            {showAdminSetup
+              ? 'Pengaturan Database Supabase & Integrasi YouTube'
+              : 'Status Koneksi Database'}
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Migrasi SQL murni (anti-HTML), konfigurasi PostgreSQL, autentikasi, serta verifikasi OAuth 2.0 YouTube Data API.
+            {showAdminSetup
+              ? 'Migrasi SQL murni (anti-HTML), konfigurasi PostgreSQL, autentikasi, serta verifikasi OAuth 2.0 YouTube Data API.'
+              : 'Uji ketersediaan koneksi layanan database, AI, dan integrasi sekolah.'}
           </p>
         </div>
         <button
@@ -125,8 +148,14 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
             <StatusIcon className="h-5 w-5" />
             <span>{sb?.status || 'Memeriksa...'}</span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{sb?.message || 'Menghubungi server...'}</p>
-          {sb?.projectHost && (
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            {showAdminSetup
+              ? sb?.message || 'Menghubungi server...'
+              : sb?.status === 'Terhubung'
+                ? 'Database sekolah aktif dan siap digunakan.'
+                : 'Tekan tombol "Uji Koneksi Sekarang" untuk memeriksa status layanan.'}
+          </p>
+          {showAdminSetup && sb?.projectHost && (
             <p className="mt-1.5 font-mono text-[11px] text-slate-500">
               Host aktif: {sb.projectHost}
             </p>
@@ -138,9 +167,17 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
           <p className={`mt-2 text-lg font-bold ${systemStatus?.gemini.configured ? 'text-emerald-700' : 'text-amber-700'}`}>
             {systemStatus?.gemini.status || 'Memeriksa...'}
           </p>
-          <p className="mt-1.5 text-xs text-slate-600">
-            Model aktif: <span className="font-mono">{systemStatus?.gemini.model || 'gemini-helium'}</span>
-          </p>
+          {showAdminSetup ? (
+            <p className="mt-1.5 text-xs text-slate-600">
+              Model aktif: <span className="font-mono">{systemStatus?.gemini.model || 'gemini-helium'}</span>
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-slate-600">
+              {systemStatus?.gemini.configured
+                ? 'Layanan asisten AI siap digunakan.'
+                : 'Layanan AI belum aktif pada server.'}
+            </p>
+          )}
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -160,12 +197,23 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
             <YtIcon className="h-5 w-5" />
             <span>{yt?.status || 'Belum Terhubung'}</span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Kanal target: <span className="font-mono text-[11px]">{yt?.channelId || SCHOOL_IDENTITY.youtubeChannelId}</span>
-          </p>
+          {showAdminSetup ? (
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Kanal target: <span className="font-mono text-[11px]">{yt?.channelId || SCHOOL_IDENTITY.youtubeChannelId}</span>
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-slate-600">
+              {yt?.status === 'Terhubung'
+                ? 'Integrasi kanal YouTube aktif.'
+                : 'Status koneksi kanal resmi sekolah.'}
+            </p>
+          )}
         </div>
       </div>
 
+      {/* Bagian File Migrasi SQL, OAuth YouTube, dan Daftar Env hanya tampil di lingkungan AI Studio */}
+      {showAdminSetup && (
+        <>
       {/* File Migrasi SQL — Unduh Blob Murni & Salin Langsung */}
       <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -181,16 +229,18 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => void handleCopyText('all', getCombinedMigrationSql())}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              disabled={!getCombinedMigrationSql}
+              onClick={() => getCombinedMigrationSql && void handleCopyText('all', getCombinedMigrationSql())}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {copiedId === 'all' ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copiedId === 'all' ? 'SQL Lengkap Disalin' : 'Salin Semua (001–010)'}</span>
             </button>
             <button
               type="button"
-              onClick={() => downloadSqlBlob(COMBINED_SQL_FILE, getCombinedMigrationSql())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800 cursor-pointer whitespace-nowrap"
+              disabled={!downloadSqlBlob || !getCombinedMigrationSql}
+              onClick={() => downloadSqlBlob && getCombinedMigrationSql && downloadSqlBlob(combinedSqlFile, getCombinedMigrationSql())}
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Unduh Gabungan (001–010)</span>
@@ -201,7 +251,7 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
         {copyError && <NoticeBanner variant="warning" message={copyError} />}
 
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {SQL_MIGRATIONS.map((m) => (
+          {sqlMigrations.map((m) => (
             <div
               key={m.file}
               className={`flex flex-col justify-between rounded-md border p-4 ${
@@ -218,8 +268,9 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => downloadSqlBlob(m.file, m.sql)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+                    disabled={!downloadSqlBlob}
+                    onClick={() => downloadSqlBlob && downloadSqlBlob(m.file, m.sql)}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-100 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Unduh</span>
@@ -250,12 +301,12 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
           <div className="space-y-2 rounded-md border border-slate-200 bg-slate-900 p-4">
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span className="font-mono">
-                {SQL_MIGRATIONS.find((m) => m.id === previewId)?.file}
+                {sqlMigrations.find((m) => m.id === previewId)?.file}
               </span>
               <span className="font-mono">Baris awal: -- === (SQL murni)</span>
             </div>
             <pre className="max-h-72 overflow-auto text-[11px] leading-relaxed text-slate-100 font-mono whitespace-pre">
-              {SQL_MIGRATIONS.find((m) => m.id === previewId)?.sql}
+              {sqlMigrations.find((m) => m.id === previewId)?.sql}
             </pre>
           </div>
         )}
@@ -425,6 +476,8 @@ export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSet
         title="Keamanan Kredensial Server-Side"
         message="Demi keamanan sekolah, Service Role Key, Client Secret, dan Refresh Token YouTube tidak pernah diminta melalui formulir browser maupun ditampilkan pada kode frontend. Semua variabel rahasia wajib ditambahkan di panel Settings > Secrets."
       />
+        </>
+      )}
     </div>
   );
 }

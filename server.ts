@@ -374,10 +374,24 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 
-app.get('/api/system/status', async (_req, res) => {
+function isAiStudioEnvironment(req: express.Request): boolean {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  return (
+    host.startsWith('localhost') ||
+    host.startsWith('127.0.0.1') ||
+    host.startsWith('ais-dev-') ||
+    host.includes('aistudio.google.com')
+  );
+}
+
+app.get('/api/system/status', async (req, res) => {
+  const showSqlMigrations = isAiStudioEnvironment(req);
   const cached = getCachedResponse<Record<string, unknown>>('system_status');
   if (cached) {
-    res.json(cached);
+    res.json({ ...cached, showSqlMigrations });
     return;
   }
   const [supabase, youtube] = await Promise.all([
@@ -399,7 +413,7 @@ app.get('/api/system/status', async (_req, res) => {
     },
   };
   setCachedResponse('system_status', payload, 20_000);
-  res.json(payload);
+  res.json({ ...payload, showSqlMigrations });
 });
 
 app.post('/api/youtube/test', async (_req, res) => {
@@ -416,8 +430,15 @@ app.get('/api/reference/metadata', (_req, res) => {
   });
 });
 
-// Download SQL Migration files for administrator convenience
+// Download SQL Migration files — hanya diizinkan pada lingkungan pengembangan AI Studio
 app.get('/api/migrations/:filename', (req, res) => {
+  if (!isAiStudioEnvironment(req)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'File migrasi SQL disembunyikan pada akses publik.',
+    });
+    return;
+  }
   const allowed = [
     '001_initial_schema.sql',
     '002_rls_policies.sql',

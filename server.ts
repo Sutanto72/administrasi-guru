@@ -375,6 +375,14 @@ app.get('/api/health', (_req, res) => {
 });
 
 function isAiStudioEnvironment(req: express.Request): boolean {
+  if (
+    process.env.RAILWAY_ENVIRONMENT ||
+    process.env.RAILWAY_PUBLIC_DOMAIN ||
+    process.env.RENDER ||
+    process.env.VERCEL
+  ) {
+    return false;
+  }
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
     .split(',')[0]
     .trim()

@@ -354,7 +354,12 @@ export default function App() {
               <div>
                 <h3 className="font-bold text-navy-900">1. Mengaktifkan Database Supabase</h3>
                 <p>
-                  {systemStatus?.showSqlMigrations
+                  {Boolean(systemStatus?.showSqlMigrations) &&
+                  typeof window !== 'undefined' &&
+                  (window.location.hostname === 'localhost' ||
+                    window.location.hostname === '127.0.0.1' ||
+                    window.location.hostname.startsWith('ais-dev-') ||
+                    window.location.hostname.includes('aistudio.google.com'))
                     ? 'Buka menu Database untuk mengunduh file migrasi SQL, jalankan berurutan di Supabase SQL Editor, lalu tambahkan environment variable di panel Settings > Secrets.'
                     : 'Buka menu Database lalu tekan tombol "Uji Koneksi Sekarang" untuk memeriksa kesiapan layanan server sekolah.'}
                 </p>
@@ -398,7 +403,14 @@ export default function App() {
               onClick={() => navigate('pengaturan-supabase')}
               className="hover:text-navy-900 hover:underline cursor-pointer"
             >
-              {systemStatus?.showSqlMigrations ? 'Status Koneksi & Migrasi SQL' : 'Status Koneksi Database'}
+              {Boolean(systemStatus?.showSqlMigrations) &&
+              typeof window !== 'undefined' &&
+              (window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1' ||
+                window.location.hostname.startsWith('ais-dev-') ||
+                window.location.hostname.includes('aistudio.google.com'))
+                ? 'Status Koneksi & Migrasi SQL'
+                : 'Status Koneksi Database'}
             </button>
           </div>
         </div>

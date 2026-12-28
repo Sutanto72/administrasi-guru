@@ -26,8 +26,19 @@ interface SupabaseSetupPageProps {
   onRefreshStatus: () => Promise<void>;
 }
 
+function isClientAiStudioHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hostname.toLowerCase();
+  return (
+    h === 'localhost' ||
+    h === '127.0.0.1' ||
+    h.startsWith('ais-dev-') ||
+    h.includes('aistudio.google.com')
+  );
+}
+
 export function SupabaseSetupPage({ systemStatus, onRefreshStatus }: SupabaseSetupPageProps) {
-  const showAdminSetup = Boolean(systemStatus?.showSqlMigrations);
+  const showAdminSetup = Boolean(systemStatus?.showSqlMigrations) && isClientAiStudioHost();
   const [migrationsMod, setMigrationsMod] = useState<MigrationsModule | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [testingYt, setTestingYt] = useState(false);

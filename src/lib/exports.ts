@@ -11,27 +11,266 @@ export interface ParsedStudentRow {
   full_name: string;
   nisn: string;
   class_name: string;
+  nis?: string;
+  gender?: string;
+  birth_place?: string;
+  birth_date?: string;
+  address?: string;
+  guardian_name?: string;
+  guardian_phone?: string;
   isDuplicate?: boolean;
   error?: string;
+}
+
+export interface StudentTemplateSeedRow {
+  full_name: string;
+  nisn: string;
+  class_name: string;
+  gender?: string | null;
+  birth_place?: string | null;
+  birth_date?: string | null;
+  address?: string | null;
+  nis?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+}
+
+const MONTH_MAP_ID: Record<string, number> = {
+  jan: 1, januari: 1, january: 1,
+  feb: 2, februari: 2, february: 2,
+  mar: 3, maret: 3, march: 3,
+  apr: 4, april: 4,
+  mei: 5, may: 5,
+  jun: 6, juni: 6, june: 6,
+  jul: 7, juli: 7, july: 7,
+  agu: 8, agt: 8, agustus: 8, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  okt: 10, oktober: 10, oct: 10, october: 10,
+  nov: 11, november: 11,
+  des: 12, desember: 12, dec: 12, december: 12,
+};
+
+function isValidYmd(y: number, m: number, d: number): boolean {
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function normalizeImportBirthDate(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+
+  // YYYY-MM-DD atau YYYY/MM/DD
+  const ymd = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  if (ymd) {
+    const y = Number(ymd[1]);
+    const m = Number(ymd[2]);
+    const d = Number(ymd[3]);
+    if (isValidYmd(y, m, d)) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  // DD/MM/YYYY atau DD-MM-YYYY atau M/D/YY dari Excel
+  const dmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+  if (dmy) {
+    const a = Number(dmy[1]);
+    const b = Number(dmy[2]);
+    let y = Number(dmy[3]);
+    if (y < 100) y += y >= 50 ? 1900 : 2000;
+    if (isValidYmd(y, b, a)) {
+      return `${String(y).padStart(4, '0')}-${String(b).padStart(2, '0')}-${String(a).padStart(2, '0')}`;
+    }
+    if (isValidYmd(y, a, b)) {
+      return `${String(y).padStart(4, '0')}-${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  // DD NamaBulan YYYY (contoh: 4 September 2008 / 24 Jul 2009)
+  const textDate = s.match(/^(\d{1,2})\s+([A-Za-z\.]+)\s+(\d{4})$/);
+  if (textDate) {
+    const d = Number(textDate[1]);
+    const mKey = textDate[2].toLowerCase().replace(/\./g, '');
+    const y = Number(textDate[3]);
+    const m = MONTH_MAP_ID[mKey];
+    if (m && isValidYmd(y, m, d)) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  // Serial angka tanggal Excel
+  if (/^\d{4,6}$/.test(s)) {
+    const serial = Number(s);
+    if (serial > 10000 && serial < 90000) {
+      const utc = new Date(Math.round((serial - 25569) * 86400 * 1000));
+      if (!Number.isNaN(utc.getTime())) {
+        return utc.toISOString().slice(0, 10);
+      }
+    }
+  }
+
+  return '';
+}
+
+function normalizeImportGender(raw: unknown): string {
+  const g = String(raw ?? '').trim().toUpperCase();
+  if (!g) return '';
+  if (g === 'L' || g.startsWith('LAKI') || g === 'PRIA' || g === 'M' || g === 'MALE') return 'L';
+  if (g === 'P' || g.startsWith('PEREMPUAN') || g.startsWith('WANITA') || g === 'F' || g === 'FEMALE') return 'P';
+  return '';
+}
+
+function splitCombinedTtl(combined: string): { place: string; date: string } {
+  const cleaned = combined.trim();
+  if (!cleaned) return { place: '', date: '' };
+  const commaIdx = cleaned.indexOf(',');
+  if (commaIdx > 0) {
+    const place = cleaned.slice(0, commaIdx).trim();
+    const datePart = cleaned.slice(commaIdx + 1).trim();
+    return { place, date: normalizeImportBirthDate(datePart) || datePart };
+  }
+  const asDate = normalizeImportBirthDate(cleaned);
+  if (asDate) return { place: '', date: asDate };
+  return { place: cleaned, date: '' };
+}
+
+function formatTextColumnsInSheet(ws: XLSX.WorkSheet, colLetters: string[], rowCount: number) {
+  for (let r = 2; r <= rowCount + 1; r++) {
+    for (const col of colLetters) {
+      const addr = `${col}${r}`;
+      const cell = ws[addr];
+      if (cell) {
+        cell.t = 's';
+        cell.z = '@';
+      }
+    }
+  }
+}
+
+function appendStudentTemplateInstructions(wb: XLSX.WorkBook) {
+  const notes = [
+    { Kolom: 'Nama', Wajib: 'Wajib', Keterangan: 'Nama lengkap siswa sesuai ijazah/Dapodik.' },
+    { Kolom: 'NISN', Wajib: 'Wajib', Keterangan: 'Tepat 10 digit angka (angka 0 di depan tetap aman karena berformat teks).' },
+    { Kolom: 'Kelas', Wajib: 'Wajib', Keterangan: 'Contoh: X1, X2, XI1, XII10.' },
+    { Kolom: 'JK', Wajib: 'Opsional', Keterangan: 'Isi L (Laki-laki) atau P (Perempuan). Jika dikosongkan saat update, data lama tetap aman.' },
+    { Kolom: 'Tempat Lahir', Wajib: 'Opsional', Keterangan: 'Contoh: WAY KANAN atau GARUT. Digunakan otomatis di Kartu Pelajar & database.' },
+    { Kolom: 'Tanggal Lahir', Wajib: 'Opsional', Keterangan: 'Format disarankan YYYY-MM-DD (contoh: 2008-09-04). Juga mendukung DD/MM/YYYY atau 4 September 2008.' },
+    { Kolom: 'Alamat', Wajib: 'Opsional', Keterangan: 'Alamat lengkap siswa, contoh: Desa/Kel. Bumi Harjo, Kec. Buay Bahuga.' },
+    { Kolom: 'NIS', Wajib: 'Opsional', Keterangan: 'Nomor Induk Siswa sekolah jika ada.' },
+    { Kolom: 'Nama Wali', Wajib: 'Opsional', Keterangan: 'Nama orang tua/wali siswa.' },
+    { Kolom: 'Kontak Wali', Wajib: 'Opsional', Keterangan: 'Nomor HP/WhatsApp orang tua/wali.' },
+    { Kolom: 'Catatan Penting', Wajib: '-', Keterangan: 'Jika hanya memperbarui sebagian kelas atau melengkapi Tempat/Tgl Lahir & Alamat, jangan centang "hapus otomatis data siswa lama" saat mengimpor.' },
+  ];
+  const wsNotes = XLSX.utils.json_to_sheet(notes);
+  wsNotes['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 76 }];
+  XLSX.utils.book_append_sheet(wb, wsNotes, 'Petunjuk Pengisian');
+}
+
+function buildStudentTemplateWorkbook(
+  rows: Array<Record<string, string>>,
+  sheetName: string,
+): XLSX.WorkBook {
+  const ws = XLSX.utils.json_to_sheet(rows, {
+    header: [
+      'Nama',
+      'NISN',
+      'Kelas',
+      'JK',
+      'Tempat Lahir',
+      'Tanggal Lahir',
+      'Alamat',
+      'NIS',
+      'Nama Wali',
+      'Kontak Wali',
+    ],
+  });
+  ws['!cols'] = [
+    { wch: 34 }, // Nama
+    { wch: 15 }, // NISN
+    { wch: 10 }, // Kelas
+    { wch: 6 },  // JK
+    { wch: 18 }, // Tempat Lahir
+    { wch: 16 }, // Tanggal Lahir
+    { wch: 42 }, // Alamat
+    { wch: 12 }, // NIS
+    { wch: 24 }, // Nama Wali
+    { wch: 16 }, // Kontak Wali
+  ];
+  // Paksa kolom NISN (B), Tanggal Lahir (F), NIS (H), Kontak Wali (J) berformat teks agar 0 depan & tanggal aman
+  formatTextColumnsInSheet(ws, ['B', 'F', 'H', 'J'], rows.length);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  appendStudentTemplateInstructions(wb);
+  return wb;
 }
 
 export function downloadStudentTemplateExcel() {
   const templateRows = [
     {
-      Nama: 'Contoh: Budi Santoso (Hapus baris contoh ini)',
-      NISN: '0012345678',
+      Nama: 'ANJELI KIRANA RAMADHANI',
+      NISN: '0083354037',
+      Kelas: 'XI1',
+      JK: 'P',
+      'Tempat Lahir': 'GARUT',
+      'Tanggal Lahir': '2008-09-04',
+      Alamat: 'Desa/Kel. Bumi Harjo, Kec. Buay Bahuga',
+      NIS: '',
+      'Nama Wali': '',
+      'Kontak Wali': '',
+    },
+    {
+      Nama: 'BUDI SANTOSO (Hapus 2 baris contoh ini)',
+      NISN: '0091234567',
       Kelas: 'X1',
+      JK: 'L',
+      'Tempat Lahir': 'WAY KANAN',
+      'Tanggal Lahir': '2009-05-12',
+      Alamat: 'Kampung Suka Agung, Kec. Buay Bahuga',
+      NIS: '',
+      'Nama Wali': '',
+      'Kontak Wali': '',
     },
   ];
-  const ws = XLSX.utils.json_to_sheet(templateRows);
-  ws['!cols'] = [
-    { wch: 40 },
-    { wch: 16 },
-    { wch: 12 },
-  ];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Template Siswa');
-  XLSX.writeFile(wb, 'Template_Import_Siswa_SMAN2_Buay_Bahuga.xlsx');
+  const wb = buildStudentTemplateWorkbook(templateRows, 'Template Siswa');
+  XLSX.writeFile(wb, 'Template_Import_Siswa_Lengkap_SMAN2_Buay_Bahuga.xlsx');
+}
+
+export function downloadPrefilledStudentTemplateExcel(students: StudentTemplateSeedRow[]) {
+  const rows = students.map((s) => ({
+    Nama: s.full_name || '',
+    NISN: s.nisn || '',
+    Kelas: s.class_name || '',
+    JK: s.gender === 'P' ? 'P' : s.gender === 'L' ? 'L' : '',
+    'Tempat Lahir': s.birth_place || '',
+    'Tanggal Lahir': s.birth_date ? String(s.birth_date).slice(0, 10) : '',
+    Alamat: s.address || '',
+    NIS: s.nis || '',
+    'Nama Wali': s.guardian_name || '',
+    'Kontak Wali': s.guardian_phone || '',
+  }));
+  const wb = buildStudentTemplateWorkbook(
+    rows.length > 0
+      ? rows
+      : [
+          {
+            Nama: '',
+            NISN: '',
+            Kelas: '',
+            JK: '',
+            'Tempat Lahir': '',
+            'Tanggal Lahir': '',
+            Alamat: '',
+            NIS: '',
+            'Nama Wali': '',
+            'Kontak Wali': '',
+          },
+        ],
+    'Data Siswa Lengkap',
+  );
+  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Template_Lengkapi_Biodata_Siswa_SMAN2BB_${stamp}.xlsx`);
 }
 
 function pickExactOrPartial(
@@ -69,6 +308,7 @@ function normalizeStudentRawRows(rawRows: Array<Record<string, unknown>>): Parse
       );
       const nisnRaw = pickExactOrPartial(row, ['nisn'], ['nisn']);
       const nisn = nisnRaw.replace(/\D/g, '');
+      const nis = pickExactOrPartial(row, ['nis', 'nipd', 'no induk'], ['nipd', 'no induk'], ['nisn']);
       const class_name = pickExactOrPartial(
         row,
         ['kelas', 'rombel', 'nama kelas'],
@@ -77,12 +317,61 @@ function normalizeStudentRawRows(rawRows: Array<Record<string, unknown>>): Parse
         .toUpperCase()
         .replace(/\s+/g, '');
 
+      const genderRaw = pickExactOrPartial(row, ['jk', 'l/p', 'jenis kelamin', 'gender'], ['jenis kelamin', 'gender']);
+      const gender = normalizeImportGender(genderRaw);
+
+      let birth_place = pickExactOrPartial(
+        row,
+        ['tempat lahir', 'tmp lahir', 'tpt lahir', 'birth_place', 'birth place'],
+        ['tempat lahir', 'tmp lahir', 'tpt lahir'],
+        ['tgl', 'tanggal']
+      );
+      const birthDateRaw = pickExactOrPartial(
+        row,
+        ['tanggal lahir', 'tgl lahir', 'tgl. lahir', 'birth_date', 'birth date', 'dob'],
+        ['tanggal lahir', 'tgl lahir', 'tgl. lahir']
+      );
+      let birth_date = normalizeImportBirthDate(birthDateRaw);
+
+      // Dukungan jika file memakai 1 kolom gabungan "Tempat, Tgl Lahir" / "TTL"
+      if (!birth_place && !birthDateRaw) {
+        const combinedTtl = pickExactOrPartial(
+          row,
+          ['ttl', 'tempat, tgl lahir', 'tempat, tgl. lahir', 'tempat tanggal lahir'],
+          ['tempat, tgl', 'tempat tanggal']
+        );
+        if (combinedTtl) {
+          const split = splitCombinedTtl(combinedTtl);
+          birth_place = split.place;
+          birth_date = normalizeImportBirthDate(split.date);
+        }
+      }
+
+      const address = pickExactOrPartial(
+        row,
+        ['alamat', 'alamat lengkap', 'alamat siswa', 'address'],
+        ['alamat'],
+        ['sekolah', 'email']
+      );
+      const guardian_name = pickExactOrPartial(
+        row,
+        ['nama wali', 'wali', 'nama orang tua', 'orang tua', 'nama ortu', 'guardian_name'],
+        ['nama wali', 'nama orang tua', 'nama ortu']
+      );
+      const guardian_phone = pickExactOrPartial(
+        row,
+        ['kontak wali', 'kontak', 'no hp wali', 'hp wali', 'no hp', 'telepon', 'whatsapp', 'guardian_phone'],
+        ['kontak wali', 'hp wali', 'no hp', 'telepon']
+      );
+
       let error: string | undefined;
       let isDuplicate = false;
       if (!full_name) error = 'Nama wajib diisi';
       else if (!/^\d{10}$/.test(nisn))
         error = `NISN harus 10 digit angka (terbaca ${nisn.length} digit)`;
       else if (!class_name) error = 'Kelas wajib diisi';
+      else if (birthDateRaw && !birth_date)
+        error = `Format tanggal lahir tidak dikenali ("${birthDateRaw}"). Gunakan YYYY-MM-DD atau DD/MM/YYYY`;
       else if (seenNisn.has(nisn)) isDuplicate = true;
 
       if (!error && nisn) seenNisn.add(nisn);
@@ -91,6 +380,13 @@ function normalizeStudentRawRows(rawRows: Array<Record<string, unknown>>): Parse
         full_name,
         nisn,
         class_name,
+        nis: nis || undefined,
+        gender: gender || undefined,
+        birth_place: birth_place || undefined,
+        birth_date: birth_date || undefined,
+        address: address || undefined,
+        guardian_name: guardian_name || undefined,
+        guardian_phone: guardian_phone || undefined,
         isDuplicate,
         error,
       };
@@ -120,30 +416,34 @@ export function parsePastedExcelText(text: string): ParsedStudentRow[] {
   const hasHeader =
     firstCols.some((c) => c.includes('nama')) ||
     firstCols.some((c) => c.includes('nisn')) ||
-    firstCols.some((c) => c.includes('kelas'));
+    firstCols.some((c) => c.includes('kelas')) ||
+    firstCols.some((c) => c.includes('alamat')) ||
+    firstCols.some((c) => c.includes('lahir'));
   const dataLines = hasHeader ? lines.slice(1) : lines;
 
-  // Detect column order from header if present; default order: Nama | NISN | Kelas
-  let nameIdx = 0;
-  let nisnIdx = 1;
-  let classIdx = 2;
-  if (hasHeader) {
-    const foundName = firstCols.findIndex((c) => c.includes('nama') && !c.includes('wali') && !c.includes('orang tua'));
-    const foundNisn = firstCols.findIndex((c) => c.includes('nisn'));
-    const foundClass = firstCols.findIndex((c) => c.includes('kelas') || c.includes('rombel'));
-    if (foundName >= 0) nameIdx = foundName;
-    if (foundNisn >= 0) nisnIdx = foundNisn;
-    if (foundClass >= 0) classIdx = foundClass;
-  }
+  // Header default jika tanpa judul kolom: Nama | NISN | Kelas | JK | Tempat Lahir | Tanggal Lahir | Alamat | NIS | Nama Wali | Kontak Wali
+  const defaultHeaders = [
+    'Nama',
+    'NISN',
+    'Kelas',
+    'JK',
+    'Tempat Lahir',
+    'Tanggal Lahir',
+    'Alamat',
+    'NIS',
+    'Nama Wali',
+    'Kontak Wali',
+  ];
+  const headerNames = hasHeader ? lines[0].split('\t').map((c) => c.trim()) : defaultHeaders;
 
   const rawRows: Array<Record<string, unknown>> = [];
   for (const line of dataLines) {
     const cols = line.split('\t').map((c) => c.trim());
-    rawRows.push({
-      Nama: cols[nameIdx] || '',
-      NISN: cols[nisnIdx] || '',
-      Kelas: cols[classIdx] || '',
+    const obj: Record<string, unknown> = {};
+    headerNames.forEach((h, i) => {
+      if (h) obj[h] = cols[i] ?? '';
     });
+    rawRows.push(obj);
   }
   return normalizeStudentRawRows(rawRows);
 }

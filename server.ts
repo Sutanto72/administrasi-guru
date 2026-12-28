@@ -1275,11 +1275,26 @@ function isValidCalendarDate(year: number, month: number, day: number): boolean 
   return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
 }
 
+const IMPORT_MONTH_MAP_ID: Record<string, number> = {
+  jan: 1, januari: 1, january: 1,
+  feb: 2, februari: 2, february: 2,
+  mar: 3, maret: 3, march: 3,
+  apr: 4, april: 4,
+  mei: 5, may: 5,
+  jun: 6, juni: 6, june: 6,
+  jul: 7, juli: 7, july: 7,
+  agu: 8, agt: 8, agustus: 8, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  okt: 10, oktober: 10, oct: 10, october: 10,
+  nov: 11, november: 11,
+  des: 12, desember: 12, dec: 12, december: 12,
+};
+
 function normalizeBirthDate(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const s = String(raw).trim();
   if (!s) return null;
-  const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  const ymd = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
   if (ymd) {
     const y = Number(ymd[1]);
     const m = Number(ymd[2]);
@@ -1289,7 +1304,7 @@ function normalizeBirthDate(raw: string | null | undefined): string | null {
     }
     return null;
   }
-  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  const dmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
   if (dmy) {
     const a = Number(dmy[1]);
     const b = Number(dmy[2]);
@@ -1303,6 +1318,16 @@ function normalizeBirthDate(raw: string | null | undefined): string | null {
     }
     return null;
   }
+  const textDate = s.match(/^(\d{1,2})\s+([A-Za-z\.]+)\s+(\d{4})$/);
+  if (textDate) {
+    const d = Number(textDate[1]);
+    const mKey = textDate[2].toLowerCase().replace(/\./g, '');
+    const y = Number(textDate[3]);
+    const m = IMPORT_MONTH_MAP_ID[mKey];
+    if (m && isValidCalendarDate(y, m, d)) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
   if (/^\d{4,6}$/.test(s)) {
     const serial = Number(s);
     if (serial > 10000 && serial < 90000) {
@@ -1312,6 +1337,14 @@ function normalizeBirthDate(raw: string | null | undefined): string | null {
       }
     }
   }
+  return null;
+}
+
+function normalizeGenderInput(raw: string | null | undefined): 'L' | 'P' | null {
+  const g = String(raw || '').trim().toUpperCase();
+  if (!g) return null;
+  if (g === 'L' || g.startsWith('LAKI') || g === 'PRIA' || g === 'M' || g === 'MALE') return 'L';
+  if (g === 'P' || g.startsWith('PEREMPUAN') || g.startsWith('WANITA') || g === 'F' || g === 'FEMALE') return 'P';
   return null;
 }
 
@@ -1621,13 +1654,20 @@ app.post('/api/students/import', requireAuth, requireRoles(['tata_usaha']), asyn
     full_name: z.string().trim().min(2, 'Nama siswa wajib diisi.'),
     nisn: z.string().trim().regex(/^\d{10}$/, 'NISN harus terdiri atas tepat 10 digit angka.'),
     class_name: z.string().trim().min(1, 'Kelas wajib diisi.'),
+    nis: z.string().optional().nullable(),
+    gender: z.string().optional().nullable(),
+    birth_place: z.string().optional().nullable(),
+    birth_date: z.string().optional().nullable(),
+    address: z.string().optional().nullable(),
+    guardian_name: z.string().optional().nullable(),
+    guardian_phone: z.string().optional().nullable(),
   });
   const schema = z.object({
     rows: z
       .array(importStudentRowSchema)
       .min(1, 'Minimal 1 baris siswa diperlukan.')
       .max(2000, 'Maksimal 2000 baris per impor.'),
-    replaceExisting: z.boolean().default(true),
+    replaceExisting: z.boolean().default(false),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1664,7 +1704,18 @@ app.post('/api/students/import', requireAuth, requireRoles(['tata_usaha']), asyn
 
   // Deduplikasi baris di dalam file impor yang diunggah
   const seen = new Set<string>();
-  const uniqueRows: Array<{ full_name: string; nisn: string; class_name: string }> = [];
+  const uniqueRows: Array<{
+    full_name: string;
+    nisn: string;
+    class_name: string;
+    nis: string | null;
+    gender: 'L' | 'P' | null;
+    birth_place: string | null;
+    birth_date: string | null;
+    address: string | null;
+    guardian_name: string | null;
+    guardian_phone: string | null;
+  }> = [];
   const skipped: Array<{ nisn: string; full_name: string; reason: string }> = [];
 
   for (const row of parsed.data.rows) {
@@ -1677,6 +1728,13 @@ app.post('/api/students/import', requireAuth, requireRoles(['tata_usaha']), asyn
       full_name: row.full_name.trim(),
       nisn: row.nisn.trim(),
       class_name: normalizeClassName(row.class_name),
+      nis: emptyToNull(row.nis),
+      gender: normalizeGenderInput(row.gender),
+      birth_place: emptyToNull(row.birth_place),
+      birth_date: normalizeBirthDate(row.birth_date),
+      address: emptyToNull(row.address),
+      guardian_name: emptyToNull(row.guardian_name),
+      guardian_phone: emptyToNull(row.guardian_phone),
     });
   }
 
@@ -1715,9 +1773,8 @@ app.post('/api/students/import', requireAuth, requireRoles(['tata_usaha']), asyn
   const keepIds = new Set<string>();
 
   for (const row of uniqueRows) {
-    const payload = {
+    const basePayload: Record<string, unknown> = {
       full_name: row.full_name,
-      nis: '',
       nisn: row.nisn,
       class_name: row.class_name,
       classroom_id: classroomMap.get(row.class_name) || null,
@@ -1727,12 +1784,26 @@ app.post('/api/students/import', requireAuth, requireRoles(['tata_usaha']), asyn
     };
     const found = existingByNisn.get(row.nisn);
     if (found) {
+      // Saat memperbarui siswa lama, hanya timpa kolom biodata bila di file impor memang terisi
+      if (row.nis !== null) basePayload.nis = row.nis;
+      if (row.gender !== null) basePayload.gender = row.gender;
+      if (row.birth_place !== null) basePayload.birth_place = row.birth_place;
+      if (row.birth_date !== null) basePayload.birth_date = row.birth_date;
+      if (row.address !== null) basePayload.address = row.address;
+      if (row.guardian_name !== null) basePayload.guardian_name = row.guardian_name;
+      if (row.guardian_phone !== null) basePayload.guardian_phone = row.guardian_phone;
       keepIds.add(found.id);
-      toUpdate.push({ id: found.id, patch: payload });
+      toUpdate.push({ id: found.id, patch: basePayload });
     } else {
       toInsert.push({
-        ...payload,
-        gender: 'L',
+        ...basePayload,
+        nis: row.nis ?? '',
+        gender: row.gender ?? 'L',
+        birth_place: row.birth_place,
+        birth_date: row.birth_date,
+        address: row.address,
+        guardian_name: row.guardian_name,
+        guardian_phone: row.guardian_phone,
       });
     }
   }

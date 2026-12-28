@@ -17,6 +17,7 @@ import { apiFetch } from '../../lib/api';
 import { CLASSROOM_NAMES, SUBJECT_NAMES } from '../../lib/constants';
 import { MENU_THEMES } from '../../lib/menuColors';
 import {
+  downloadPrefilledStudentTemplateExcel,
   downloadStudentTemplateExcel,
   exportDataToExcel,
   exportParentSummonsPdf,
@@ -45,6 +46,7 @@ import type {
 } from '../../types/app';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { TataTertibPanel } from '../features/TataTertibPanel';
+import { KartuPelajarPanel } from '../features/KartuPelajarPanel';
 
 interface TataUsahaPageProps {
   user: AuthUser | null;
@@ -53,7 +55,7 @@ interface TataUsahaPageProps {
   onOpenSetup: () => void;
 }
 
-type TuTab = 'siswa' | 'guru' | 'tata-tertib' | 'surat' | 'profil';
+type TuTab = 'siswa' | 'kartu-pelajar' | 'guru' | 'tata-tertib' | 'surat' | 'profil';
 
 export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: TataUsahaPageProps) {
   const [tab, setTab] = useState<TuTab>('siswa');
@@ -102,7 +104,7 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
   const [importOpen, setImportOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [previewRows, setPreviewRows] = useState<ParsedStudentRow[]>([]);
-  const [replaceExistingStudents, setReplaceExistingStudents] = useState(true);
+  const [replaceExistingStudents, setReplaceExistingStudents] = useState(false);
   const [importNotice, setImportNotice] = useState<{
     variant: 'success' | 'error' | 'warning' | 'info';
     message: string;
@@ -569,6 +571,13 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
             full_name: r.full_name,
             nisn: r.nisn,
             class_name: r.class_name,
+            nis: r.nis || null,
+            gender: r.gender || null,
+            birth_place: r.birth_place || null,
+            birth_date: r.birth_date || null,
+            address: r.address || null,
+            guardian_name: r.guardian_name || null,
+            guardian_phone: r.guardian_phone || null,
           })),
         }),
       });
@@ -789,6 +798,7 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'siswa' as const, label: 'Database Siswa (30 Kelas)', theme: MENU_THEMES.blue },
+          { id: 'kartu-pelajar' as const, label: 'Kartu Pelajar (ATM/KTP)', theme: MENU_THEMES.teal },
           { id: 'guru' as const, label: 'Database Guru', theme: MENU_THEMES.emerald },
           { id: 'tata-tertib' as const, label: 'Tata Tertib & Poin', theme: MENU_THEMES.rose },
           { id: 'surat' as const, label: 'Surat Panggilan Orang Tua', theme: MENU_THEMES.amber },
@@ -903,12 +913,15 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                       'Data Siswa',
                       students.map((s) => ({
                         Nama: s.full_name,
-                        NIS: s.nis || '',
                         NISN: s.nisn,
-                        JK: s.gender,
                         Kelas: s.class_name,
-                        Wali: s.guardian_name || '',
-                        Kontak: s.guardian_phone || '',
+                        JK: s.gender,
+                        'Tempat Lahir': s.birth_place || '',
+                        'Tanggal Lahir': s.birth_date ? String(s.birth_date).slice(0, 10) : '',
+                        Alamat: s.address || '',
+                        NIS: s.nis || '',
+                        'Nama Wali': s.guardian_name || '',
+                        'Kontak Wali': s.guardian_phone || '',
                         Status: s.status,
                       }))
                     )
@@ -1045,6 +1058,31 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                   </div>
                 )
               )}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs">
+                <div className="text-sky-950">
+                  <strong>Template Impor Lengkap:</strong> sudah memuat kolom <strong>Tempat Lahir</strong>, <strong>Tanggal Lahir</strong>, dan <strong>Alamat</strong> agar otomatis terhubung ke Kartu Pelajar dan seluruh modul.
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={downloadStudentTemplateExcel}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-sky-300 bg-white px-3 py-1.5 font-semibold text-navy-900 hover:bg-sky-50 cursor-pointer whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Unduh Template Kosong</span>
+                  </button>
+                  {students.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => downloadPrefilledStudentTemplateExcel(students)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3 py-1.5 font-semibold text-white hover:bg-teal-800 cursor-pointer whitespace-nowrap"
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5" />
+                      <span>Unduh Data Saat Ini ({students.length} siswa)</span>
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700">1. Unggah File .xlsx atau .csv</label>
@@ -1055,7 +1093,7 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"
                   />
                   <p className="text-xs text-slate-500">
-                    Cukup kolom <strong>Nama</strong>, <strong>NISN</strong> (10 digit), dan <strong>Kelas</strong>. Kolom lain otomatis diabaikan dan NISN ganda akan dilewati saat disimpan.
+                    Wajib: <strong>Nama</strong>, <strong>NISN</strong> (10 digit), <strong>Kelas</strong>. Opsional (otomatis terhubung ke Kartu Pelajar): <strong>JK</strong>, <strong>Tempat Lahir</strong>, <strong>Tanggal Lahir</strong> (YYYY-MM-DD / DD/MM/YYYY), <strong>Alamat</strong>, <strong>NIS</strong>, <strong>Nama Wali</strong>, <strong>Kontak Wali</strong>.
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -1064,7 +1102,7 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                     rows={3}
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
-                    placeholder="Tempel 3 kolom dari Excel: Nama [Tab] NISN [Tab] Kelas"
+                    placeholder="Tempel dengan atau tanpa baris judul: Nama [Tab] NISN [Tab] Kelas [Tab] JK [Tab] Tempat Lahir [Tab] Tanggal Lahir [Tab] Alamat"
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"
                   />
                   <button
@@ -1089,7 +1127,7 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                   className="mt-0.5 accent-navy-900"
                 />
                 <span>
-                  <strong>Simpan sebagai data terbaru (hapus otomatis data siswa lama)</strong> — Data siswa yang tercantum di file ini akan diperbarui/ditambahkan, sedangkan data siswa lama yang tidak ada di file terbaru akan otomatis dihapus dari Supabase.
+                  <strong>Ganti total seluruh database (hapus siswa lain yang tidak ada di file)</strong> — Biarkan <em>tidak dicentang</em> bila Anda hanya memperbarui/melengkapi Tempat Lahir, Tanggal Lahir, dan Alamat sebagian kelas atau menambah siswa baru. Data lama yang selnya dikosongkan tetap aman.
                 </span>
               </label>
 
@@ -1160,24 +1198,36 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                     </div>
                   )}
 
-                  <div className="max-h-60 overflow-auto rounded-md border border-slate-200">
+                  <div className="max-h-64 overflow-auto rounded-md border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-slate-600">
                         <tr>
                           <th className="px-3 py-2">Nama</th>
                           <th className="px-3 py-2">NISN</th>
                           <th className="px-3 py-2">Kelas</th>
+                          <th className="px-3 py-2">JK</th>
+                          <th className="px-3 py-2">Tempat, Tgl Lahir</th>
+                          <th className="px-3 py-2">Alamat</th>
                           <th className="px-3 py-2">Status Validasi</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {previewRows.map((row, idx) => (
                           <tr key={`${row.nisn}-${idx}`}>
-                            <td className="px-3 py-2">{row.full_name}</td>
+                            <td className="px-3 py-2 font-medium">{row.full_name}</td>
                             <td className="px-3 py-2 font-mono">{row.nisn}</td>
                             <td className="px-3 py-2">{row.class_name}</td>
+                            <td className="px-3 py-2">{row.gender || '-'}</td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {row.birth_place || row.birth_date
+                                ? [row.birth_place, row.birth_date].filter(Boolean).join(', ')
+                                : '-'}
+                            </td>
+                            <td className="px-3 py-2 max-w-[200px] truncate" title={row.address || ''}>
+                              {row.address || '-'}
+                            </td>
                             <td
-                              className={`px-3 py-2 font-medium ${
+                              className={`px-3 py-2 font-medium whitespace-nowrap ${
                                 row.error
                                   ? 'text-red-700'
                                   : row.isDuplicate
@@ -1241,6 +1291,14 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                   </select>
                 </div>
                 <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Tempat Lahir</label>
+                  <input value={studentForm.birth_place} onChange={(e) => setStudentForm({ ...studentForm, birth_place: e.target.value })} placeholder="Contoh: WAY KANAN" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Tanggal Lahir</label>
+                  <input type="date" value={studentForm.birth_date} onChange={(e) => setStudentForm({ ...studentForm, birth_date: e.target.value })} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
+                </div>
+                <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Nama Orang Tua / Wali</label>
                   <input value={studentForm.guardian_name} onChange={(e) => setStudentForm({ ...studentForm, guardian_name: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                 </div>
@@ -1248,9 +1306,9 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Nomor Kontak Wali</label>
                   <input value={studentForm.guardian_phone} onChange={(e) => setStudentForm({ ...studentForm, guardian_phone: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm" />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Alamat</label>
-                  <input value={studentForm.address} onChange={(e) => setStudentForm({ ...studentForm, address: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Alamat Lengkap</label>
+                  <input value={studentForm.address} onChange={(e) => setStudentForm({ ...studentForm, address: e.target.value })} placeholder="Desa/Kel., Kec., Kab." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                 </div>
               </div>
               <div className="flex justify-end gap-2">
@@ -1272,7 +1330,8 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                   <th className="px-4 py-3">NIS / NISN</th>
                   <th className="px-4 py-3">JK</th>
                   <th className="px-4 py-3">Kelas</th>
-                  <th className="px-4 py-3">Wali / Kontak</th>
+                  <th className="px-4 py-3">Tempat, Tgl Lahir</th>
+                  <th className="px-4 py-3">Alamat</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
@@ -1280,11 +1339,11 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">Memuat data siswa dari Supabase...</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">Memuat data siswa dari Supabase...</td>
                   </tr>
                 ) : students.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">
                       Belum ada data siswa yang tersimpan di Supabase. Gunakan tombol Tambah Siswa atau Impor Data Siswa dari Excel.
                     </td>
                   </tr>
@@ -1295,7 +1354,14 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                       <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">{s.nis?.trim() ? `${s.nis.trim()} · ${s.nisn}` : s.nisn}</td>
                       <td className="px-4 py-3 text-xs">{s.gender}</td>
                       <td className="px-4 py-3 font-mono text-xs font-semibold">{s.class_name}</td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{s.guardian_name || '-'} · {s.guardian_phone || '-'}</td>
+                      <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">
+                        {s.birth_place || s.birth_date
+                          ? [s.birth_place, s.birth_date ? String(s.birth_date).slice(0, 10) : ''].filter(Boolean).join(', ')
+                          : <span className="text-slate-400">Belum diisi</span>}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 max-w-[200px] truncate" title={s.address || ''}>
+                        {s.address || <span className="text-slate-400">Belum diisi</span>}
+                      </td>
                       <td className="px-4 py-3 text-xs">{s.status}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {confirmDeleteId === s.id ? (
@@ -1977,6 +2043,19 @@ export function TataUsahaPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
             </button>
           </div>
         </form>
+      )}
+
+      {tab === 'kartu-pelajar' && (
+        <KartuPelajarPanel
+          user={user}
+          dbConnected={dbConnected}
+          onOpenLogin={onOpenLogin}
+          onOpenDatabaseImport={() => {
+            setTab('siswa');
+            setImportOpen(true);
+            setStudentFormOpen(false);
+          }}
+        />
       )}
 
       {tab === 'tata-tertib' && (

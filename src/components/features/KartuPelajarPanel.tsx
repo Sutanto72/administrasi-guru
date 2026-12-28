@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -46,6 +46,58 @@ import {
 import type { AuthUser, StudentRecord } from '../../types/app';
 import { GoogleDriveButton } from '../ui/GoogleDriveButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
+
+const PREVIEW_BASE_WIDTH = 430;
+const PREVIEW_BASE_HEIGHT = Math.round((PREVIEW_BASE_WIDTH * 54) / 85.6);
+
+function ScaledCardPreview({ children }: { children: ReactNode }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateScale = () => {
+      const width = el.clientWidth;
+      if (width > 0) {
+        setScale(Math.min(1, width / PREVIEW_BASE_WIDTH));
+      }
+    };
+
+    updateScale();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateScale);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
+
+  const scaledW = PREVIEW_BASE_WIDTH * scale;
+  const scaledH = PREVIEW_BASE_HEIGHT * scale;
+
+  return (
+    <div ref={containerRef} className="w-full">
+      <div
+        className="relative mx-auto overflow-hidden rounded-lg border border-slate-300 shadow-sm"
+        style={{ width: `${scaledW}px`, height: `${scaledH}px` }}
+      >
+        <div
+          style={{
+            width: `${PREVIEW_BASE_WIDTH}px`,
+            height: `${PREVIEW_BASE_HEIGHT}px`,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface KartuPelajarPanelProps {
   user: AuthUser | null;
@@ -773,7 +825,7 @@ export function KartuPelajarPanel({
       )}
 
       {/* Pratinjau Langsung Tampak Depan & Tampak Belakang */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-navy-900">
@@ -825,121 +877,125 @@ export function KartuPelajarPanel({
 
         <div className="grid gap-5 lg:grid-cols-2">
           {/* TAMPAK DEPAN */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Tampak Depan</span>
-            <div className="relative mx-auto aspect-[85.6/54] w-full max-w-[430px] overflow-hidden rounded-lg border border-slate-300 bg-gradient-to-br from-[#f8fbff] to-[#e9f1fb] p-3 shadow-sm">
-              {/* Pita diagonal kanan atas & kiri bawah */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 h-14 w-24"
-                style={{ background: 'linear-gradient(212deg,#123e72 0 65%,#c49a3a 65% 75%,transparent 75%)' }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 h-12 w-28"
-                style={{ background: 'linear-gradient(28deg,#123e72 0 62%,#c49a3a 62% 72%,transparent 72%)' }}
-              />
+            <ScaledCardPreview>
+              <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#f8fbff] to-[#e9f1fb] p-3">
+                {/* Pita diagonal kanan atas & kiri bawah */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-0 top-0 h-14 w-24"
+                  style={{ background: 'linear-gradient(212deg,#123e72 0 65%,#c49a3a 65% 75%,transparent 75%)' }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-0 h-12 w-28"
+                  style={{ background: 'linear-gradient(28deg,#123e72 0 62%,#c49a3a 62% 72%,transparent 72%)' }}
+                />
 
-              {/* Kop */}
-              <div className="relative z-10 flex items-center justify-between border-b-2 border-double border-navy-900 pb-1.5">
-                <img src="/assets/logo-lampung.png" alt="Logo Lampung" className="h-9 w-8 object-contain" />
-                <div className="flex-1 px-1 text-center leading-tight text-navy-900">
-                  <p className="text-[8.5px] font-bold sm:text-[9.5px]">{config.headerLine1}</p>
-                  <p className="text-[8px] font-bold sm:text-[9px]">{config.headerLine2}</p>
-                  <p className="text-[10px] font-extrabold sm:text-[11px]">{config.headerLine3}</p>
-                  <p className="text-[6.5px] font-semibold text-slate-700 sm:text-[7px]">{config.headerLine4}</p>
-                  <p className="text-[5.8px] text-slate-600 sm:text-[6.3px]">{config.headerLine5}</p>
+                {/* Kop */}
+                <div className="relative z-10 flex items-center justify-between border-b-2 border-double border-navy-900 pb-1.5">
+                  <img src="/assets/logo-lampung.png" alt="Logo Lampung" className="h-9 w-8 shrink-0 object-contain" />
+                  <div className="flex-1 px-1 text-center leading-tight text-navy-900">
+                    <p className="text-[9.5px] font-bold">{config.headerLine1}</p>
+                    <p className="text-[9px] font-bold">{config.headerLine2}</p>
+                    <p className="text-[11px] font-extrabold">{config.headerLine3}</p>
+                    <p className="text-[7px] font-semibold text-slate-700">{config.headerLine4}</p>
+                    <p className="text-[6.2px] text-slate-600">{config.headerLine5}</p>
+                  </div>
+                  <img src="/assets/logo-sman2-buay-bahuga.png" alt="Logo SMAN 2 Buay Bahuga" className="h-9 w-9 shrink-0 object-contain" />
                 </div>
-                <img src="/assets/logo-sman2-buay-bahuga.png" alt="Logo SMAN 2 Buay Bahuga" className="h-9 w-9 object-contain" />
-              </div>
 
-              <p className="relative z-10 mt-1.5 text-center text-xs font-extrabold tracking-wide text-navy-900 sm:text-sm">
-                KARTU PELAJAR
-              </p>
+                <p className="relative z-10 mt-1.5 text-center text-[13.5px] font-extrabold tracking-wide text-navy-900">
+                  KARTU PELAJAR
+                </p>
 
-              <table className="relative z-10 mt-1.5 w-full text-[8.5px] leading-snug text-slate-900 sm:text-[9.5px]">
-                <tbody>
-                  <tr>
-                    <td className="w-[29%] py-0.5 pl-1.5">Nama</td>
-                    <td className="w-[3%]">:</td>
-                    <td className="font-bold">{previewStudent.full_name || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pl-1.5">NISN</td>
-                    <td>:</td>
-                    <td>{previewStudent.nisn || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pl-1.5">Tempat, Tgl. Lahir</td>
-                    <td>:</td>
-                    <td>{formatBirthDisplay(previewStudent.birth_place, previewStudent.birth_date)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pl-1.5">Jenis Kelamin</td>
-                    <td>:</td>
-                    <td>{formatGenderLabel(previewStudent.gender)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pl-1.5 align-top">Alamat</td>
-                    <td className="align-top">:</td>
-                    <td className="line-clamp-2">{previewStudent.address || '-'}</td>
-                  </tr>
-                </tbody>
-              </table>
+                <table className="relative z-10 mt-1.5 w-full text-[9.5px] leading-snug text-slate-900">
+                  <tbody>
+                    <tr>
+                      <td className="w-[29%] py-0.5 pl-1.5">Nama</td>
+                      <td className="w-[3%]">:</td>
+                      <td className="font-bold">{previewStudent.full_name || '-'}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pl-1.5">NISN</td>
+                      <td>:</td>
+                      <td>{previewStudent.nisn || '-'}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pl-1.5">Tempat, Tgl. Lahir</td>
+                      <td>:</td>
+                      <td>{formatBirthDisplay(previewStudent.birth_place, previewStudent.birth_date)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pl-1.5">Jenis Kelamin</td>
+                      <td>:</td>
+                      <td>{formatGenderLabel(previewStudent.gender)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pl-1.5 align-top">Alamat</td>
+                      <td className="align-top">:</td>
+                      <td className="pr-1 line-clamp-2">{previewStudent.address || '-'}</td>
+                    </tr>
+                  </tbody>
+                </table>
 
-              <div className="absolute bottom-2.5 right-4 z-10 w-36 text-[7.5px] leading-tight text-slate-900 sm:text-[8px]">
-                <p>{config.placeLabel}, {issueDate}</p>
-                <p>{config.principalTitle}</p>
-                <div className="relative h-8">
-                  {config.showStamp && (
-                    <img
-                      src={stampPreviewSrc}
-                      alt="Stempel & TTD Kepala Sekolah"
-                      className="pointer-events-none absolute -left-6 -top-1.5 h-12 w-auto object-contain opacity-90"
-                    />
-                  )}
+                <div className="absolute bottom-2.5 right-4 z-10 w-[148px] text-[8px] leading-tight text-slate-900">
+                  <p>{config.placeLabel}, {issueDate}</p>
+                  <p>{config.principalTitle}</p>
+                  <div className="relative h-8">
+                    {config.showStamp && (
+                      <img
+                        src={stampPreviewSrc}
+                        alt="Stempel & TTD Kepala Sekolah"
+                        className="pointer-events-none absolute -left-6 -top-1.5 h-12 w-auto object-contain opacity-90"
+                      />
+                    )}
+                  </div>
+                  <p className="font-bold underline">{config.principalName}</p>
+                  <p>NIP. {config.principalNip}</p>
                 </div>
-                <p className="font-bold underline">{config.principalName}</p>
-                <p>NIP. {config.principalNip}</p>
               </div>
-            </div>
+            </ScaledCardPreview>
           </div>
 
           {/* TAMPAK BELAKANG */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Tampak Belakang</span>
-            <div className="relative mx-auto aspect-[85.6/54] w-full max-w-[430px] overflow-hidden rounded-lg border border-slate-300 bg-gradient-to-br from-[#f8fbff] to-[#e9f1fb] p-4 shadow-sm">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 h-20 w-28"
-                style={{ background: 'linear-gradient(215deg,#123e72 0 65%,#c49a3a 65% 74%,transparent 74%)' }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 h-20 w-32"
-                style={{ background: 'linear-gradient(33deg,#123e72 0 64%,#c49a3a 64% 73%,transparent 73%)' }}
-              />
+            <ScaledCardPreview>
+              <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#f8fbff] to-[#e9f1fb] p-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-0 top-0 h-20 w-28"
+                  style={{ background: 'linear-gradient(215deg,#123e72 0 65%,#c49a3a 65% 74%,transparent 74%)' }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-0 h-20 w-32"
+                  style={{ background: 'linear-gradient(33deg,#123e72 0 64%,#c49a3a 64% 73%,transparent 73%)' }}
+                />
 
-              <div className="relative z-10 grid h-full grid-cols-[1fr_118px] items-center gap-3 sm:grid-cols-[1fr_132px]">
-                <div className="self-start pt-1">
-                  <p className="text-sm font-extrabold text-slate-900 sm:text-base">{config.janjiPelajarTitle}</p>
-                  <ol className="mt-1.5 list-decimal space-y-1 pl-3.5 text-[7.5px] leading-snug text-slate-900 sm:text-[8.2px]">
-                    {config.janjiPelajarItems.map((it, idx) => (
-                      <li key={idx}>{it}</li>
-                    ))}
-                  </ol>
-                </div>
+                <div className="relative z-10 grid h-full grid-cols-[1fr_132px] items-center gap-3">
+                  <div className="self-start pt-1">
+                    <p className="text-[16px] font-extrabold text-slate-900">{config.janjiPelajarTitle}</p>
+                    <ol className="mt-1.5 list-decimal space-y-1 pl-3.5 text-[8.2px] leading-snug text-slate-900">
+                      {config.janjiPelajarItems.map((it, idx) => (
+                        <li key={idx}>{it}</li>
+                      ))}
+                    </ol>
+                  </div>
 
-                <div className="rounded border border-slate-300 bg-white p-1.5 text-center shadow-xs">
-                  {previewQrUrl ? (
-                    <img src={previewQrUrl} alt="QR Code Pelajar SMAN 2 Buay Bahuga" className="mx-auto aspect-square w-full object-contain" />
-                  ) : (
-                    <div className="flex aspect-square items-center justify-center text-[10px] text-slate-400">QR...</div>
-                  )}
-                  <p className="mt-1 text-[6.5px] font-bold text-slate-700">Scan Data Pelajar</p>
+                  <div className="rounded border border-slate-300 bg-white p-1.5 text-center shadow-xs">
+                    {previewQrUrl ? (
+                      <img src={previewQrUrl} alt="QR Code Pelajar SMAN 2 Buay Bahuga" className="mx-auto aspect-square w-full object-contain" />
+                    ) : (
+                      <div className="flex aspect-square items-center justify-center text-[10px] text-slate-400">QR...</div>
+                    )}
+                    <p className="mt-1 text-[6.8px] font-bold text-slate-700">Scan Data Pelajar</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            </ScaledCardPreview>
           </div>
         </div>
       </div>

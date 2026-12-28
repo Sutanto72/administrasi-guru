@@ -1,7 +1,4 @@
 import {
-  Building2,
-  GraduationCap,
-  BookOpen,
   Globe,
   Database,
   ArrowRight,
@@ -175,33 +172,6 @@ export function HomePage({ now, systemStatus, onNavigate }: HomePageProps) {
               <span>Guru {SCHOOL_IDENTITY.schoolName}</span>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 md:justify-start">
-              <button
-                type="button"
-                onClick={() => onNavigate('tata-usaha')}
-                className="inline-flex items-center gap-2 rounded-md bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 cursor-pointer whitespace-nowrap"
-              >
-                <Building2 className="h-3.5 w-3.5" />
-                <span>Buka Ruang Tata Usaha</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('ruang-guru')}
-                className="inline-flex items-center gap-2 rounded-md bg-navy-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-navy-800 cursor-pointer whitespace-nowrap"
-              >
-                <GraduationCap className="h-3.5 w-3.5" />
-                <span>Buka Ruang Guru</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('ruang-murid')}
-                className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>Buka Ruang Murid</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
               <a
                 href={SCHOOL_IDENTITY.youtubeChannelUrl}
                 target="_blank"

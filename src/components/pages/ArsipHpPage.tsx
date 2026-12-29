@@ -24,6 +24,7 @@ import { useDeviceStorage } from '../../contexts/DeviceStorageContext';
 import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import {
   deleteUserDriveFile,
+  downloadDriveFileBlob,
   isDriveUnauthorizedError,
   listUserDriveFiles,
   type DriveFileItem,
@@ -41,6 +42,8 @@ import {
 } from '../../lib/localArchive';
 import { canUserWriteMediaLinks, createCloudMediaLink } from '../../lib/mediaLinks';
 import { GoogleDriveButton } from '../ui/GoogleDriveButton';
+import { FileViewerModal, type ViewerFile } from '../ui/FileViewerModal';
+import { DeviceFilesPanel } from '../features/DeviceFilesPanel';
 import { MediaLinkEmbedSection } from '../ui/MediaLinkEmbedSection';
 import { PWAInstallButton } from '../ui/PWAInstallButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
@@ -234,7 +237,7 @@ export function ArsipHpPage() {
     clearError: clearDeviceError,
   } = useDeviceStorage();
 
-  const [tab, setTab] = useState<'drive' | 'videos' | 'drafts' | 'links'>('drive');
+  const [tab, setTab] = useState<'drive' | 'device' | 'videos' | 'drafts' | 'links'>('drive');
   const [videos, setVideos] = useState<LocalVideoRecord[]>([]);
   const [drafts, setDrafts] = useState<LocalDraftRecord[]>([]);
   const [loadingLocal, setLoadingLocal] = useState(true);
@@ -251,6 +254,27 @@ export function ArsipHpPage() {
   const [driveError, setDriveError] = useState('');
   const [driveFileToDelete, setDriveFileToDelete] = useState<DriveFileItem | null>(null);
   const [deletingDriveFile, setDeletingDriveFile] = useState(false);
+
+  const [viewerFile, setViewerFile] = useState<ViewerFile | null>(null);
+
+  function openDriveFile(file: DriveFileItem) {
+    const url = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
+    setViewerFile({
+      name: file.name,
+      externalUrl: url,
+      // Dokumen asli Google (Docs/Sheets) hanya bisa dibuka di Drive.
+      load: file.mimeType.startsWith('application/vnd.google-apps')
+        ? undefined
+        : async () => {
+            try {
+              return await downloadDriveFileBlob(file.id);
+            } catch (err) {
+              if (isDriveUnauthorizedError(err)) markUnauthorized();
+              throw err;
+            }
+          },
+    });
+  }
 
   const loadArchive = useCallback(async () => {
     setLoadingLocal(true);
@@ -649,6 +673,18 @@ export function ArsipHpPage() {
           </button>
           <button
             type="button"
+            onClick={() => setTab('device')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              tab === 'device'
+                ? 'bg-navy-900 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            <span>File di HP</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('videos')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
               tab === 'videos'
@@ -790,15 +826,14 @@ export function ArsipHpPage() {
                               <Link2 className="h-3 w-3" />
                               <span>Sematkan</span>
                             </button>
-                            <a
-                              href={file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-medium text-sky-700 hover:bg-slate-100 whitespace-nowrap"
+                            <button
+                              type="button"
+                              onClick={() => openDriveFile(file)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-medium text-sky-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
                             >
                               <ExternalLink className="h-3 w-3" />
                               <span>Buka</span>
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => setDriveFileToDelete(file)}
@@ -858,6 +893,9 @@ export function ArsipHpPage() {
           </div>
         </div>
       )}
+
+      {tab === 'device' && <DeviceFilesPanel onOpen={setViewerFile} />}
+      {viewerFile && <FileViewerModal file={viewerFile} onClose={() => setViewerFile(null)} />}
 
       {/* Konten Tab: Video Lokal HP */}
       {tab === 'videos' &&

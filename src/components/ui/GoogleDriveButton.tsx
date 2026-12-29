@@ -12,7 +12,7 @@ export function GoogleDriveButton({
   compact = false,
   onConnected,
 }: GoogleDriveButtonProps) {
-  const { isConnecting, connect } = useGoogleDrive();
+  const { isConnecting, needsReconnect, connect } = useGoogleDrive();
 
   async function handleClick() {
     const ok = await connect();
@@ -58,7 +58,7 @@ export function GoogleDriveButton({
           <path fill="none" d="M0 0h48v48H0z" />
         </svg>
       )}
-      <span>{isConnecting ? 'Menghubungkan...' : label}</span>
+      <span>{isConnecting ? 'Menghubungkan...' : needsReconnect ? 'Sambungkan Ulang Drive' : label}</span>
     </button>
   );
 }

@@ -26,10 +26,14 @@ import { DocumentShareProvider } from './contexts/DocumentShareContext';
 import { DocumentShareOverlay } from './components/ui/DocumentShareOverlay';
 import { StudentPointAlertModal } from './components/ui/StudentPointAlertModal';
 import { GuruAnnouncementAlertModal } from './components/ui/GuruAnnouncementAlertModal';
+import { useDeviceStorage } from './contexts/DeviceStorageContext';
 import { useGoogleDrive } from './contexts/GoogleDriveContext';
 
 function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
-  const { isConnected, isConnecting, connect } = useGoogleDrive();
+  const { isConnected, isConnecting, rememberedEmail, connect } = useGoogleDrive();
+  const { mode: deviceMode, folderName } = useDeviceStorage();
+  const hpLabel = deviceMode === 'folder' && folderName ? `Folder: ${folderName}` : 'HP Aktif';
+
   return (
     <button
       type="button"
@@ -41,6 +45,13 @@ function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void 
           void connect();
         }
       }}
+      title={
+        isConnected
+          ? `Google Drive & penyimpanan HP terhubung (${hpLabel})`
+          : rememberedEmail
+            ? `Klik untuk menyambungkan ulang Google Drive (${rememberedEmail})`
+            : 'Klik untuk menghubungkan Google Drive pribadi Anda'
+      }
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60 ${
         isConnected
           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
@@ -48,8 +59,123 @@ function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void 
       }`}
     >
       <Cloud className="h-3.5 w-3.5 shrink-0" />
-      <span>{isConnecting ? 'Menghubungkan Drive...' : isConnected ? 'Drive & HP Aktif' : 'Hubungkan Drive'}</span>
+      <span>
+        {isConnecting
+          ? 'Menghubungkan Drive...'
+          : isConnected
+            ? `Drive & ${hpLabel}`
+            : rememberedEmail
+              ? `Sambung Drive · ${hpLabel}`
+              : `Hubungkan Drive · ${hpLabel}`}
+      </span>
     </button>
+  );
+}
+
+function AutoStorageConnectStrip({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
+  const {
+    isConnected,
+    isChecking,
+    isConnecting,
+    rememberedEmail,
+    connect,
+    switchAccount,
+    authNotice,
+    clearNotice,
+  } = useGoogleDrive();
+  const { folderName, pendingFolderPermission, activateSavedFolder, isConnecting: folderConnecting } =
+    useDeviceStorage();
+  const [dismissed, setDismissed] = useState(false);
+
+  if (isChecking || dismissed) return null;
+  if (isConnected && !pendingFolderPermission && !authNotice) return null;
+
+  return (
+    <div className="no-print border-b border-sky-200 bg-sky-50/80">
+      <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6">
+        <div className="flex flex-wrap items-center gap-2 text-slate-700">
+          <Cloud className="h-4 w-4 shrink-0 text-sky-700" />
+          {pendingFolderPermission && folderName ? (
+            <span>
+              Folder perangkat <strong className="text-navy-900">{folderName}</strong> terdeteksi kembali.
+            </span>
+          ) : null}
+          {!isConnected && (
+            <span>
+              {authNotice ? (
+                <span className="text-amber-900 font-medium">{authNotice}</span>
+              ) : rememberedEmail ? (
+                <>
+                  Penyimpanan HP <strong>otomatis aktif</strong>. Sambungkan kembali Google Drive (
+                  <strong className="text-navy-900">{rememberedEmail}</strong>) dengan 1 klik.
+                </>
+              ) : (
+                <>
+                  Penyimpanan HP <strong>otomatis aktif</strong>. Hubungkan Google Drive pribadi agar dokumen &amp;
+                  laporan ikut tersimpan otomatis di akun Anda.
+                </>
+              )}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {pendingFolderPermission && folderName && (
+            <button
+              type="button"
+              disabled={folderConnecting}
+              onClick={() => void activateSavedFolder()}
+              className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              {folderConnecting ? 'Mengaktifkan...' : 'Aktifkan Folder HP'}
+            </button>
+          )}
+          {!isConnected && (
+            <>
+              <button
+                type="button"
+                disabled={isConnecting}
+                onClick={() => void connect()}
+                className="rounded-md bg-navy-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-navy-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                {isConnecting
+                  ? 'Menghubungkan...'
+                  : rememberedEmail
+                    ? 'Sambung Lagi (1 Klik)'
+                    : 'Hubungkan Google Drive'}
+              </button>
+              {rememberedEmail && (
+                <button
+                  type="button"
+                  disabled={isConnecting}
+                  onClick={() => void switchAccount()}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+                >
+                  Ganti Akun
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onOpenDrivePage}
+            className="rounded-md border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-900 hover:bg-sky-100 cursor-pointer whitespace-nowrap"
+          >
+            Pengaturan
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              clearNotice();
+              setDismissed(true);
+            }}
+            className="rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
+          >
+            Nanti
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -297,6 +423,8 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      <AutoStorageConnectStrip onOpenDrivePage={() => navigate('arsip-hp')} />
 
       {/* Konten Utama */}
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-7 sm:px-6">

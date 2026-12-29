@@ -1,8 +1,10 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   type Auth,
   type User,
@@ -50,24 +52,76 @@ let cachedFolders: {
   dokumenId: string;
 } | null = null;
 
+export interface DriveUserHint {
+  email: string;
+  displayName: string | null;
+  photoURL: string | null;
+}
+
+const DRIVE_HINT_STORAGE_KEY = 'sman2bb_drive_user_hint_v1';
+
+export function loadDriveUserHint(): DriveUserHint | null {
+  try {
+    const raw = window.localStorage.getItem(DRIVE_HINT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DriveUserHint>;
+    if (!parsed || typeof parsed.email !== 'string' || !parsed.email.includes('@')) return null;
+    return {
+      email: parsed.email,
+      displayName: typeof parsed.displayName === 'string' ? parsed.displayName : null,
+      photoURL: typeof parsed.photoURL === 'string' ? parsed.photoURL : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveDriveUserHint(hint: DriveUserHint): void {
+  try {
+    window.localStorage.setItem(DRIVE_HINT_STORAGE_KEY, JSON.stringify(hint));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearDriveUserHint(): void {
+  try {
+    window.localStorage.removeItem(DRIVE_HINT_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function ensureFirebaseAuth(): Auth {
   if (!appInstance) {
     appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   }
   if (!authInstance) {
     authInstance = getAuth(appInstance);
+    void setPersistence(authInstance, browserLocalPersistence).catch(() => {
+      // tetap lanjut bila persistence default dipakai browser
+    });
   }
   return authInstance;
 }
 
-function createGoogleProvider(): GoogleAuthProvider {
+function createGoogleProvider(options?: {
+  loginHint?: string | null;
+  forceAccountSelect?: boolean;
+}): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   for (const scope of DRIVE_SCOPES) {
     provider.addScope(scope);
   }
-  provider.setCustomParameters({
-    prompt: 'select_account',
-  });
+  const params: Record<string, string> = {};
+  if (options?.forceAccountSelect) {
+    params.prompt = 'select_account';
+  } else if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  } else {
+    params.prompt = 'select_account';
+  }
+  provider.setCustomParameters(params);
   return provider;
 }
 
@@ -94,12 +148,21 @@ export function initGoogleDriveAuth(
   });
 }
 
-export async function connectGoogleDrive(): Promise<{
+export async function connectGoogleDrive(options?: {
+  loginHint?: string | null;
+  forceAccountSelect?: boolean;
+}): Promise<{
   user: User;
   accessToken: string;
 }> {
   const auth = ensureFirebaseAuth();
-  const provider = createGoogleProvider();
+  const effectiveHint = options?.forceAccountSelect
+    ? null
+    : options?.loginHint || auth.currentUser?.email || loadDriveUserHint()?.email || null;
+  const provider = createGoogleProvider({
+    loginHint: effectiveHint,
+    forceAccountSelect: Boolean(options?.forceAccountSelect),
+  });
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
@@ -111,6 +174,13 @@ export async function connectGoogleDrive(): Promise<{
     }
     cachedAccessToken = credential.accessToken;
     cachedFolders = null;
+    if (result.user.email) {
+      saveDriveUserHint({
+        email: result.user.email,
+        displayName: result.user.displayName || null,
+        photoURL: result.user.photoURL || null,
+      });
+    }
     return { user: result.user, accessToken: cachedAccessToken };
   } finally {
     isSigningIn = false;
@@ -121,6 +191,7 @@ export async function disconnectGoogleDrive(): Promise<void> {
   const auth = ensureFirebaseAuth();
   cachedAccessToken = null;
   cachedFolders = null;
+  clearDriveUserHint();
   await auth.signOut();
 }
 

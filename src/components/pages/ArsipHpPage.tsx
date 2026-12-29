@@ -214,21 +214,25 @@ export function ArsipHpPage() {
     isConnected: isDriveConnected,
     userEmail,
     userName,
+    rememberedEmail,
     autoSaveEnabled,
     setAutoSaveEnabled,
     authNotice,
     clearNotice,
+    switchAccount,
     disconnect,
     markUnauthorized,
   } = useGoogleDrive();
   const {
     mode: deviceMode,
     folderName: deviceFolderName,
+    pendingFolderPermission,
     isFolderPickerSupported,
     isConnecting: deviceConnecting,
     isReady: isDeviceReady,
     error: deviceError,
     connectFolder,
+    activateSavedFolder,
     useDownloadMode,
     disconnectDevice,
     clearError: clearDeviceError,
@@ -457,16 +461,39 @@ export function ArsipHpPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {isDriveConnected ? (
-              <button
-                type="button"
-                onClick={() => void disconnect()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50 cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Putuskan Drive</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => void switchAccount()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 hover:bg-sky-100 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Ganti Akun Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void disconnect()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Putuskan Drive</span>
+                </button>
+              </>
             ) : (
-              <GoogleDriveButton label="Masuk dengan Google" />
+              <>
+                <GoogleDriveButton
+                  label={rememberedEmail ? `Sambung Lagi (${rememberedEmail})` : 'Masuk dengan Google'}
+                />
+                {rememberedEmail && (
+                  <button
+                    type="button"
+                    onClick={() => void switchAccount()}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <span>Ganti Akun</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -545,6 +572,17 @@ export function ArsipHpPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {pendingFolderPermission && deviceFolderName && (
+              <button
+                type="button"
+                disabled={deviceConnecting}
+                onClick={() => void activateSavedFolder()}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
+              >
+                {deviceConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderOpen className="h-3.5 w-3.5" />}
+                <span>Aktifkan Folder ({deviceFolderName})</span>
+              </button>
+            )}
             {isFolderPickerSupported && (
               <button
                 type="button"

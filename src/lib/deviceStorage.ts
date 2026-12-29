@@ -9,6 +9,90 @@ type DirectoryPickerWindow = Window & {
   }) => Promise<FileSystemDirectoryHandle>;
 };
 
+const HANDLE_DB_NAME = 'sman2bb_device_handle_v1';
+const HANDLE_STORE_NAME = 'handles';
+const HANDLE_KEY = 'primary_folder';
+
+function openHandleDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB tidak tersedia.'));
+      return;
+    }
+    const req = indexedDB.open(HANDLE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(HANDLE_STORE_NAME)) {
+        db.createObjectStore(HANDLE_STORE_NAME);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Gagal membuka penyimpanan izin folder.'));
+  });
+}
+
+export async function savePersistedDirectoryHandle(
+  handle: FileSystemDirectoryHandle,
+): Promise<void> {
+  try {
+    const db = await openHandleDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(HANDLE_STORE_NAME, 'readwrite');
+      tx.objectStore(HANDLE_STORE_NAME).put(handle, HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Abaikan jika browser membatasi penyimpanan handle
+  }
+}
+
+export async function loadPersistedDirectoryHandle(): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    const db = await openHandleDb();
+    const handle = await new Promise<FileSystemDirectoryHandle | null>((resolve, reject) => {
+      const tx = db.transaction(HANDLE_STORE_NAME, 'readonly');
+      const req = tx.objectStore(HANDLE_STORE_NAME).get(HANDLE_KEY);
+      req.onsuccess = () => resolve((req.result as FileSystemDirectoryHandle | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return handle;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPersistedDirectoryHandle(): Promise<void> {
+  try {
+    const db = await openHandleDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(HANDLE_STORE_NAME, 'readwrite');
+      tx.objectStore(HANDLE_STORE_NAME).delete(HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Abaikan error
+  }
+}
+
+export async function requestPersistentBrowserStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+      const already =
+        typeof navigator.storage.persisted === 'function' ? await navigator.storage.persisted() : false;
+      if (already) return true;
+      return await navigator.storage.persist();
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function isDirectoryPickerSupported(): boolean {
   if (typeof window === 'undefined') return false;
   return typeof (window as DirectoryPickerWindow).showDirectoryPicker === 'function';
@@ -22,6 +106,22 @@ export async function pickDeviceDirectory(): Promise<FileSystemDirectoryHandle> 
     );
   }
   return win.showDirectoryPicker({ id: 'sman2bb-penyimpanan', mode: 'readwrite' });
+}
+
+export async function queryDirectoryPermission(
+  handle: FileSystemDirectoryHandle,
+): Promise<PermissionState> {
+  try {
+    const permHandle = handle as FileSystemDirectoryHandle & {
+      queryPermission?: (desc: { mode: 'readwrite' }) => Promise<PermissionState>;
+    };
+    if (typeof permHandle.queryPermission === 'function') {
+      return await permHandle.queryPermission({ mode: 'readwrite' });
+    }
+    return 'granted';
+  } catch {
+    return 'prompt';
+  }
 }
 
 export async function ensureDirectoryPermission(

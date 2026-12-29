@@ -5,6 +5,8 @@ import {
   disconnectGoogleDrive,
   getDriveAccessToken,
   initGoogleDriveAuth,
+  loadDriveUserHint,
+  saveDriveUserHint,
 } from '../lib/googleDrive';
 
 type GoogleDriveContextValue = {
@@ -14,11 +16,15 @@ type GoogleDriveContextValue = {
   userEmail: string | null;
   userName: string | null;
   userPhoto: string | null;
+  rememberedEmail: string | null;
+  rememberedName: string | null;
+  hasRememberedAccount: boolean;
   autoSaveEnabled: boolean;
   setAutoSaveEnabled: (value: boolean) => void;
   authNotice: string | null;
   clearNotice: () => void;
-  connect: (options?: { silent?: boolean }) => Promise<boolean>;
+  connect: (options?: { silent?: boolean; forceAccountSelect?: boolean }) => Promise<boolean>;
+  switchAccount: () => Promise<boolean>;
   disconnect: () => Promise<void>;
   getToken: () => string | null;
   markUnauthorized: (msg?: string) => void;
@@ -29,12 +35,15 @@ const AUTO_SAVE_PREF_KEY = 'sman2bb_drive_autosave_pref';
 const GoogleDriveContext = createContext<GoogleDriveContextValue | null>(null);
 
 export function GoogleDriveProvider({ children }: { children: ReactNode }) {
+  const [initialHint] = useState(() => loadDriveUserHint());
   const [isChecking, setIsChecking] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
+  const [rememberedEmail, setRememberedEmail] = useState<string | null>(initialHint?.email || null);
+  const [rememberedName, setRememberedName] = useState<string | null>(initialHint?.displayName || null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [autoSaveEnabled, setAutoSaveEnabledState] = useState<boolean>(() => {
     try {
@@ -52,13 +61,25 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
         setUserEmail(user.email);
         setUserName(user.displayName);
         setUserPhoto(user.photoURL);
+        if (user.email) {
+          setRememberedEmail(user.email);
+          setRememberedName(user.displayName || null);
+          saveDriveUserHint({
+            email: user.email,
+            displayName: user.displayName || null,
+            photoURL: user.photoURL || null,
+          });
+        }
         setIsChecking(false);
       },
       () => {
+        const hint = loadDriveUserHint();
         setIsConnected(false);
         setUserEmail(null);
         setUserName(null);
         setUserPhoto(null);
+        setRememberedEmail(hint?.email || null);
+        setRememberedName(hint?.displayName || null);
         setIsChecking(false);
       },
     );
@@ -74,35 +95,49 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const connect = useCallback(async (options?: { silent?: boolean }): Promise<boolean> => {
-    setIsConnecting(true);
-    if (!options?.silent) {
-      setAuthNotice(null);
-    }
-    try {
-      const { user } = await connectGoogleDrive();
-      setIsConnected(true);
-      setUserEmail(user.email);
-      setUserName(user.displayName);
-      setUserPhoto(user.photoURL);
-      return true;
-    } catch (err) {
+  const connect = useCallback(
+    async (options?: { silent?: boolean; forceAccountSelect?: boolean }): Promise<boolean> => {
+      setIsConnecting(true);
       if (!options?.silent) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : 'Koneksi Google Drive dibatalkan atau pop-up diblokir. Izinkan pop-up lalu coba kembali.';
-        setAuthNotice(
-          msg.toLowerCase().includes('popup') || msg.toLowerCase().includes('cancel')
-            ? 'Login Google dibatalkan atau pop-up diblokir browser. Silakan izinkan pop-up dan coba lagi.'
-            : msg,
-        );
+        setAuthNotice(null);
       }
-      return false;
-    } finally {
-      setIsConnecting(false);
-    }
-  }, []);
+      try {
+        const { user } = await connectGoogleDrive({
+          loginHint: options?.forceAccountSelect ? null : rememberedEmail,
+          forceAccountSelect: options?.forceAccountSelect,
+        });
+        setIsConnected(true);
+        setUserEmail(user.email);
+        setUserName(user.displayName);
+        setUserPhoto(user.photoURL);
+        if (user.email) {
+          setRememberedEmail(user.email);
+          setRememberedName(user.displayName || null);
+        }
+        return true;
+      } catch (err) {
+        if (!options?.silent) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Koneksi Google Drive dibatalkan atau pop-up diblokir. Izinkan pop-up lalu coba kembali.';
+          setAuthNotice(
+            msg.toLowerCase().includes('popup') || msg.toLowerCase().includes('cancel')
+              ? 'Login Google dibatalkan atau pop-up diblokir browser. Silakan izinkan pop-up dan coba lagi.'
+              : msg,
+          );
+        }
+        return false;
+      } finally {
+        setIsConnecting(false);
+      }
+    },
+    [rememberedEmail],
+  );
+
+  const switchAccount = useCallback(async (): Promise<boolean> => {
+    return connect({ forceAccountSelect: true });
+  }, [connect]);
 
   const disconnect = useCallback(async () => {
     try {
@@ -112,6 +147,8 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
       setUserEmail(null);
       setUserName(null);
       setUserPhoto(null);
+      setRememberedEmail(null);
+      setRememberedName(null);
       setAuthNotice(null);
     }
   }, []);
@@ -135,11 +172,15 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
         userEmail,
         userName,
         userPhoto,
+        rememberedEmail,
+        rememberedName,
+        hasRememberedAccount: Boolean(rememberedEmail),
         autoSaveEnabled,
         setAutoSaveEnabled,
         authNotice,
         clearNotice,
         connect,
+        switchAccount,
         disconnect,
         getToken: getDriveAccessToken,
         markUnauthorized,

@@ -7,6 +7,7 @@ import {
   FileText,
   ImagePlus,
   Loader2,
+  Megaphone,
   Plus,
   RefreshCw,
   Smartphone,
@@ -17,6 +18,7 @@ import {
 import { useDeviceStorage } from '../../contexts/DeviceStorageContext';
 import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { apiFetch } from '../../lib/api';
+import { publishGuruAnnouncement } from '../../lib/guruAnnouncements';
 import {
   downloadDriveFileText,
   isDriveUnauthorizedError,
@@ -139,6 +141,8 @@ export function NotulenRapatPanel({ user }: NotulenRapatPanelProps) {
   const [draft, setDraft] = useState<NotulenRapatData>(() => createEmptyNotulen(user));
   const [photos, setPhotos] = useState<PhotoSlot[]>([]);
   const [includePhotosInPdf, setIncludePhotosInPdf] = useState(true);
+  const [autoPublishSummary, setAutoPublishSummary] = useState(true);
+  const [publishingSummary, setPublishingSummary] = useState(false);
   const [savedList, setSavedList] = useState<NotulenRapatData[]>([]);
   const [driveArchives, setDriveArchives] = useState<DriveFileItem[]>([]);
 
@@ -306,6 +310,81 @@ export function NotulenRapatPanel({ user }: NotulenRapatPanelProps) {
     );
   }
 
+  function hasSummaryContent(payload: NotulenRapatData): boolean {
+    return Boolean(
+      payload.keputusan.trim() ||
+        payload.tindakLanjut.trim() ||
+        payload.pembahasan.trim(),
+    );
+  }
+
+  async function publishMeetingSummary(payload: NotulenRapatData): Promise<boolean> {
+    const canPublish = Boolean(
+      user && (user.isPrimaryOwner || user.roles.some((r) => r !== 'murid')),
+    );
+    if (!canPublish || !hasSummaryContent(payload)) return false;
+
+    const lines = [
+      `Hasil ${payload.meetingType} pada tanggal ${payload.meetingDate}${payload.chairperson ? ` (Pimpinan: ${payload.chairperson})` : ''}.`,
+    ];
+    if (payload.keputusan.trim()) {
+      lines.push(`Kesimpulan / Keputusan:\n${payload.keputusan.trim()}`);
+    } else if (payload.pembahasan.trim()) {
+      const snippet = payload.pembahasan.trim().slice(0, 600);
+      lines.push(
+        `Ringkasan Pembahasan:\n${snippet}${payload.pembahasan.trim().length > 600 ? '...' : ''}`,
+      );
+    }
+    if (payload.tindakLanjut.trim()) {
+      lines.push(`Tindak Lanjut:\n${payload.tindakLanjut.trim()}`);
+    }
+
+    await publishGuruAnnouncement({
+      sourceUnit: 'kepsek_rapat',
+      sourceLabel: 'Kepala Sekolah & Rapat',
+      title: `Kesimpulan Rapat: ${payload.title}`,
+      body: lines.join('\n\n'),
+      priority: 'normal',
+      isAuto: true,
+      linkedRefId: `rapat-notulen-${payload.id}`,
+    });
+    return true;
+  }
+
+  async function handleManualPublishSummary() {
+    const payload = getExportPayload();
+    if (!hasSummaryContent(payload)) {
+      setNotice({
+        variant: 'warning',
+        message: 'Isi Pembahasan, Keputusan/Kesimpulan, atau Tindak Lanjut rapat terlebih dahulu sebelum diumumkan.',
+      });
+      return;
+    }
+    if (!user || (!user.isPrimaryOwner && !user.roles.some((r) => r !== 'murid'))) {
+      setNotice({
+        variant: 'warning',
+        message: 'Silakan masuk sebagai akun Guru/Pejabat untuk mengumumkan kesimpulan rapat ke Ruang Guru.',
+      });
+      return;
+    }
+    setPublishingSummary(true);
+    setNotice(null);
+    try {
+      await publishMeetingSummary(payload);
+      setNotice({
+        variant: 'success',
+        message: 'Kesimpulan rapat berhasil diumumkan otomatis ke Pengumuman Ruang Guru.',
+      });
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal mengumumkan kesimpulan rapat.',
+      });
+    } finally {
+      setPublishingSummary(false);
+    }
+  }
+
   async function handleSaveToDevice() {
     const payload = getExportPayload();
     setSavingDevice(true);
@@ -315,9 +394,17 @@ export function NotulenRapatPanel({ user }: NotulenRapatPanelProps) {
       const wordPack = await buildNotulenWordBlob(payload);
       const r1 = await saveToDevice(pdfPack.blob, pdfPack.fileName, 'Notulen Rapat');
       await saveToDevice(wordPack.blob, wordPack.fileName, 'Notulen Rapat');
+      let announced = false;
+      if (autoPublishSummary) {
+        try {
+          announced = await publishMeetingSummary(payload);
+        } catch {
+          // jangan gagalkan penyimpanan HP bila pengumuman gagal
+        }
+      }
       setNotice({
         variant: 'success',
-        message: `Notulen (PDF & Word) disimpan ke ${r1.locationLabel}.`,
+        message: `Notulen (PDF & Word) disimpan ke ${r1.locationLabel}.${announced ? ' Kesimpulan rapat otomatis diumumkan ke Pengumuman Ruang Guru.' : ''}`,
       });
     } catch (err) {
       setNotice({
@@ -407,9 +494,17 @@ export function NotulenRapatPanel({ user }: NotulenRapatPanelProps) {
       };
       setDraft(finalRecord);
       upsertSessionRecord(finalRecord);
+      let announced = false;
+      if (autoPublishSummary) {
+        try {
+          announced = await publishMeetingSummary(finalRecord);
+        } catch {
+          // jangan gagalkan penyimpanan Drive bila pengumuman gagal
+        }
+      }
       setNotice({
         variant: 'success',
-        message: `Notulen "${finalRecord.title}" berhasil disimpan ke Google Drive pribadi (${photos.length} foto asli + PDF + Word + arsip data).`,
+        message: `Notulen "${finalRecord.title}" berhasil disimpan ke Google Drive pribadi (${photos.length} foto asli + PDF + Word + arsip data).${announced ? ' Kesimpulan rapat otomatis diumumkan ke Pengumuman Ruang Guru.' : ''}`,
       });
       void syncFromDrive();
     } catch (err) {
@@ -693,17 +788,41 @@ export function NotulenRapatPanel({ user }: NotulenRapatPanelProps) {
         </div>
 
         {/* Tombol Simpan Google Drive & Ekspor Word / PDF */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includePhotosInPdf}
-              onChange={(e) => setIncludePhotosInPdf(e.target.checked)}
-              className="rounded border-slate-300"
-            />
-            <span>Sertakan lampiran foto buku rapat asli saat ekspor PDF</span>
-          </label>
+        <div className="space-y-2.5 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includePhotosInPdf}
+                onChange={(e) => setIncludePhotosInPdf(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              <span>Sertakan lampiran foto buku rapat asli saat ekspor PDF</span>
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoPublishSummary}
+                onChange={(e) => setAutoPublishSummary(e.target.checked)}
+                className="rounded border-indigo-300"
+              />
+              <span>Otomatis umumkan kesimpulan rapat ke Pengumuman Ruang Guru saat disimpan</span>
+            </label>
+          </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={publishingSummary}
+              onClick={() => void handleManualPublishSummary()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 disabled:opacity-50 cursor-pointer"
+            >
+              {publishingSummary ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Megaphone className="h-3.5 w-3.5" />
+              )}
+              <span>Umumkan Kesimpulan ke Ruang Guru</span>
+            </button>
             <button
               type="button"
               disabled={savingDrive}

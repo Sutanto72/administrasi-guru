@@ -4510,6 +4510,236 @@ app.get('/api/attendance/monthly-recap', requireAuth, async (req, res) => {
   res.json({ data, month, className });
 });
 
+app.get('/api/attendance/semester-recap', requireAuth, async (req, res) => {
+  const admin = requireSupabaseAdmin(res);
+  if (!admin) return;
+  const user = req.authUser!;
+  if (!user.roles.some((r) => r !== 'murid')) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Daftar hadir kelas hanya untuk guru dan staf sekolah.' });
+    return;
+  }
+
+  const className = String(req.query.className || '').trim();
+  const semesterRaw = String(req.query.semester || '').trim();
+  const now = new Date();
+  const semester: 'Ganjil' | 'Genap' =
+    semesterRaw === 'Ganjil' || semesterRaw === 'Genap'
+      ? semesterRaw
+      : now.getMonth() + 1 >= 7
+        ? 'Ganjil'
+        : 'Genap';
+  const yearParam = Number(req.query.year);
+  const year = Number.isInteger(yearParam) && yearParam >= 2020 && yearParam <= 2035 ? yearParam : now.getFullYear();
+
+  const startDate = semester === 'Ganjil' ? `${year}-07-01` : `${year}-01-01`;
+  const endDate = semester === 'Ganjil' ? `${year}-12-31` : `${year}-06-30`;
+  const monthKeys =
+    semester === 'Ganjil'
+      ? ['07', '08', '09', '10', '11', '12'].map((m) => `${year}-${m}`)
+      : ['01', '02', '03', '04', '05', '06'].map((m) => `${year}-${m}`);
+
+  let studentsQuery = admin
+    .from('students')
+    .select('id, full_name, nisn, class_name, guardian_name, guardian_phone')
+    .is('deleted_at', null)
+    .eq('status', 'Aktif')
+    .order('full_name', { ascending: true });
+  if (className) studentsQuery = studentsQuery.eq('class_name', className);
+
+  const { data: students, error: sErr } = await studentsQuery;
+  if (sErr) {
+    res.status(500).json({ error: 'DB_ERROR', message: sErr.message });
+    return;
+  }
+  const studentList = students || [];
+  if (studentList.length === 0) {
+    res.json({
+      data: [],
+      dailyLogs: [],
+      monthlyBreakdown: monthKeys.map((month) => ({ month, H: 0, S: 0, I: 0, A: 0, T: 0, latePiket: 0 })),
+      recordedDates: [],
+      totalClassDays: 0,
+      semester,
+      year,
+      startDate,
+      endDate,
+      className,
+    });
+    return;
+  }
+
+  const studentMap = new Map<string, { full_name: string; nisn: string | null; class_name: string }>();
+  const ids = studentList.map((s) => {
+    studentMap.set(s.id, { full_name: s.full_name, nisn: s.nisn ?? null, class_name: s.class_name });
+    return s.id;
+  });
+
+  const [attResult, lateResult] = await Promise.all([
+    admin
+      .from('attendance_daily')
+      .select('id, student_id, attendance_date, status, notes, recorded_by')
+      .in('student_id', ids)
+      .gte('attendance_date', startDate)
+      .lte('attendance_date', endDate)
+      .order('attendance_date', { ascending: false }),
+    admin
+      .from('late_arrivals')
+      .select('id, student_id, arrival_date, arrival_time, reason, action_taken, duty_teacher_name')
+      .in('student_id', ids)
+      .gte('arrival_date', startDate)
+      .lte('arrival_date', endDate)
+      .order('arrival_date', { ascending: false }),
+  ]);
+
+  if (attResult.error) {
+    res.status(500).json({ error: 'DB_ERROR', message: attResult.error.message });
+    return;
+  }
+
+  const attLogs = attResult.data || [];
+  const lateLogs = lateResult.error ? [] : lateResult.data || [];
+
+  const summary = new Map<
+    string,
+    { H: number; S: number; I: number; A: number; T: number; latePiket: number; lateDates: Set<string>; tDates: Set<string> }
+  >();
+  for (const s of studentList) {
+    summary.set(s.id, {
+      H: 0,
+      S: 0,
+      I: 0,
+      A: 0,
+      T: 0,
+      latePiket: 0,
+      lateDates: new Set<string>(),
+      tDates: new Set<string>(),
+    });
+  }
+
+  const monthAgg = new Map<string, { H: number; S: number; I: number; A: number; T: number; latePiket: number }>();
+  for (const mk of monthKeys) {
+    monthAgg.set(mk, { H: 0, S: 0, I: 0, A: 0, T: 0, latePiket: 0 });
+  }
+  const classDates = new Set<string>();
+
+  type CombinedDailyLog = {
+    id: string;
+    student_id: string;
+    full_name: string;
+    nisn: string | null;
+    class_name: string;
+    date: string;
+    status: 'H' | 'S' | 'I' | 'A' | 'T';
+    source: 'Presensi Harian' | 'Guru Piket';
+    time?: string | null;
+    notes?: string | null;
+    teacher_name?: string | null;
+  };
+  const dailyLogs: CombinedDailyLog[] = [];
+
+  for (const row of attLogs) {
+    const entry = summary.get(row.student_id);
+    if (!entry) continue;
+    const key = row.status as 'H' | 'S' | 'I' | 'A' | 'T';
+    if (key in entry) entry[key] += 1;
+    if (key === 'T' && row.attendance_date) entry.tDates.add(row.attendance_date);
+    if (row.attendance_date) classDates.add(row.attendance_date);
+    const mk = String(row.attendance_date || '').slice(0, 7);
+    const mEntry = monthAgg.get(mk);
+    if (mEntry && key in mEntry) mEntry[key] += 1;
+
+    const info = studentMap.get(row.student_id);
+    dailyLogs.push({
+      id: `att_${row.id}`,
+      student_id: row.student_id,
+      full_name: info?.full_name || '-',
+      nisn: info?.nisn || null,
+      class_name: info?.class_name || className,
+      date: row.attendance_date,
+      status: key,
+      source: key === 'S' || key === 'I' || key === 'A' ? 'Guru Piket' : 'Presensi Harian',
+      notes: row.notes || null,
+    });
+  }
+
+  for (const row of lateLogs) {
+    const entry = summary.get(row.student_id);
+    if (!entry) continue;
+    entry.latePiket += 1;
+    if (row.arrival_date) {
+      entry.lateDates.add(row.arrival_date);
+      classDates.add(row.arrival_date);
+    }
+    const mk = String(row.arrival_date || '').slice(0, 7);
+    const mEntry = monthAgg.get(mk);
+    if (mEntry) mEntry.latePiket += 1;
+
+    const info = studentMap.get(row.student_id);
+    dailyLogs.push({
+      id: `late_${row.id}`,
+      student_id: row.student_id,
+      full_name: info?.full_name || '-',
+      nisn: info?.nisn || null,
+      class_name: info?.class_name || className,
+      date: row.arrival_date,
+      status: 'T',
+      source: 'Guru Piket',
+      time: row.arrival_time || null,
+      notes: [row.reason, row.action_taken].filter(Boolean).join(' · ') || null,
+      teacher_name: row.duty_teacher_name || null,
+    });
+  }
+
+  dailyLogs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.full_name.localeCompare(b.full_name));
+
+  const data = studentList.map((s) => {
+    const st = summary.get(s.id)!;
+    const uniqueLateDays = new Set<string>([...st.tDates, ...st.lateDates]).size;
+    const effectiveLate = Math.max(st.T, st.latePiket, uniqueLateDays);
+    const totalAbsence = st.S + st.I + st.A;
+    const totalRecorded = st.H + st.S + st.I + st.A + st.T;
+    const effectiveTotal = Math.max(totalRecorded, classDates.size > 0 && st.H === 0 ? st.S + st.I + st.A + uniqueLateDays : totalRecorded);
+    const attendancePct =
+      totalRecorded > 0
+        ? Math.round(((st.H + st.T) / totalRecorded) * 100)
+        : classDates.size > 0
+          ? Math.max(0, Math.round(((classDates.size - totalAbsence) / classDates.size) * 100))
+          : 0;
+    return {
+      student_id: s.id,
+      full_name: s.full_name,
+      nisn: s.nisn,
+      class_name: s.class_name,
+      guardian_name: s.guardian_name || null,
+      guardian_phone: s.guardian_phone || null,
+      H: st.H,
+      S: st.S,
+      I: st.I,
+      A: st.A,
+      T: st.T,
+      late_piket: st.latePiket,
+      total_terlambat: effectiveLate,
+      total_absen: totalAbsence,
+      total_days: effectiveTotal,
+      recorded_days: totalRecorded,
+      attendance_pct: attendancePct,
+    };
+  });
+
+  res.json({
+    data,
+    dailyLogs: dailyLogs.slice(0, 400),
+    monthlyBreakdown: monthKeys.map((month) => ({ month, ...(monthAgg.get(month) || { H: 0, S: 0, I: 0, A: 0, T: 0, latePiket: 0 }) })),
+    recordedDates: Array.from(classDates).sort((a, b) => b.localeCompare(a)),
+    totalClassDays: classDates.size,
+    semester,
+    year,
+    startDate,
+    endDate,
+    className,
+  });
+});
+
 // -----------------------------------------------------------------------------
 // JURNAL MENGAJAR HARIAN GURU
 // -----------------------------------------------------------------------------
@@ -8552,6 +8782,1062 @@ app.delete('/api/ekskul/info/:id', requireAuth, async (req, res) => {
   res.json({ message: 'Informasi ekstrakurikuler berhasil dihapus dari Ruang Murid.' });
 });
 
+// =========================================================================
+// ROHIS: TADARUS AL-QUR'AN 30 JUZ, TUGAS KELOMPOK, PEMBINA UTAMA & LAPORAN
+// =========================================================================
+interface ServerRohisConfig {
+  mainAdvisorName: string;
+  mainAdvisorNip: string;
+  mainAdvisorSignatureDataUrl?: string | null;
+  updatedByEmail?: string;
+  updatedAt: string;
+}
+
+interface ServerRohisAssignment {
+  id: string;
+  title: string;
+  groupName: string;
+  targetClass?: string;
+  juz: number;
+  surahNumber?: number | null;
+  surahName?: string | null;
+  ayatStart?: number | null;
+  ayatEnd?: number | null;
+  dueDate: string;
+  reportToTeacherName: string;
+  reportToTeacherNip?: string;
+  notes: string;
+  announcementId?: string | null;
+  publishedByName: string;
+  publishedByEmail?: string;
+  publishedAt: string;
+}
+
+type RohisReportStatus = 'Menunggu Verifikasi' | 'Diterima' | 'Perlu Perbaikan';
+
+interface ServerRohisReport {
+  id: string;
+  assignmentId?: string | null;
+  groupName: string;
+  className: string;
+  studentId?: string | null;
+  studentName: string;
+  activityDate: string;
+  juz: number;
+  surahNumber: number;
+  surahName: string;
+  ayatStart: number;
+  ayatEnd: number;
+  reportToTeacherName: string;
+  reportToTeacherNip?: string;
+  mainAdvisorName: string;
+  mainAdvisorNip?: string;
+  notes: string;
+  photoDataUrl?: string | null;
+  studentSignatureDataUrl?: string | null;
+  status: RohisReportStatus;
+  reviewerNote?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  submittedAt: string;
+}
+
+interface ServerRohisMentorSubmission {
+  id: string;
+  activityDate: string;
+  mentorTeacherName: string;
+  mentorTeacherNip: string;
+  mentorSignatureDataUrl: string;
+  notes: string;
+  reportIds: string[];
+  groupNames: string[];
+  totalStudents: number;
+  submittedByEmail?: string;
+  submittedAt: string;
+}
+
+interface RohisWorkspaceData {
+  config: ServerRohisConfig;
+  assignments: ServerRohisAssignment[];
+  reports: ServerRohisReport[];
+  mentorSubmissions: ServerRohisMentorSubmission[];
+}
+
+const DEFAULT_ROHIS_CONFIG: ServerRohisConfig = {
+  mainAdvisorName: 'Belum dipilih',
+  mainAdvisorNip: '',
+  mainAdvisorSignatureDataUrl: null,
+  updatedAt: new Date(0).toISOString(),
+};
+
+const rohisWorkspaceMemory: RohisWorkspaceData = {
+  config: { ...DEFAULT_ROHIS_CONFIG },
+  assignments: [],
+  reports: [],
+  mentorSubmissions: [],
+};
+
+async function readRohisWorkspace(): Promise<RohisWorkspaceData> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return rohisWorkspaceMemory;
+  try {
+    const { data } = await admin
+      .from('curriculum_workspace_state')
+      .select('state_json')
+      .eq('workspace_key', 'rohis_tadarus_workspace')
+      .maybeSingle();
+    const raw = (data?.state_json as Partial<RohisWorkspaceData> | null) || null;
+    if (raw) {
+      rohisWorkspaceMemory.config = raw.config && typeof raw.config === 'object'
+        ? {
+            mainAdvisorName: String(raw.config.mainAdvisorName || DEFAULT_ROHIS_CONFIG.mainAdvisorName),
+            mainAdvisorNip: String(raw.config.mainAdvisorNip || ''),
+            mainAdvisorSignatureDataUrl:
+              typeof raw.config.mainAdvisorSignatureDataUrl === 'string'
+                ? raw.config.mainAdvisorSignatureDataUrl
+                : null,
+            updatedByEmail: raw.config.updatedByEmail,
+            updatedAt: String(raw.config.updatedAt || new Date().toISOString()),
+          }
+        : { ...DEFAULT_ROHIS_CONFIG };
+      rohisWorkspaceMemory.assignments = Array.isArray(raw.assignments) ? raw.assignments : [];
+      rohisWorkspaceMemory.reports = Array.isArray(raw.reports) ? raw.reports : [];
+      rohisWorkspaceMemory.mentorSubmissions = Array.isArray(raw.mentorSubmissions) ? raw.mentorSubmissions : [];
+    }
+    return rohisWorkspaceMemory;
+  } catch {
+    return rohisWorkspaceMemory;
+  }
+}
+
+async function writeRohisWorkspace(next: RohisWorkspaceData, actorEmail?: string): Promise<boolean> {
+  const sanitized: RohisWorkspaceData = {
+    config: next.config,
+    assignments: next.assignments.slice(0, 120),
+    reports: next.reports.slice(0, 400),
+    mentorSubmissions: (next.mentorSubmissions || []).slice(0, 200),
+  };
+  rohisWorkspaceMemory.config = sanitized.config;
+  rohisWorkspaceMemory.assignments = sanitized.assignments;
+  rohisWorkspaceMemory.reports = sanitized.reports;
+  rohisWorkspaceMemory.mentorSubmissions = sanitized.mentorSubmissions;
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) return false;
+  const nowIso = new Date().toISOString();
+  try {
+    const { error } = await admin.from('curriculum_workspace_state').upsert(
+      {
+        workspace_key: 'rohis_tadarus_workspace',
+        owner_email: actorEmail || PRIMARY_OWNER_EMAILS[0],
+        owner_group: PRIMARY_OWNER_GROUP,
+        revision_code: `ROHIS-${Date.now()}`,
+        state_json: { ...sanitized, updatedAt: nowIso },
+        updated_by_email: actorEmail || null,
+        updated_at: nowIso,
+      },
+      { onConflict: 'workspace_key' },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+const rohisReportRateBuckets = new Map<string, number[]>();
+function checkRohisReportRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 60_000;
+  const maxPerWindow = 20;
+  const list = (rohisReportRateBuckets.get(ip) || []).filter((t) => now - t < windowMs);
+  if (list.length >= maxPerWindow) return false;
+  list.push(now);
+  rohisReportRateBuckets.set(ip, list);
+  return true;
+}
+
+// Daftar nama siswa aktif per kelas (read-only tanpa data pribadi sensitif) untuk dropdown laporan Ruang Murid Rohis
+app.get('/api/rohis/students-by-class', async (req, res) => {
+  const className = String(req.query.className || '').trim();
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    res.json({ data: [], availableClasses: [], connected: false });
+    return;
+  }
+  try {
+    const allRows: Array<{ id: string; full_name: string; class_name: string }> = [];
+    const pageSize = 1000;
+    for (let from = 0; from < 6000; from += pageSize) {
+      const { data, error } = await admin
+        .from('students')
+        .select('id, full_name, class_name')
+        .is('deleted_at', null)
+        .order('class_name')
+        .order('full_name')
+        .range(from, from + pageSize - 1);
+      if (error) {
+        res.status(500).json({ error: 'DB_ERROR', message: error.message });
+        return;
+      }
+      const batch = (data || []) as Array<{ id: string; full_name: string; class_name: string }>;
+      allRows.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+
+    const classSet = new Map<string, string>();
+    for (const r of allRows) {
+      const key = canonicalClassKey(r.class_name);
+      if (key && !classSet.has(key)) classSet.set(key, r.class_name);
+    }
+    const availableClasses = Array.from(classSet.values()).sort((a, b) => compareClassNames(a, b));
+
+    const filtered = className
+      ? allRows.filter((r) => canonicalClassKey(r.class_name) === canonicalClassKey(className))
+      : allRows;
+    filtered.sort((a, b) => a.full_name.localeCompare(b.full_name, 'id'));
+
+    res.json({
+      connected: true,
+      availableClasses,
+      data: filtered.map((r) => ({
+        id: r.id,
+        full_name: r.full_name,
+        class_name: r.class_name,
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: 'DB_ERROR',
+      message: err instanceof Error ? err.message : 'Gagal memuat daftar siswa kelas.',
+    });
+  }
+});
+
+// Cache Al-Qur'an 30 Juz di memori server (teks Utsmani + Terjemahan Bahasa Indonesia)
+interface CachedQuranAyah {
+  number: number;
+  surahNumber: number;
+  surahName: string;
+  surahArabicName: string;
+  numberInSurah: number;
+  page: number;
+  arab: string;
+  translation: string;
+}
+const quranJuzCache = new Map<number, { juz: number; ayahs: CachedQuranAyah[]; source: string; fetchedAt: string }>();
+
+app.get('/api/rohis/quran/juz/:juz', async (req, res) => {
+  const juz = Number(req.params.juz);
+  if (!Number.isInteger(juz) || juz < 1 || juz > 30) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Pilih Juz antara 1 sampai 30.' });
+    return;
+  }
+  const cached = quranJuzCache.get(juz);
+  if (cached) {
+    res.json(cached);
+    return;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    const [arabResp, idResp] = await Promise.all([
+      fetch(`https://api.alquran.cloud/v1/juz/${juz}/quran-uthmani`, { signal: controller.signal }),
+      fetch(`https://api.alquran.cloud/v1/juz/${juz}/id.indonesian`, { signal: controller.signal }),
+    ]);
+    clearTimeout(timer);
+
+    if (!arabResp.ok || !idResp.ok) {
+      res.status(502).json({
+        error: 'QURAN_UPSTREAM_ERROR',
+        message: 'Layanan teks Al-Qur\'an sedang tidak dapat dijangkau. Silakan coba beberapa saat lagi.',
+      });
+      return;
+    }
+
+    const arabJson = (await arabResp.json()) as {
+      data?: {
+        ayahs?: Array<{
+          number: number;
+          text: string;
+          numberInSurah: number;
+          page: number;
+          surah: { number: number; name: string; englishName: string };
+        }>;
+      };
+    };
+    const idJson = (await idResp.json()) as {
+      data?: {
+        ayahs?: Array<{ number: number; text: string }>;
+      };
+    };
+
+    const transMap = new Map<number, string>();
+    for (const a of idJson.data?.ayahs || []) {
+      transMap.set(a.number, a.text);
+    }
+
+    const ayahs: CachedQuranAyah[] = (arabJson.data?.ayahs || []).map((a) => ({
+      number: a.number,
+      surahNumber: a.surah.number,
+      surahName: a.surah.englishName,
+      surahArabicName: a.surah.name,
+      numberInSurah: a.numberInSurah,
+      page: a.page,
+      arab: a.text,
+      translation: transMap.get(a.number) || '',
+    }));
+
+    const payload = {
+      juz,
+      ayahs,
+      source: 'Al-Qur\'an Cloud (Utsmani & Terjemah Bahasa Indonesia)',
+      fetchedAt: new Date().toISOString(),
+    };
+    quranJuzCache.set(juz, payload);
+    res.json(payload);
+  } catch {
+    res.status(502).json({
+      error: 'QURAN_FETCH_FAILED',
+      message: 'Gagal memuat teks Al-Qur\'an dari internet. Pastikan koneksi internet aktif lalu coba lagi.',
+    });
+  }
+});
+
+app.get('/api/rohis/config', async (_req, res) => {
+  const ws = await readRohisWorkspace();
+  res.json({ data: ws.config });
+});
+
+function formatRohisAnnouncementBody(item: ServerRohisAssignment): string {
+  const reading = item.surahName && item.ayatStart && item.ayatEnd
+    ? `Juz ${item.juz} · QS. ${item.surahName} Ayat ${item.ayatStart}–${item.ayatEnd}`
+    : `Juz ${item.juz}`;
+  const lines = [
+    `Informasi Tugas Tadarus Al-Qur'an (Ekstrakurikuler Rohis)`,
+    `Kelompok: ${item.groupName}`,
+    `Kelas Sasaran: ${item.targetClass && item.targetClass !== 'Semua Kelas' ? `Kelas ${item.targetClass}` : 'Semua Kelas'}`,
+    `Bacaan: ${reading}`,
+    `Guru Pendamping: ${item.reportToTeacherName}`,
+    `Jadwal Kegiatan: ${item.dueDate}`,
+  ];
+  if (item.notes) {
+    lines.push(`Arahan: ${item.notes}`);
+  }
+  lines.push('Silakan buka Ruang Murid → Ekstrakurikuler → Rohis untuk membaca Al-Qur\'an dan mengirim laporan ke Guru Pendamping.');
+  return lines.join('\n');
+}
+
+app.post('/api/rohis/config', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat menetapkan Pembina Utama Rohis.',
+    });
+    return;
+  }
+  const schema = z.object({
+    mainAdvisorName: z.string().trim().min(2, 'Pilih nama Pembina Utama Rohis.').max(140),
+    mainAdvisorNip: z.string().trim().max(40).optional().default(''),
+    mainAdvisorSignatureDataUrl: z.string().max(300_000).optional().nullable(),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+  const ws = await readRohisWorkspace();
+  const hasSigField = Object.prototype.hasOwnProperty.call(req.body || {}, 'mainAdvisorSignatureDataUrl');
+  const safeSig = hasSigField
+    ? (parsed.data.mainAdvisorSignatureDataUrl && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(parsed.data.mainAdvisorSignatureDataUrl)
+        ? parsed.data.mainAdvisorSignatureDataUrl
+        : null)
+    : (ws.config.mainAdvisorSignatureDataUrl ?? null);
+
+  const nextConfig: ServerRohisConfig = {
+    mainAdvisorName: parsed.data.mainAdvisorName,
+    mainAdvisorNip: parsed.data.mainAdvisorNip || '',
+    mainAdvisorSignatureDataUrl: safeSig,
+    updatedByEmail: user.email,
+    updatedAt: new Date().toISOString(),
+  };
+  const persisted = await writeRohisWorkspace({ ...ws, config: nextConfig }, user.email);
+  res.json({
+    data: nextConfig,
+    persisted,
+    message: `Pembina Utama Rohis disimpan: ${nextConfig.mainAdvisorName}.`,
+  });
+});
+
+app.get('/api/rohis/assignments', async (_req, res) => {
+  const ws = await readRohisWorkspace();
+  res.json({
+    data: ws.assignments,
+    config: ws.config,
+  });
+});
+
+app.post('/api/rohis/assignments', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat mengirim tugas tadarus ke Ruang Murid.',
+    });
+    return;
+  }
+  const schema = z.object({
+    title: z.string().trim().min(3, 'Judul tugas minimal 3 huruf.').max(180),
+    groupName: z.string().trim().min(2, 'Nama kelompok wajib diisi (pilih 1–30 atau ketik nama bunga).').max(80),
+    targetClass: z.string().trim().max(24).optional().default(''),
+    juz: z.number().int().min(1).max(30),
+    surahNumber: z.number().int().min(1).max(114).optional().nullable(),
+    surahName: z.string().trim().max(80).optional().nullable(),
+    ayatStart: z.number().int().min(1).max(286).optional().nullable(),
+    ayatEnd: z.number().int().min(1).max(286).optional().nullable(),
+    dueDate: z.string().trim().min(4).max(20),
+    reportToTeacherName: z.string().trim().min(2, 'Pilih nama Guru Pendamping.').max(140),
+    reportToTeacherNip: z.string().trim().max(40).optional().default(''),
+    notes: z.string().trim().max(1500).optional().default(''),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+  const ws = await readRohisWorkspace();
+  const normalizedClass =
+    parsed.data.targetClass && parsed.data.targetClass !== 'Semua Kelas'
+      ? parsed.data.targetClass
+      : '';
+
+  const item: ServerRohisAssignment = {
+    id: `rohis-tugas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title: parsed.data.title,
+    groupName: parsed.data.groupName,
+    targetClass: normalizedClass,
+    juz: parsed.data.juz,
+    surahNumber: parsed.data.surahNumber ?? null,
+    surahName: parsed.data.surahName || null,
+    ayatStart: parsed.data.ayatStart ?? null,
+    ayatEnd: parsed.data.ayatEnd ?? null,
+    dueDate: parsed.data.dueDate,
+    reportToTeacherName: parsed.data.reportToTeacherName,
+    reportToTeacherNip: parsed.data.reportToTeacherNip || '',
+    notes: parsed.data.notes || '',
+    announcementId: null,
+    publishedByName: user.fullName || parsed.data.reportToTeacherName,
+    publishedByEmail: user.email,
+    publishedAt: new Date().toISOString(),
+  };
+
+  // Sinkronkan otomatis ke tabel school_announcements agar langsung tampil di Pengumuman Sekolah (Ruang Murid)
+  let linkedToAnnouncementTable = false;
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const { data: annData, error: annError } = await admin
+        .from('school_announcements')
+        .insert({
+          title: `[Rohis] ${item.title} (${item.groupName})`.slice(0, 160),
+          body: formatRohisAnnouncementBody(item).slice(0, 2000),
+          category: 'Tugas',
+          audience: 'semua',
+          target_class: normalizedClass || null,
+          is_pinned: false,
+          expires_at: /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate) && item.dueDate >= todayStr ? item.dueDate : null,
+          created_by: user.id,
+          created_by_name: user.fullName || item.reportToTeacherName,
+        })
+        .select('id')
+        .single();
+      if (!annError && annData?.id) {
+        item.announcementId = String(annData.id);
+        linkedToAnnouncementTable = true;
+      }
+    } catch {
+      // Tetap lanjut karena GET /api/announcements juga menggabungkan tugas Rohis secara otomatis
+    }
+  }
+
+  const persisted = await writeRohisWorkspace(
+    { ...ws, assignments: [item, ...ws.assignments] },
+    user.email,
+  );
+
+  // Otomatis kirim pengumuman ke Pengumuman Ruang Guru untuk Guru Pendamping terkait
+  await upsertGuruAnnouncement(
+    buildRohisTeacherAnnouncement(item),
+    user.email,
+  );
+
+  res.status(201).json({
+    data: item,
+    persisted,
+    linkedToAnnouncementTable,
+    message: `Tugas ${item.groupName} (Juz ${item.juz}) dipublikasikan ke Ruang Murid, Pengumuman Sekolah (${normalizedClass ? `Kelas ${normalizedClass}` : 'Semua Kelas'}), dan otomatis dikirim ke Pengumuman Ruang Guru untuk ${item.reportToTeacherName}.`,
+  });
+});
+
+app.delete('/api/rohis/assignments/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat menghapus tugas ini.',
+    });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const ws = await readRohisWorkspace();
+  const target = ws.assignments.find((a) => a.id === id);
+  if (!target) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Tugas tadarus tidak ditemukan.' });
+    return;
+  }
+  if (target.announcementId) {
+    const admin = createSupabaseAdminClient();
+    if (admin) {
+      try {
+        await admin.from('school_announcements').delete().eq('id', target.announcementId);
+      } catch {
+        // abaikan jika sudah terhapus
+      }
+    }
+  }
+  await writeRohisWorkspace(
+    { ...ws, assignments: ws.assignments.filter((a) => a.id !== id) },
+    user.email,
+  );
+  await deleteGuruAnnouncementByRef(`rohis-tugas:${id}`, user.email);
+  res.json({ message: 'Tugas tadarus dan pengumuman terkait berhasil dihapus.' });
+});
+
+// =========================================================================
+// PENGUMUMAN INTERNAL RUANG GURU (WAKA, KEPSEK & RAPAT, UJIAN, OSN, OSIS, EKSKUL)
+// =========================================================================
+type ServerGuruAnnouncementSource =
+  | 'waka'
+  | 'kepsek_rapat'
+  | 'kepanitiaan_ujian'
+  | 'osn'
+  | 'osis'
+  | 'ekskul';
+
+interface ServerGuruAnnouncement {
+  id: string;
+  sourceUnit: ServerGuruAnnouncementSource;
+  sourceLabel: string;
+  title: string;
+  body: string;
+  targetTeacherName?: string | null;
+  isAuto?: boolean;
+  priority: 'normal' | 'penting';
+  linkedRefId?: string | null;
+  createdByName: string;
+  createdByEmail?: string;
+  createdAt: string;
+}
+
+const GURU_SOURCE_LABELS: Record<ServerGuruAnnouncementSource, string> = {
+  waka: 'Wakil Kepala Sekolah',
+  kepsek_rapat: 'Kepala Sekolah & Rapat',
+  kepanitiaan_ujian: 'Kepanitiaan Ujian',
+  osn: 'Pembinaan OSN',
+  osis: 'Ruang OSIS',
+  ekskul: 'Ekstrakurikuler',
+};
+
+let guruAnnouncementsMemory: ServerGuruAnnouncement[] = [];
+
+async function readGuruAnnouncements(): Promise<ServerGuruAnnouncement[]> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return guruAnnouncementsMemory;
+  try {
+    const { data } = await admin
+      .from('curriculum_workspace_state')
+      .select('state_json')
+      .eq('workspace_key', 'guru_announcements_workspace')
+      .maybeSingle();
+    const raw = (data?.state_json as { items?: ServerGuruAnnouncement[] } | null) || null;
+    if (raw && Array.isArray(raw.items)) {
+      guruAnnouncementsMemory = raw.items;
+    }
+    return guruAnnouncementsMemory;
+  } catch {
+    return guruAnnouncementsMemory;
+  }
+}
+
+async function writeGuruAnnouncements(
+  items: ServerGuruAnnouncement[],
+  actorEmail?: string,
+): Promise<boolean> {
+  const trimmed = items.slice(0, 200);
+  guruAnnouncementsMemory = trimmed;
+  const admin = createSupabaseAdminClient();
+  if (!admin) return false;
+  const nowIso = new Date().toISOString();
+  try {
+    const { error } = await admin.from('curriculum_workspace_state').upsert(
+      {
+        workspace_key: 'guru_announcements_workspace',
+        owner_email: actorEmail || PRIMARY_OWNER_EMAILS[0],
+        owner_group: PRIMARY_OWNER_GROUP,
+        revision_code: `GANN-${Date.now()}`,
+        state_json: { items: trimmed, updatedAt: nowIso },
+        updated_by_email: actorEmail || null,
+        updated_at: nowIso,
+      },
+      { onConflict: 'workspace_key' },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+function buildRohisTeacherAnnouncement(item: ServerRohisAssignment): ServerGuruAnnouncement {
+  const targetClassLabel =
+    item.targetClass && item.targetClass !== 'Semua Kelas'
+      ? `Kelas ${item.targetClass}`
+      : 'Semua Kelas';
+  const surahText = item.surahName
+    ? `, QS. ${item.surahName}${item.ayatStart && item.ayatEnd ? ` mulai ayat ${item.ayatStart} sampai ${item.ayatEnd}` : ''}`
+    : '';
+  const notesText = item.notes ? `\nArahan: ${item.notes}` : '';
+  return {
+    id: `gann-rohis-${item.id}`,
+    sourceUnit: 'ekskul',
+    sourceLabel: 'Ekstrakurikuler (Rohis)',
+    title: `Tugas Membimbing Tadarus — ${item.reportToTeacherName} (${item.groupName})`,
+    body: `Guru atas nama ${item.reportToTeacherName} dimohon untuk membimbing siswa untuk tadarus ${targetClassLabel}, ${item.groupName}, Juz ${item.juz}${surahText} (Jadwal: ${item.dueDate}).${notesText}\nSilakan pantau laporan siswa di Ruang Guru → Ekstrakurikuler → Rohis → Laporan Guru Pendamping.`,
+    targetTeacherName: item.reportToTeacherName,
+    isAuto: true,
+    priority: 'penting',
+    linkedRefId: `rohis-tugas:${item.id}`,
+    createdByName: item.publishedByName || 'Pembina Utama Rohis',
+    createdByEmail: item.publishedByEmail,
+    createdAt: item.publishedAt || new Date().toISOString(),
+  };
+}
+
+async function upsertGuruAnnouncement(
+  entry: ServerGuruAnnouncement,
+  actorEmail?: string,
+): Promise<{ item: ServerGuruAnnouncement; persisted: boolean }> {
+  const current = await readGuruAnnouncements();
+  let next: ServerGuruAnnouncement[];
+  if (entry.linkedRefId) {
+    const idx = current.findIndex((i) => i.linkedRefId === entry.linkedRefId);
+    if (idx >= 0) {
+      const updated: ServerGuruAnnouncement = {
+        ...entry,
+        id: current[idx].id,
+        createdAt: new Date().toISOString(),
+      };
+      next = [...current];
+      next[idx] = updated;
+      next.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const persisted = await writeGuruAnnouncements(next, actorEmail);
+      return { item: updated, persisted };
+    }
+  }
+  next = [entry, ...current].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const persisted = await writeGuruAnnouncements(next, actorEmail);
+  return { item: entry, persisted };
+}
+
+async function deleteGuruAnnouncementByRef(
+  linkedRefId: string,
+  actorEmail?: string,
+): Promise<void> {
+  const current = await readGuruAnnouncements();
+  const filtered = current.filter((i) => i.linkedRefId !== linkedRefId);
+  if (filtered.length !== current.length) {
+    await writeGuruAnnouncements(filtered, actorEmail);
+  }
+}
+
+app.get('/api/guru-announcements', async (_req, res) => {
+  const [stored, rohisWs] = await Promise.all([
+    readGuruAnnouncements(),
+    readRohisWorkspace(),
+  ]);
+  const existingRefs = new Set(stored.map((s) => s.linkedRefId).filter(Boolean));
+  const missingRohis = rohisWs.assignments
+    .filter((a) => !existingRefs.has(`rohis-tugas:${a.id}`))
+    .map((a) => buildRohisTeacherAnnouncement(a));
+  const merged = [...stored, ...missingRohis].sort((a, b) =>
+    String(b.createdAt || '').localeCompare(String(a.createdAt || '')),
+  );
+  res.json({ data: merged });
+});
+
+app.post('/api/guru-announcements', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru, Pembina, Panitia, Waka, atau Kepala Sekolah yang dapat menerbitkan pengumuman Ruang Guru.',
+    });
+    return;
+  }
+  const schema = z.object({
+    sourceUnit: z.enum(['waka', 'kepsek_rapat', 'kepanitiaan_ujian', 'osn', 'osis', 'ekskul']),
+    sourceLabel: z.string().trim().max(80).optional(),
+    title: z.string().trim().min(3, 'Judul pengumuman minimal 3 karakter.').max(200),
+    body: z.string().trim().min(5, 'Isi pengumuman minimal 5 karakter.').max(3000),
+    targetTeacherName: z.string().trim().max(140).optional().nullable(),
+    isAuto: z.boolean().optional().default(false),
+    priority: z.enum(['normal', 'penting']).optional().default('normal'),
+    linkedRefId: z.string().trim().max(160).optional().nullable(),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+
+  const entry: ServerGuruAnnouncement = {
+    id: `gann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    sourceUnit: parsed.data.sourceUnit,
+    sourceLabel: parsed.data.sourceLabel || GURU_SOURCE_LABELS[parsed.data.sourceUnit],
+    title: parsed.data.title,
+    body: parsed.data.body,
+    targetTeacherName: parsed.data.targetTeacherName || null,
+    isAuto: Boolean(parsed.data.isAuto),
+    priority: parsed.data.priority,
+    linkedRefId: parsed.data.linkedRefId || null,
+    createdByName: user.fullName || user.email,
+    createdByEmail: user.email,
+    createdAt: new Date().toISOString(),
+  };
+
+  const { item, persisted } = await upsertGuruAnnouncement(entry, user.email);
+  res.status(201).json({
+    data: item,
+    persisted,
+    message: `Pengumuman "${item.title}" berhasil dipublikasikan ke Pengumuman Ruang Guru.`,
+  });
+});
+
+app.delete('/api/guru-announcements/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru atau Staf Sekolah berwenang yang dapat menghapus pengumuman Ruang Guru.',
+    });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const current = await readGuruAnnouncements();
+  const target = current.find((i) => i.id === id);
+  if (!target) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Pengumuman tidak ditemukan.' });
+    return;
+  }
+  await writeGuruAnnouncements(
+    current.filter((i) => i.id !== id),
+    user.email,
+  );
+  res.json({ message: 'Pengumuman Ruang Guru berhasil dihapus.' });
+});
+
+app.get('/api/rohis/reports', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat melihat rekap laporan siswa.',
+    });
+    return;
+  }
+  const ws = await readRohisWorkspace();
+  const dateFilter = String(req.query.date || '').trim();
+  const filtered = dateFilter
+    ? ws.reports.filter((r) => r.activityDate === dateFilter)
+    : ws.reports;
+  res.json({
+    data: filtered,
+    config: ws.config,
+  });
+});
+
+app.post('/api/rohis/reports', async (req, res) => {
+  const clientIp = String(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!checkRohisReportRateLimit(clientIp)) {
+    res.status(429).json({
+      error: 'RATE_LIMITED',
+      message: 'Terlalu banyak pengiriman laporan dari perangkat ini. Tunggu sebentar lalu coba lagi.',
+    });
+    return;
+  }
+  const schema = z.object({
+    assignmentId: z.string().trim().max(120).optional().nullable(),
+    groupName: z.string().trim().min(2, 'Kelompok wajib diisi.').max(80),
+    className: z.string().trim().min(1, 'Kelas wajib dipilih.').max(20),
+    studentId: z.string().trim().max(120).optional().nullable(),
+    studentName: z.string().trim().min(2, 'Nama siswa wajib dipilih atau diisi.').max(140),
+    activityDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal tidak valid.'),
+    juz: z.number().int().min(1).max(30),
+    surahNumber: z.number().int().min(1).max(114),
+    surahName: z.string().trim().min(2).max(80),
+    ayatStart: z.number().int().min(1).max(286),
+    ayatEnd: z.number().int().min(1).max(286),
+    reportToTeacherName: z.string().trim().min(2, 'Pilih nama guru penerima laporan.').max(140),
+    reportToTeacherNip: z.string().trim().max(40).optional().default(''),
+    notes: z.string().trim().max(1000).optional().default(''),
+    photoDataUrl: z.string().max(700_000, 'Ukuran foto terlalu besar, kompres otomatis lalu ulangi.').optional().nullable(),
+    studentSignatureDataUrl: z.string().max(300_000, 'Ukuran gambar tanda tangan siswa terlalu besar.').optional().nullable(),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+  if (parsed.data.ayatEnd < parsed.data.ayatStart) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: 'Ayat selesai harus sama atau lebih besar dari ayat mulai.',
+    });
+    return;
+  }
+  const safePhoto =
+    parsed.data.photoDataUrl && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(parsed.data.photoDataUrl)
+      ? parsed.data.photoDataUrl
+      : null;
+  const safeStudentSignature =
+    parsed.data.studentSignatureDataUrl && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(parsed.data.studentSignatureDataUrl)
+      ? parsed.data.studentSignatureDataUrl
+      : null;
+
+  const ws = await readRohisWorkspace();
+  const report: ServerRohisReport = {
+    id: `rohis-lap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    assignmentId: parsed.data.assignmentId || null,
+    groupName: parsed.data.groupName,
+    className: parsed.data.className,
+    studentId: parsed.data.studentId || null,
+    studentName: parsed.data.studentName,
+    activityDate: parsed.data.activityDate,
+    juz: parsed.data.juz,
+    surahNumber: parsed.data.surahNumber,
+    surahName: parsed.data.surahName,
+    ayatStart: parsed.data.ayatStart,
+    ayatEnd: parsed.data.ayatEnd,
+    reportToTeacherName: parsed.data.reportToTeacherName,
+    reportToTeacherNip: parsed.data.reportToTeacherNip || '',
+    mainAdvisorName: ws.config.mainAdvisorName,
+    mainAdvisorNip: ws.config.mainAdvisorNip,
+    notes: parsed.data.notes || '',
+    photoDataUrl: safePhoto,
+    studentSignatureDataUrl: safeStudentSignature,
+    status: 'Menunggu Verifikasi',
+    submittedAt: new Date().toISOString(),
+  };
+
+  const persisted = await writeRohisWorkspace(
+    { ...ws, reports: [report, ...ws.reports] },
+    undefined,
+  );
+  res.status(201).json({
+    data: report,
+    persisted,
+    message: `Laporan tadarus ${report.studentName} (${report.groupName}) berhasil dikirim ke Guru Pendamping ${report.reportToTeacherName}.`,
+  });
+});
+
+app.patch('/api/rohis/reports/:id/status', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat memverifikasi laporan.',
+    });
+    return;
+  }
+  const schema = z.object({
+    status: z.enum(['Menunggu Verifikasi', 'Diterima', 'Perlu Perbaikan']),
+    reviewerNote: z.string().trim().max(500).optional().default(''),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const ws = await readRohisWorkspace();
+  const idx = ws.reports.findIndex((r) => r.id === id);
+  if (idx < 0) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Laporan tadarus tidak ditemukan.' });
+    return;
+  }
+  const updated: ServerRohisReport = {
+    ...ws.reports[idx],
+    status: parsed.data.status,
+    reviewerNote: parsed.data.reviewerNote || '',
+    reviewedByName: user.fullName || user.email,
+    reviewedAt: new Date().toISOString(),
+  };
+  const nextReports = [...ws.reports];
+  nextReports[idx] = updated;
+  await writeRohisWorkspace({ ...ws, reports: nextReports }, user.email);
+  res.json({ data: updated, message: `Status laporan ${updated.studentName} diperbarui menjadi "${updated.status}".` });
+});
+
+app.delete('/api/rohis/reports/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat menghapus laporan ini.',
+    });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const ws = await readRohisWorkspace();
+  if (!ws.reports.some((r) => r.id === id)) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Laporan tadarus tidak ditemukan.' });
+    return;
+  }
+  await writeRohisWorkspace(
+    { ...ws, reports: ws.reports.filter((r) => r.id !== id) },
+    user.email,
+  );
+  res.json({ message: 'Laporan tadarus berhasil dihapus.' });
+});
+
+// Kiriman rekap bertanda tangan dari Guru Pendamping ke Pembina Utama Rohis
+app.get('/api/rohis/mentor-submissions', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat membuka rekap Guru Pendamping.',
+    });
+    return;
+  }
+  const ws = await readRohisWorkspace();
+  const dateFilter = String(req.query.date || '').trim();
+  const list = dateFilter
+    ? (ws.mentorSubmissions || []).filter((m) => m.activityDate === dateFilter)
+    : (ws.mentorSubmissions || []);
+  res.json({
+    data: list,
+    config: ws.config,
+  });
+});
+
+app.post('/api/rohis/mentor-submissions', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pendamping Rohis atau Staf Sekolah yang dapat mengirim laporan ke Pembina Utama.',
+    });
+    return;
+  }
+  const schema = z.object({
+    activityDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal tidak valid.'),
+    mentorTeacherName: z.string().trim().min(2, 'Pilih nama Guru Pendamping.').max(140),
+    mentorTeacherNip: z.string().trim().max(40).optional().default(''),
+    mentorSignatureDataUrl: z
+      .string()
+      .min(20, 'Tanda tangan Guru Pendamping wajib dibubuhkan sebelum mengirim ke Pembina Utama.')
+      .max(300_000, 'Ukuran gambar tanda tangan terlalu besar.'),
+    notes: z.string().trim().max(1000).optional().default(''),
+    reportIds: z.array(z.string().trim().min(1)).min(1, 'Belum ada laporan siswa untuk dikirim ke Pembina Utama.'),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message });
+    return;
+  }
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(parsed.data.mentorSignatureDataUrl)) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Format tanda tangan tidak valid.' });
+    return;
+  }
+
+  const ws = await readRohisWorkspace();
+  const idSet = new Set(parsed.data.reportIds);
+  const matchedReports = ws.reports.filter(
+    (r) =>
+      idSet.has(r.id) &&
+      r.activityDate === parsed.data.activityDate &&
+      r.reportToTeacherName === parsed.data.mentorTeacherName,
+  );
+  if (matchedReports.length === 0) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: 'Tidak ditemukan laporan siswa untuk Guru Pendamping dan tanggal yang dipilih.',
+    });
+    return;
+  }
+
+  const uniqueGroups = Array.from(new Set(matchedReports.map((r) => r.groupName)));
+  const existingIdx = (ws.mentorSubmissions || []).findIndex(
+    (m) =>
+      m.activityDate === parsed.data.activityDate &&
+      m.mentorTeacherName === parsed.data.mentorTeacherName,
+  );
+  const submission: ServerRohisMentorSubmission = {
+    id: existingIdx >= 0
+      ? ws.mentorSubmissions[existingIdx].id
+      : `rohis-gp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    activityDate: parsed.data.activityDate,
+    mentorTeacherName: parsed.data.mentorTeacherName,
+    mentorTeacherNip: parsed.data.mentorTeacherNip || '',
+    mentorSignatureDataUrl: parsed.data.mentorSignatureDataUrl,
+    notes: parsed.data.notes || '',
+    reportIds: matchedReports.map((r) => r.id),
+    groupNames: uniqueGroups,
+    totalStudents: matchedReports.length,
+    submittedByEmail: user.email,
+    submittedAt: new Date().toISOString(),
+  };
+
+  const nextSubmissions = [...(ws.mentorSubmissions || [])];
+  if (existingIdx >= 0) {
+    nextSubmissions[existingIdx] = submission;
+  } else {
+    nextSubmissions.unshift(submission);
+  }
+  const persisted = await writeRohisWorkspace(
+    { ...ws, mentorSubmissions: nextSubmissions },
+    user.email,
+  );
+  res.status(existingIdx >= 0 ? 200 : 201).json({
+    data: submission,
+    persisted,
+    message: `Laporan bertanda tangan Guru Pendamping (${submission.mentorTeacherName}, ${submission.totalStudents} siswa) berhasil dikirim ke Pembina Utama Rohis.`,
+  });
+});
+
+app.delete('/api/rohis/mentor-submissions/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canReviewOsisReports(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembina Rohis atau Staf Sekolah yang dapat menghapus kiriman ini.',
+    });
+    return;
+  }
+  const id = String(req.params.id || '').trim();
+  const ws = await readRohisWorkspace();
+  if (!(ws.mentorSubmissions || []).some((m) => m.id === id)) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Kiriman Guru Pendamping tidak ditemukan.' });
+    return;
+  }
+  await writeRohisWorkspace(
+    { ...ws, mentorSubmissions: (ws.mentorSubmissions || []).filter((m) => m.id !== id) },
+    user.email,
+  );
+  res.json({ message: 'Kiriman Guru Pendamping berhasil dihapus dari Rekap Pembina Utama.' });
+});
+
 // Ekstraksi soal otomatis dari Teks/Impor, File Word (.docx), Link Soal (URL), dan Foto Soal
 // beserta pembuatan Kunci Jawaban, Pembahasan, Jawaban Ideal, dan Rubrik secara otomatis.
 app.post('/api/bank-soal/extract', async (req, res) => {
@@ -10311,44 +11597,74 @@ app.delete('/api/calendar/:id', requireAuth, requireRoles(CALENDAR_WRITE_ROLES),
 // -----------------------------------------------------------------------------
 app.get('/api/announcements', async (req, res) => {
   const admin = createSupabaseAdminClient();
-  if (!admin) {
-    res.status(503).json({ error: 'SUPABASE_NOT_CONFIGURED', message: 'Database Supabase belum dikonfigurasi.' });
-    return;
-  }
-
   const authUser = await resolveAuthUser(req);
   const isStaff = Boolean(authUser && authUser.roles.some((r) => r !== 'murid'));
   const isStudent = Boolean(authUser && !isStaff);
   const today = new Date().toISOString().slice(0, 10);
 
-  let query = admin
-    .from('school_announcements')
-    .select('*')
-    .order('is_pinned', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(50);
+  let dbRows: Array<{
+    id: string;
+    title: string;
+    body: string;
+    category: string;
+    audience: string;
+    target_class?: string | null;
+    is_pinned: boolean;
+    expires_at?: string | null;
+    created_by?: string | null;
+    created_by_name?: string | null;
+    created_at: string;
+  }> = [];
 
-  if (isStudent) {
-    query = query.in('audience', ['semua', 'murid']);
-  } else if (!isStaff) {
-    query = query.eq('audience', 'semua');
-  }
+  if (admin) {
+    let query = admin
+      .from('school_announcements')
+      .select('*')
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(50);
 
-  const { data, error } = await query;
-  if (error) {
-    if (isMissingTableError(error, 'school_announcements')) {
-      res.status(503).json({
-        error: 'MIGRATION_REQUIRED',
-        message: 'Tabel school_announcements belum tersedia. Jalankan Migrasi 005 (005_operasional_harian.sql) di menu Database.',
-      });
+    if (isStudent) {
+      query = query.in('audience', ['semua', 'murid']);
+    } else if (!isStaff) {
+      query = query.eq('audience', 'semua');
+    }
+
+    const { data, error } = await query;
+    if (!error && Array.isArray(data)) {
+      dbRows = data.filter((a: { expires_at?: string | null }) => !a.expires_at || a.expires_at >= today || isStaff);
+    } else if (error && !isMissingTableError(error, 'school_announcements')) {
+      res.status(500).json({ error: 'DB_ERROR', message: error.message });
       return;
     }
-    res.status(500).json({ error: 'DB_ERROR', message: error.message });
-    return;
   }
 
-  const activeList = (data || []).filter((a: { expires_at?: string | null }) => !a.expires_at || a.expires_at >= today || isStaff);
-  res.json({ data: activeList });
+  // Fallback & sinkron otomatis: tampilkan tugas Rohis yang belum punya baris di school_announcements
+  const existingIds = new Set(dbRows.map((d) => String(d.id)));
+  const ws = await readRohisWorkspace();
+  const virtualRohis = ws.assignments
+    .filter((a) => !a.announcementId || !existingIds.has(a.announcementId))
+    .filter((a) => !a.dueDate || a.dueDate >= today || isStaff)
+    .map((a) => ({
+      id: `rohis-ann-${a.id}`,
+      title: `[Rohis] ${a.title} (${a.groupName})`,
+      body: formatRohisAnnouncementBody(a),
+      category: 'Tugas',
+      audience: 'semua',
+      target_class: a.targetClass && a.targetClass !== 'Semua Kelas' ? a.targetClass : null,
+      is_pinned: false,
+      expires_at: a.dueDate || null,
+      created_by: null,
+      created_by_name: a.publishedByName || a.reportToTeacherName,
+      created_at: a.publishedAt,
+    }));
+
+  const merged = [...dbRows, ...virtualRohis].sort((a, b) => {
+    if (Boolean(b.is_pinned) !== Boolean(a.is_pinned)) return b.is_pinned ? 1 : -1;
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+
+  res.json({ data: merged });
 });
 
 app.post('/api/announcements', requireAuth, requireRoles(ANNOUNCEMENT_WRITE_ROLES), async (req, res) => {

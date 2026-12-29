@@ -25,6 +25,7 @@ import { AppSessionProvider } from './contexts/AppSessionContext';
 import { DocumentShareProvider } from './contexts/DocumentShareContext';
 import { DocumentShareOverlay } from './components/ui/DocumentShareOverlay';
 import { StudentPointAlertModal } from './components/ui/StudentPointAlertModal';
+import { GuruAnnouncementAlertModal } from './components/ui/GuruAnnouncementAlertModal';
 import { useGoogleDrive } from './contexts/GoogleDriveContext';
 
 function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
@@ -58,6 +59,7 @@ export default function App() {
   const [now, setNow] = useState(() => new Date());
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [guruTabSignal, setGuruTabSignal] = useState<{ tab: 'pengumuman-guru'; seq: number } | null>(null);
 
   const navigate = useCallback(
     (next: PageRoute) => {
@@ -334,6 +336,7 @@ export default function App() {
             systemStatus={systemStatus}
             onOpenLogin={() => navigate('login')}
             onOpenSetup={() => navigate('pengaturan-supabase')}
+            openTabSignal={guruTabSignal}
           />
         )}
         {route === 'ruang-murid' && (
@@ -420,6 +423,13 @@ export default function App() {
         user={user}
         dbConnected={systemStatus?.supabase.status === 'Terhubung'}
         onViewProfile={() => navigate('ruang-murid')}
+      />
+      <GuruAnnouncementAlertModal
+        user={user}
+        onOpenGuruAnnouncements={() => {
+          setGuruTabSignal({ tab: 'pengumuman-guru', seq: Date.now() });
+          navigate('ruang-guru');
+        }}
       />
       <DocumentShareOverlay />
     </div>

@@ -3,13 +3,18 @@ import {
   AlertCircle,
   BookOpenCheck,
   CheckCircle2,
+  Loader2,
+  Megaphone,
   RefreshCw,
   Search,
 } from 'lucide-react';
+import { useAppSession } from '../../contexts/AppSessionContext';
 import { fetchPublishedPackets, packetMatchesClass } from '../../lib/bankSoalStore';
 import type { BankSoalPublicPacket } from '../../lib/bankSoalTypes';
 import { CLASSROOM_NAMES, SUBJECT_NAMES } from '../../lib/constants';
+import { publishGuruAnnouncement } from '../../lib/guruAnnouncements';
 import type { ExamSemester } from '../../lib/ujianData';
+import { NoticeBanner } from '../ui/NoticeBanner';
 
 interface StatusTerbitSoalPanitiaPanelProps {
   defaultSemester: ExamSemester;
@@ -33,6 +38,7 @@ function classMatchesGrade(cls: string, grade: GradeFilter): boolean {
 export function StatusTerbitSoalPanitiaPanel({
   defaultSemester,
 }: StatusTerbitSoalPanitiaPanelProps) {
+  const { user } = useAppSession();
   const [semester, setSemester] = useState<ExamSemester>(defaultSemester);
   const [packets, setPackets] = useState<BankSoalPublicPacket[]>([]);
   const [source, setSource] = useState<'server' | 'local'>('server');
@@ -41,6 +47,11 @@ export function StatusTerbitSoalPanitiaPanel({
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
+  const [reminding, setReminding] = useState(false);
+  const [remindNotice, setRemindNotice] = useState<{
+    variant: 'success' | 'error' | 'warning' | 'info';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     setSemester(defaultSemester);
@@ -151,6 +162,82 @@ export function StatusTerbitSoalPanitiaPanel({
     });
   }, [subjectRows, statusFilter, searchQuery]);
 
+  const missingSubjects = useMemo(
+    () => subjectRows.filter((r) => r.isUnpublished || r.isPartiallyPublished),
+    [subjectRows],
+  );
+
+  const canPublishReminder = Boolean(
+    user && (user.isPrimaryOwner || user.roles.some((r) => r !== 'murid')),
+  );
+
+  async function handlePublishExamReminder() {
+    if (!canPublishReminder) {
+      setRemindNotice({
+        variant: 'warning',
+        message: 'Masuk terlebih dahulu sebagai Panitia/Guru untuk mengirim pengingat ke Pengumuman Ruang Guru.',
+      });
+      return;
+    }
+    if (missingSubjects.length === 0) {
+      setRemindNotice({
+        variant: 'info',
+        message: 'Seluruh mata pelajaran pada filter ini sudah menerbitkan soal.',
+      });
+      return;
+    }
+
+    setReminding(true);
+    setRemindNotice(null);
+    try {
+      const gradeLabel = gradeFilter === 'all' ? 'Kelas X–XII' : `Kelas ${gradeFilter}`;
+      const completelyMissing = missingSubjects
+        .filter((r) => r.isUnpublished)
+        .map((r) => r.subjectName);
+      const partialMissing = missingSubjects
+        .filter((r) => r.isPartiallyPublished)
+        .map((r) => `${r.subjectName} (${r.unpublishedClasses.length} kelas belum)`);
+
+      const lines = [
+        `Kepanitiaan Ujian memantau masih terdapat ${summary.unpublished} mata pelajaran belum mengumpulkan soal sama sekali dan ${summary.partialPublished} mata pelajaran baru sebagian kelas (${summary.missingSlots} ruang mapel–kelas berstatus merah) untuk Ujian Semester ${semester} (${gradeLabel}).`,
+      ];
+      if (completelyMissing.length > 0) {
+        const preview = completelyMissing.slice(0, 12).join(', ');
+        const rest = completelyMissing.length > 12 ? ` (+${completelyMissing.length - 12} mapel lainnya)` : '';
+        lines.push(`Belum terbit: ${preview}${rest}.`);
+      }
+      if (partialMissing.length > 0) {
+        const preview = partialMissing.slice(0, 8).join(', ');
+        const rest = partialMissing.length > 8 ? ` (+${partialMissing.length - 8} mapel lainnya)` : '';
+        lines.push(`Sebagian kelas belum terbit: ${preview}${rest}.`);
+      }
+      lines.push(
+        'Mohon Bapak/Ibu Guru pengampu segera mengunggah dan menerbitkan naskah soal melalui menu Ruang Guru → Bank Soal AI di aplikasi ini.',
+      );
+
+      await publishGuruAnnouncement({
+        sourceUnit: 'kepanitiaan_ujian',
+        sourceLabel: 'Kepanitiaan Ujian',
+        title: `Pengingat Pengumpulan Soal Ujian Semester ${semester} (${gradeLabel})`,
+        body: lines.join('\n\n'),
+        priority: 'penting',
+        isAuto: true,
+        linkedRefId: `ujian-pengingat-soal-${semester}-${gradeFilter}`,
+      });
+      setRemindNotice({
+        variant: 'success',
+        message: 'Pengingat pengumpulan soal berhasil diterbitkan ke Pengumuman Ruang Guru dan akan muncul otomatis saat guru membuka aplikasi.',
+      });
+    } catch (err) {
+      setRemindNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal menerbitkan pengingat ke Pengumuman Ruang Guru.',
+      });
+    } finally {
+      setReminding(false);
+    }
+  }
+
   return (
     <div className="rounded-lg border border-indigo-200 bg-white p-4 space-y-4 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -232,6 +319,36 @@ export function StatusTerbitSoalPanitiaPanel({
           </p>
         </div>
       </div>
+
+      {/* Pengingat Otomatis ke Pengumuman Ruang Guru */}
+      {missingSubjects.length > 0 && (
+        <div className="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="font-bold text-rose-900">
+                Terdeteksi {summary.unpublished} mapel belum terbit &amp; {summary.partialPublished} mapel belum lengkap ({summary.missingSlots} slot merah)
+              </p>
+              <p className="text-[11px] text-rose-800">
+                Kirim pengingat otomatis ke <strong>Pengumuman Ruang Guru</strong> agar guru pengampu segera mengumpulkan soal di aplikasi ini.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={reminding}
+              onClick={() => void handlePublishExamReminder()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              {reminding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Megaphone className="h-3.5 w-3.5" />
+              )}
+              <span>Umumkan Pengingat ke Pengumuman Guru</span>
+            </button>
+          </div>
+          {remindNotice && <NoticeBanner variant={remindNotice.variant} message={remindNotice.message} />}
+        </div>
+      )}
 
       {/* Filter & Pencarian */}
       <div className="flex flex-wrap items-center justify-between gap-2">

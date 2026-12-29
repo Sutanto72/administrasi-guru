@@ -146,6 +146,7 @@ export function RuangMuridPage({ user, systemStatus, onOpenLogin }: RuangMuridPa
         <PengumumanPanel
           user={user}
           dbConnected={dbConnected}
+          showClassFilter
         />
       )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Eraser, PenTool, Trash2 } from 'lucide-react';
+import { Check, Eraser, PenTool, Trash2, Upload } from 'lucide-react';
 
 interface SignatureCaptureBoxProps {
   label: string;
@@ -7,6 +7,8 @@ interface SignatureCaptureBoxProps {
   value?: string;
   onChange: (dataUrl: string | undefined) => void;
   compact?: boolean;
+  allowUpload?: boolean;
+  appliedNote?: string;
 }
 
 export function SignatureCaptureBox({
@@ -15,6 +17,8 @@ export function SignatureCaptureBox({
   value,
   onChange,
   compact = false,
+  allowUpload = false,
+  appliedNote = 'Akan muncul rapi pada Berita Acara & Daftar Absensi PDF/Word.',
 }: SignatureCaptureBoxProps) {
   const [hasStroke, setHasStroke] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -84,6 +88,32 @@ export function SignatureCaptureBox({
     onChange(canvas.toDataURL('image/png'));
   }
 
+  function handleUploadImage(file: File | null) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 480;
+        const maxH = 180;
+        const ratio = Math.min(1, maxW / img.width, maxH / img.height);
+        const w = Math.max(1, Math.round(img.width * ratio));
+        const h = Math.max(1, Math.round(img.height * ratio));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        onChange(c.toDataURL('image/png'));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
   return (
     <div className={`rounded-lg border border-slate-200 bg-slate-50/70 ${compact ? 'p-3' : 'p-4'} space-y-2.5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -91,10 +121,27 @@ export function SignatureCaptureBox({
           <p className="text-xs font-semibold text-navy-900">{label}</p>
           {helperText && <p className="text-[11px] text-slate-600">{helperText}</p>}
         </div>
-        <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-navy-900">
-          <PenTool className="h-3 w-3" />
-          <span>Gores Layar</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {allowUpload && (
+            <label className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 cursor-pointer">
+              <Upload className="h-3 w-3" />
+              <span>Unggah TTD</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  handleUploadImage(e.target.files?.[0] || null);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-navy-900">
+            <PenTool className="h-3 w-3" />
+            <span>Gores Layar</span>
+          </span>
+        </div>
       </div>
 
       {value ? (
@@ -106,7 +153,7 @@ export function SignatureCaptureBox({
           />
           <div className="flex-1 min-w-[140px]">
             <p className="text-xs font-semibold text-emerald-800">Tanda tangan siap ditempel otomatis</p>
-            <p className="text-[11px] text-slate-500">Akan muncul rapi pada Berita Acara &amp; Daftar Absensi PDF/Word.</p>
+            <p className="text-[11px] text-slate-500">{appliedNote}</p>
           </div>
           <button
             type="button"

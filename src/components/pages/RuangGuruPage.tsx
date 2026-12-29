@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, RefreshCw, Shuffle, Download, FileText, Video, Lock, Users, ExternalLink } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import {
@@ -30,6 +30,7 @@ import { NotulenRapatPanel } from '../features/NotulenRapatPanel';
 import { SuratPerjanjianPanel } from '../features/SuratPerjanjianPanel';
 import { PembagianTugasPanel } from '../features/PembagianTugasPanel';
 import { LaporanWaliKelasPanel } from '../features/LaporanWaliKelasPanel';
+import { WaliKelasAttendancePanel } from '../features/WaliKelasAttendancePanel';
 import { PengawasUjianPanel } from '../features/PengawasUjianPanel';
 import { KepanitiaanUjianPanel } from '../features/KepanitiaanUjianPanel';
 import { BankSoalLibraryPanel } from '../features/BankSoalLibraryPanel';
@@ -37,6 +38,13 @@ import { BahanAjarLibraryPanel } from '../features/BahanAjarLibraryPanel';
 import { TugasKelompokLibraryPanel } from '../features/TugasKelompokLibraryPanel';
 import { VideoPembelajaranLibraryPanel } from '../features/VideoPembelajaranLibraryPanel';
 import { PembinaanOsnOsisEkskulPanel } from '../features/PembinaanOsnOsisEkskulPanel';
+import { GuruAnnouncementPanel } from '../features/GuruAnnouncementPanel';
+import { QuickGuruAnnouncementBar } from '../ui/QuickGuruAnnouncementBar';
+import {
+  fetchGuruAnnouncements,
+  GURU_ANN_UPDATED_EVENT,
+  loadReadGuruAnnouncementIds,
+} from '../../lib/guruAnnouncements';
 import type { BankSoalPresetId } from '../../lib/bankSoalTypes';
 
 interface RuangGuruPageProps {
@@ -44,9 +52,11 @@ interface RuangGuruPageProps {
   systemStatus: SystemStatus | null;
   onOpenLogin: () => void;
   onOpenSetup?: () => void;
+  openTabSignal?: { tab: 'pengumuman-guru'; seq: number } | null;
 }
 
 type GuruTab =
+  | 'pengumuman-guru'
   | 'mapel'
   | 'perangkat'
   | 'absensi-jurnal'
@@ -68,8 +78,15 @@ type GuruTab =
   | 'ekstrakurikuler'
   | 'rumah-pendidik';
 
-export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: RuangGuruPageProps) {
+export function RuangGuruPage({
+  user,
+  systemStatus,
+  onOpenLogin,
+  onOpenSetup,
+  openTabSignal,
+}: RuangGuruPageProps) {
   const [tab, setTab] = useState<GuruTab>('perangkat');
+  const [unreadGuruAnnCount, setUnreadGuruAnnCount] = useState(0);
   const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[6]);
   const [selectedGrade, setSelectedGrade] = useState<'X' | 'XI' | 'XII'>('X');
   const [selectedClass, setSelectedClass] = useState('X1');
@@ -94,13 +111,41 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
   // Waka, Wali Kelas, BK & Kepala Sekolah sub-units
   const [wakaUnit, setWakaUnit] = useState<'Kurikulum' | 'Kesiswaan' | 'Sarpras' | 'Humas'>('Kurikulum');
   const [kurikulumSection, setKurikulumSection] = useState<'pembagian' | 'absensi'>('pembagian');
-  const [walasSection, setWalasSection] = useState<'poin' | 'laporan' | 'sarpras' | 'humas' | 'ai'>('poin');
+  const [walasSection, setWalasSection] = useState<'poin' | 'daftar-hadir' | 'laporan' | 'sarpras' | 'humas' | 'ai'>('daftar-hadir');
   const [bkSection, setBkSection] = useState<'poin' | 'panggilan' | 'humas' | 'ai'>('poin');
   const [kesiswaanSection, setKesiswaanSection] = useState<'monitoring' | 'perjanjian' | 'panggilan'>('monitoring');
   const [kepsekSection, setKepsekSection] = useState<'pembinaan' | 'notulen'>('notulen');
 
   const dbConnected = systemStatus?.supabase.status === 'Terhubung';
   const presetObj = ASSESSMENT_PRESETS.find((p) => p.id === assessmentPreset) || ASSESSMENT_PRESETS[0];
+
+  useEffect(() => {
+    if (openTabSignal?.tab) {
+      setTab(openTabSignal.tab);
+      setNotice(null);
+    }
+  }, [openTabSignal]);
+
+  useEffect(() => {
+    let active = true;
+    const syncUnread = async () => {
+      try {
+        const list = await fetchGuruAnnouncements();
+        if (!active) return;
+        const readIds = loadReadGuruAnnouncementIds();
+        setUnreadGuruAnnCount(list.filter((item) => !readIds.has(item.id)).length);
+      } catch {
+        // abaikan jika server sedang tidak terjangkau
+      }
+    };
+    void syncUnread();
+    const handler = () => void syncUnread();
+    window.addEventListener(GURU_ANN_UPDATED_EVENT, handler);
+    return () => {
+      active = false;
+      window.removeEventListener(GURU_ANN_UPDATED_EVENT, handler);
+    };
+  }, []);
 
   async function handleRotateToken() {
     setRotatingToken(true);
@@ -215,6 +260,7 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
       {/* Tabs Navigasi Ruang Guru */}
       <div className="flex flex-wrap gap-2">
         {[
+          { id: 'pengumuman-guru' as const, label: 'Pengumuman Guru' },
           { id: 'perangkat' as const, label: 'Perangkat Ajar AI' },
           { id: 'absensi-jurnal' as const, label: 'Absensi & Jurnal' },
           { id: 'nilai-kktp' as const, label: 'Nilai & KKTP' },
@@ -244,17 +290,26 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
                 setTab(t.id);
                 setNotice(null);
               }}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 tab === t.id ? theme.active : theme.inactive
               }`}
             >
-              {t.label}
+              <span>{t.label}</span>
+              {t.id === 'pengumuman-guru' && unreadGuruAnnCount > 0 && (
+                <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {unreadGuruAnnCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
+
+      {tab === 'pengumuman-guru' && (
+        <GuruAnnouncementPanel user={user} onOpenLogin={onOpenLogin} />
+      )}
 
       {tab === 'perangkat' && (
         <div className="space-y-4">
@@ -521,8 +576,9 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
 
           <div className="flex flex-wrap gap-2">
             {[
+              { id: 'daftar-hadir' as const, label: 'Daftar Hadir Siswa (↔ Guru Piket · 1 Semester)' },
               { id: 'poin' as const, label: 'Poin & Pembinaan Kelas (↔ BK & Kesiswaan)' },
-              { id: 'laporan' as const, label: 'Laporan Program Kerja Wali Kelas (AI · PDF · Word · Drive)' },
+              { id: 'laporan' as const, label: 'Laporan Program Kerja Wali Kelas (AI · PDF · Word · HP · Drive)' },
               { id: 'sarpras' as const, label: 'Laporan Sarpras Kelas (↔ Sarpras)' },
               { id: 'humas' as const, label: 'Penjengukan Siswa Sakit (↔ Humas)' },
               { id: 'ai' as const, label: 'Pendampingan AI Wali Kelas' },
@@ -542,6 +598,17 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
               );
             })}
           </div>
+
+          {walasSection === 'daftar-hadir' && (
+            <WaliKelasAttendancePanel
+              user={user}
+              dbConnected={dbConnected}
+              defaultClass={selectedClass}
+              defaultSemester={selectedSemester}
+              onOpenLogin={onOpenLogin}
+              onOpenSetup={onOpenSetup}
+            />
+          )}
 
           {walasSection === 'poin' && (
             <KesiswaanMonitoringPanel
@@ -714,6 +781,13 @@ export function RuangGuruPage({ user, systemStatus, onOpenLogin, onOpenSetup }: 
               );
             })}
           </div>
+          <QuickGuruAnnouncementBar
+            sourceUnit="waka"
+            sourceLabel={`Wakil Kepala Sekolah (${wakaUnit})`}
+            defaultTitle={`Informasi Bidang Waka ${wakaUnit}`}
+            description={`Publikasikan arahan, jadwal, atau informasi penting dari Waka ${wakaUnit} langsung ke Pengumuman Ruang Guru.`}
+            user={user}
+          />
           {wakaUnit === 'Kurikulum' && (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">

@@ -4,12 +4,14 @@ import { getMenuTheme } from '../../lib/menuColors';
 import type { AuthUser } from '../../types/app';
 import { AiAssistantBox } from '../ui/AiAssistantBox';
 import { MediaLinkEmbedSection } from '../ui/MediaLinkEmbedSection';
+import { QuickGuruAnnouncementBar } from '../ui/QuickGuruAnnouncementBar';
 import { OsnPembinaPanel } from './OsnPembinaPanel';
 import { OsnMuridPanel } from './OsnMuridPanel';
 import { OsisLaporanKegiatanPanel } from './OsisLaporanKegiatanPanel';
 import { OsisPanduanAgendaPanel } from './OsisPanduanAgendaPanel';
 import { OsisSuratSuaraPanel } from './OsisSuratSuaraPanel';
 import { EkskulProgramRabPanel } from './EkskulProgramRabPanel';
+import { RohisTadarusPanel } from './RohisTadarusPanel';
 
 export type PembinaanSection = 'osn' | 'osis' | 'ekskul';
 
@@ -65,6 +67,13 @@ export function PembinaanOsnOsisEkskulPanel({
 
       {section === 'osn' && isPembina && (
         <div className="space-y-5">
+          <QuickGuruAnnouncementBar
+            sourceUnit="osn"
+            sourceLabel={`Pembinaan OSN (${osnBranch})`}
+            defaultTitle={`Informasi Pembinaan OSN ${osnBranch}`}
+            description={`Kirim informasi jadwal latihan, pendampingan, atau seleksi OSN ${osnBranch} ke Pengumuman Ruang Guru.`}
+            user={user}
+          />
           <OsnPembinaPanel
             selectedBranch={osnBranch}
             onChangeBranch={setOsnBranch}
@@ -101,6 +110,13 @@ export function PembinaanOsnOsisEkskulPanel({
           </div>
           {isPembina ? (
             <div className="space-y-4">
+              <QuickGuruAnnouncementBar
+                sourceUnit="osis"
+                sourceLabel="Ruang OSIS"
+                defaultTitle="Informasi Kegiatan OSIS"
+                description="Sampaikan jadwal kegiatan, rapat panitia, atau koordinasi pembina OSIS ke Pengumuman Ruang Guru."
+                user={user}
+              />
               <OsisPanduanAgendaPanel mode="pembina" user={user} />
               <OsisSuratSuaraPanel user={user} />
             </div>
@@ -173,6 +189,26 @@ export function PembinaanOsnOsisEkskulPanel({
               </p>
             )}
           </div>
+          {isPembina && (
+            <QuickGuruAnnouncementBar
+              sourceUnit="ekskul"
+              sourceLabel={`Ekstrakurikuler (${ekskulTab})`}
+              defaultTitle={`Informasi Ekstrakurikuler ${ekskulTab}`}
+              description={
+                ekskulTab === 'Rohis'
+                  ? 'Tugas tadarus Rohis yang dipublikasikan otomatis muncul di Pengumuman Ruang Guru. Gunakan tombol ini untuk pengumuman tambahan.'
+                  : `Publikasikan jadwal latihan, pendampingan, atau informasi Ekstrakurikuler ${ekskulTab} ke Pengumuman Ruang Guru.`
+              }
+              user={user}
+            />
+          )}
+          {ekskulTab === 'Rohis' && (
+            <RohisTadarusPanel
+              mode={isPembina ? 'pembina' : 'murid'}
+              user={user}
+              dbConnected={dbConnected}
+            />
+          )}
           <EkskulProgramRabPanel
             unit={ekskulTab}
             mode={isPembina ? 'pembina' : 'murid'}

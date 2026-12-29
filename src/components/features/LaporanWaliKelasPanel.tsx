@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CloudUpload, Database, Download, FileText, Loader2, Send, Sparkles } from 'lucide-react';
+import { CloudUpload, Download, FileText, Loader2, Send, Smartphone, Sparkles } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { SCHOOL_IDENTITY } from '../../lib/constants';
+import { useDeviceStorage } from '../../contexts/DeviceStorageContext';
 import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { isDriveUnauthorizedError, uploadBlobToUserDrive } from '../../lib/googleDrive';
 import { buildWhatsAppShareUrl } from '../../lib/exportShareBridge';
@@ -72,11 +73,11 @@ function buildInitialData(className: string): LaporanWaliKelasData {
 
 export function LaporanWaliKelasPanel({ user, defaultClass = 'X7' }: LaporanWaliKelasPanelProps) {
   const { isConnected: driveConnected, connect: connectDrive, markUnauthorized } = useGoogleDrive();
+  const { saveToDevice, folderName: deviceFolderName, mode: deviceMode } = useDeviceStorage();
   const [form, setForm] = useState<LaporanWaliKelasData>(() => buildInitialData(defaultClass));
   const [aiGenerating, setAiGenerating] = useState(false);
   const [uploadingDrive, setUploadingDrive] = useState(false);
-  const [savingSupabase, setSavingSupabase] = useState(false);
-  const [savedDocId, setSavedDocId] = useState<string | null>(null);
+  const [savingDevice, setSavingDevice] = useState(false);
   const [driveUrl, setDriveUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
     variant: 'success' | 'error' | 'warning' | 'info';
@@ -108,73 +109,25 @@ export function LaporanWaliKelasPanel({ user, defaultClass = 'X7' }: LaporanWali
     });
   }, [form.className]);
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    void (async () => {
-      try {
-        const res = await apiFetch<{
-          data: Array<{
-            id: string;
-            content_json?: { form?: Partial<LaporanWaliKelasData> };
-          }>;
-          migrationMissing?: boolean;
-        }>('/api/app-documents?docType=laporan_wali_kelas');
-        if (!active || res.migrationMissing || !Array.isArray(res.data) || res.data.length === 0) {
-          return;
-        }
-        const latest = res.data[0];
-        if (latest.content_json?.form) {
-          setSavedDocId(latest.id);
-          setForm((prev) => ({
-            ...prev,
-            ...latest.content_json!.form,
-          }));
-        }
-      } catch {
-        // Silent load fallback — keep local initial state
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [user?.id]);
-
-  async function handleSaveToSupabase() {
-    if (!user) {
-      setNotice({
-        variant: 'warning',
-        message: 'Silakan masuk terlebih dahulu untuk menyimpan laporan ke Supabase.',
-      });
-      return;
-    }
-    setSavingSupabase(true);
+  async function handleSaveToDevice() {
+    setSavingDevice(true);
     setNotice(null);
     try {
-      const res = await apiFetch<{ document?: { id: string }; message: string }>(
-        '/api/app-documents',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            id: savedDocId || undefined,
-            docType: 'laporan_wali_kelas',
-            title: `Laporan Wali Kelas ${form.className} — TP ${form.academicYear}`,
-            className: form.className,
-            academicYear: form.academicYear,
-            contentJson: { form },
-          }),
-        },
-      );
-      if (res.document?.id) {
-        setSavedDocId(res.document.id);
-      }
-      setNotice({ variant: 'success', message: res.message });
+      const pdfPack = buildLaporanWaliKelasPdfBlob(form);
+      const wordPack = await buildLaporanWaliKelasWordBlob(form);
+      const saved = await saveToDevice(pdfPack.blob, pdfPack.fileName, 'Laporan Wali Kelas');
+      await saveToDevice(wordPack.blob, wordPack.fileName, 'Laporan Wali Kelas');
+      setNotice({
+        variant: 'success',
+        message: `Laporan Wali Kelas (PDF & Word) berhasil disimpan ke ${saved.locationLabel}.`,
+      });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal menyimpan laporan ke Supabase.';
-      const isMigration = msg.includes('010') || msg.toLowerCase().includes('migrasi');
-      setNotice({ variant: isMigration ? 'warning' : 'error', message: msg });
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal menyimpan laporan ke HP/perangkat.',
+      });
     } finally {
-      setSavingSupabase(false);
+      setSavingDevice(false);
     }
   }
 
@@ -290,7 +243,7 @@ export function LaporanWaliKelasPanel({ user, defaultClass = 'X7' }: LaporanWali
               Laporan Program Kerja Wali Kelas (Format Resmi BAB I–IV)
             </h3>
             <p className="text-xs text-slate-600">
-              Nama Wali Kelas &amp; Waka Kesiswaan terhubung otomatis dari Waka Kurikulum. File disimpan ke Google Drive pribadi Anda.
+              Nama Wali Kelas &amp; Waka Kesiswaan terhubung otomatis dari Waka Kurikulum. File disimpan langsung oleh pengguna di HP/perangkat atau Google Drive pribadi Anda.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -321,12 +274,16 @@ export function LaporanWaliKelasPanel({ user, defaultClass = 'X7' }: LaporanWali
             </button>
             <button
               type="button"
-              onClick={() => void handleSaveToSupabase()}
-              disabled={savingSupabase}
+              onClick={() => void handleSaveToDevice()}
+              disabled={savingDevice}
               className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
             >
-              {savingSupabase ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Database className="h-3.5 w-3.5" />}
-              <span>Simpan ke Supabase</span>
+              {savingDevice ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Smartphone className="h-3.5 w-3.5" />}
+              <span>
+                {deviceMode === 'folder' && deviceFolderName
+                  ? `Simpan HP (${deviceFolderName})`
+                  : 'Simpan ke HP'}
+              </span>
             </button>
             <button
               type="button"

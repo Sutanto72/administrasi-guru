@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { driveStorageFetch } from './driveStorage.ts';
 
 export type ConnectionState = 'Terhubung' | 'Belum dikonfigurasi' | 'Gagal terhubung';
 
@@ -40,6 +41,7 @@ export function createSupabaseAdminClient(): SupabaseClient | null {
     return cachedAdminClient.client;
   }
   const client = createClient(url, serviceRoleKey, {
+    global: { fetch: driveStorageFetch },
     auth: { autoRefreshToken: false, persistSession: false },
   });
   cachedAdminClient = { key: cacheKey, client };
@@ -64,7 +66,7 @@ export function createSupabaseUserClient(accessToken: string): SupabaseClient | 
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey || !isValidHttpUrl(url)) return null;
   return createClient(url, anonKey, {
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    global: { headers: { Authorization: `Bearer ${accessToken}` }, fetch: driveStorageFetch },
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

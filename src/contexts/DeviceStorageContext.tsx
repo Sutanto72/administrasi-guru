@@ -3,6 +3,8 @@ import {
   isDirectoryPickerSupported,
   pickDeviceDirectory,
   purgeLegacyAppFileCaches,
+  recallDeviceDirectory,
+  rememberDeviceDirectory,
   saveBlobViaDeviceDownload,
   writeBlobToDeviceFolder,
   type DeviceStorageMode,
@@ -45,6 +47,15 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
     void clearAllLocalArchive();
   }, []);
 
+  // Sambungkan lagi folder HP yang pernah dipilih. Izin tulis diminta browser saat menyimpan.
+  useEffect(() => {
+    void recallDeviceDirectory().then((handle) => {
+      if (!handle) return;
+      setDirectoryHandle(handle);
+      setMode('folder');
+    });
+  }, []);
+
   const connectFolder = useCallback(async (): Promise<boolean> => {
     setIsConnecting(true);
     setError(null);
@@ -52,6 +63,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
       const handle = await pickDeviceDirectory();
       setDirectoryHandle(handle);
       setMode('folder');
+      void rememberDeviceDirectory(handle);
       try {
         window.localStorage.removeItem(MODE_PREF_KEY);
       } catch {
@@ -71,6 +83,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
 
   const useDownloadMode = useCallback(() => {
     setDirectoryHandle(null);
+    void rememberDeviceDirectory(null);
     setMode('download');
     setError(null);
     try {
@@ -82,6 +95,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
 
   const disconnectDevice = useCallback(() => {
     setDirectoryHandle(null);
+    void rememberDeviceDirectory(null);
     setMode('download');
     setError(null);
     try {

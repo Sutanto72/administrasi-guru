@@ -115,3 +115,67 @@ export async function purgeLegacyAppFileCaches(): Promise<number> {
   }
   return removedKeys;
 }
+
+const FOLDER_DB = 'sman2bb_device_folder';
+const FOLDER_STORE = 'handles';
+const FOLDER_KEY = 'root';
+
+async function withFolderStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = window.indexedDB.open(FOLDER_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(FOLDER_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(FOLDER_STORE, mode);
+      const req = run(tx.objectStore(FOLDER_STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Mengingat folder pilihan pengguna (atau melupakannya bila null). */
+export async function rememberDeviceDirectory(handle: FileSystemDirectoryHandle | null): Promise<void> {
+  try {
+    await withFolderStore<unknown>('readwrite', (store): IDBRequest<any> =>
+      handle ? store.put(handle, FOLDER_KEY) : store.delete(FOLDER_KEY),
+    );
+  } catch {
+    // browser tanpa IndexedDB: folder hanya diingat selama halaman terbuka
+  }
+}
+
+export async function loadRememberedDeviceDirectory(): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    const handle = await withFolderStore('readonly', (store) => store.get(FOLDER_KEY));
+    return (handle as FileSystemDirectoryHandle | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export type DeviceFileItem = { path: string; handle: FileSystemFileHandle };
+
+/** Daftar file di folder terpilih beserta satu tingkat subfolder buatan aplikasi. */
+export async function listDeviceFiles(root: FileSystemDirectoryHandle): Promise<DeviceFileItem[]> {
+  type Entries = { values: () => AsyncIterable<FileSystemFileHandle | FileSystemDirectoryHandle> };
+  const items: DeviceFileItem[] = [];
+  for await (const entry of (root as unknown as Entries).values()) {
+    if (entry.kind === 'file') {
+      items.push({ path: entry.name, handle: entry });
+    } else {
+      for await (const child of (entry as unknown as Entries).values()) {
+        if (child.kind === 'file') items.push({ path: `${entry.name}/${child.name}`, handle: child });
+      }
+    }
+  }
+  return items.sort((a, b) => a.path.localeCompare(b.path));
+}

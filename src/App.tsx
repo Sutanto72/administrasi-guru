@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Cloud, Home, LogOut, HelpCircle } from 'lucide-react';
 import { apiFetch, setAccessToken } from './lib/api';
+import { disconnectGoogleDrive } from './lib/googleDrive';
 import { SCHOOL_IDENTITY, roleLabel } from './lib/constants';
 import { MENU_THEMES } from './lib/menuColors';
 import {
@@ -29,7 +30,7 @@ import { GuruAnnouncementAlertModal } from './components/ui/GuruAnnouncementAler
 import { useGoogleDrive } from './contexts/GoogleDriveContext';
 
 function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
-  const { isConnected, isConnecting, connect } = useGoogleDrive();
+  const { isConnected, isConnecting, needsReconnect, connect } = useGoogleDrive();
   return (
     <button
       type="button"
@@ -48,7 +49,7 @@ function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void 
       }`}
     >
       <Cloud className="h-3.5 w-3.5 shrink-0" />
-      <span>{isConnecting ? 'Menghubungkan Drive...' : isConnected ? 'Drive & HP Aktif' : 'Hubungkan Drive'}</span>
+      <span>{isConnecting ? 'Menghubungkan Drive...' : isConnected ? 'Drive & HP Aktif' : needsReconnect ? 'Sambungkan Ulang Drive' : 'Hubungkan Drive'}</span>
     </button>
   );
 }
@@ -150,6 +151,8 @@ export default function App() {
   function handleLogout() {
     configureSupabaseCurriculumSync({ enabled: false });
     setAccessToken(null);
+    // Perangkat bersama: akun Drive tidak boleh terbawa ke pengguna berikutnya.
+    void disconnectGoogleDrive();
     setUser(null);
     navigate('beranda');
   }

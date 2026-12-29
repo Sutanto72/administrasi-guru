@@ -39,7 +39,42 @@ export type DriveUploadResult = DriveFileItem & {
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let isSigningIn = false;
-// Access token is strictly cached in memory (never localStorage or sessionStorage).
+// Token akses disimpan di perangkat ini agar Drive tetap terhubung setelah aplikasi dibuka ulang.
+// Google membatasi umurnya sekitar 1 jam; sesudah itu cukup sambungkan ulang dengan satu ketukan.
+const SESSION_KEY = 'sman2bb_drive_session_v1';
+const TOKEN_LIFETIME_MS = 55 * 60 * 1000;
+
+type DriveSession = { uid: string; email: string | null; token: string | null; expiresAt: number };
+
+function readDriveSession(): DriveSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as DriveSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDriveSession(session: DriveSession | null): void {
+  try {
+    if (session) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else window.localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // penyimpanan browser tidak tersedia: koneksi hanya bertahan selama halaman terbuka
+  }
+}
+
+/** Pengguna pernah mengaktifkan Drive di perangkat ini dan belum memutuskannya. */
+export function hasRememberedDrive(): boolean {
+  return readDriveSession() !== null;
+}
+
+/** Sisa umur token (ms), 0 bila sudah tidak berlaku. */
+export function getDriveTokenTtl(): number {
+  const session = readDriveSession();
+  return session?.token ? Math.max(0, session.expiresAt - Date.now()) : 0;
+}
+
 let cachedAccessToken: string | null = null;
 let cachedFolders: {
   rootId: string;
@@ -78,12 +113,15 @@ export function initGoogleDriveAuth(
   const auth = ensureFirebaseAuth();
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
+      const session = readDriveSession();
+      if (!cachedAccessToken && session?.uid === user.uid && getDriveTokenTtl() > 0) {
+        cachedAccessToken = session.token;
+      }
       if (cachedAccessToken) {
         onAuthSuccess?.(user, cachedAccessToken);
       } else if (!isSigningIn) {
         // Reloaded tab: Firebase session exists, but OAuth access token is in-memory only.
-        cachedAccessToken = null;
-        cachedFolders = null;
+        clearDriveTokenInMemory();
         onAuthSignedOut?.();
       }
     } else {
@@ -100,6 +138,11 @@ export async function connectGoogleDrive(): Promise<{
 }> {
   const auth = ensureFirebaseAuth();
   const provider = createGoogleProvider();
+  // Sambung ulang: langsung pakai akun sebelumnya tanpa memilih akun lagi.
+  const rememberedEmail = readDriveSession()?.email;
+  if (rememberedEmail) {
+    provider.setCustomParameters({ login_hint: rememberedEmail });
+  }
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
@@ -111,6 +154,12 @@ export async function connectGoogleDrive(): Promise<{
     }
     cachedAccessToken = credential.accessToken;
     cachedFolders = null;
+    writeDriveSession({
+      uid: result.user.uid,
+      email: result.user.email,
+      token: cachedAccessToken,
+      expiresAt: Date.now() + TOKEN_LIFETIME_MS,
+    });
     return { user: result.user, accessToken: cachedAccessToken };
   } finally {
     isSigningIn = false;
@@ -121,15 +170,21 @@ export async function disconnectGoogleDrive(): Promise<void> {
   const auth = ensureFirebaseAuth();
   cachedAccessToken = null;
   cachedFolders = null;
+  writeDriveSession(null);
   await auth.signOut();
 }
 
 export function clearDriveTokenInMemory(): void {
   cachedAccessToken = null;
   cachedFolders = null;
+  const session = readDriveSession();
+  if (session) writeDriveSession({ ...session, token: null, expiresAt: 0 });
 }
 
 export function getDriveAccessToken(): string | null {
+  if (cachedAccessToken && readDriveSession() && getDriveTokenTtl() === 0) {
+    clearDriveTokenInMemory();
+  }
   return cachedAccessToken;
 }
 
@@ -353,6 +408,16 @@ export async function downloadDriveFileText(fileId: string): Promise<string> {
     throw new Error('Gagal membaca isi file arsip dari Google Drive.');
   }
   return res.text();
+}
+
+export async function downloadDriveFileBlob(fileId: string): Promise<Blob> {
+  const res = await driveFetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
+  );
+  if (!res.ok) {
+    throw new Error('Gagal membuka file dari Google Drive.');
+  }
+  return res.blob();
 }
 
 export async function listUserDriveFiles(): Promise<DriveFileItem[]> {

@@ -4,6 +4,8 @@ import {
   connectGoogleDrive,
   disconnectGoogleDrive,
   getDriveAccessToken,
+  getDriveTokenTtl,
+  hasRememberedDrive,
   initGoogleDriveAuth,
 } from '../lib/googleDrive';
 
@@ -11,6 +13,7 @@ type GoogleDriveContextValue = {
   isConnected: boolean;
   isChecking: boolean;
   isConnecting: boolean;
+  needsReconnect: boolean;
   userEmail: string | null;
   userName: string | null;
   userPhoto: string | null;
@@ -65,6 +68,16 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, []);
 
+  // Tandai terputus tepat saat izin Google habis, supaya tombol sambung ulang muncul.
+  useEffect(() => {
+    if (!isConnected) return;
+    const timer = window.setTimeout(() => {
+      clearDriveTokenInMemory();
+      setIsConnected(false);
+    }, getDriveTokenTtl() || 55 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [isConnected]);
+
   const setAutoSaveEnabled = useCallback((value: boolean) => {
     setAutoSaveEnabledState(value);
     try {
@@ -93,7 +106,9 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
             ? err.message
             : 'Koneksi Google Drive dibatalkan atau pop-up diblokir. Izinkan pop-up lalu coba kembali.';
         setAuthNotice(
-          msg.toLowerCase().includes('popup') || msg.toLowerCase().includes('cancel')
+          msg.includes('auth/unauthorized-domain')
+            ? `Alamat ${window.location.hostname} belum diizinkan untuk login Google. Admin sekolah perlu menambahkannya di Firebase Console > Authentication > Settings > Authorized domains.`
+            : msg.toLowerCase().includes('popup') || msg.toLowerCase().includes('cancel')
             ? 'Login Google dibatalkan atau pop-up diblokir browser. Silakan izinkan pop-up dan coba lagi.'
             : msg,
         );
@@ -132,6 +147,7 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
         isConnected,
         isChecking,
         isConnecting,
+        needsReconnect: !isChecking && !isConnected && hasRememberedDrive(),
         userEmail,
         userName,
         userPhoto,

@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   isDirectoryPickerSupported,
+  loadRememberedDeviceDirectory,
   pickDeviceDirectory,
+  rememberDeviceDirectory,
   purgeLegacyAppFileCaches,
   saveBlobViaDeviceDownload,
   writeBlobToDeviceFolder,
@@ -12,6 +14,7 @@ import { clearAllLocalArchive } from '../lib/localArchive';
 interface DeviceStorageContextValue {
   mode: DeviceStorageMode;
   folderName: string | null;
+  directoryHandle: FileSystemDirectoryHandle | null;
   isFolderPickerSupported: boolean;
   isConnecting: boolean;
   error: string | null;
@@ -45,6 +48,15 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
     void clearAllLocalArchive();
   }, []);
 
+  // Hubungkan kembali folder yang dipilih pada kunjungan sebelumnya.
+  useEffect(() => {
+    void loadRememberedDeviceDirectory().then((handle) => {
+      if (!handle) return;
+      setDirectoryHandle(handle);
+      setMode('folder');
+    });
+  }, []);
+
   const connectFolder = useCallback(async (): Promise<boolean> => {
     setIsConnecting(true);
     setError(null);
@@ -52,6 +64,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
       const handle = await pickDeviceDirectory();
       setDirectoryHandle(handle);
       setMode('folder');
+      await rememberDeviceDirectory(handle);
       try {
         window.localStorage.removeItem(MODE_PREF_KEY);
       } catch {
@@ -73,6 +86,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
     setDirectoryHandle(null);
     setMode('download');
     setError(null);
+    void rememberDeviceDirectory(null);
     try {
       window.localStorage.setItem(MODE_PREF_KEY, 'download');
     } catch {
@@ -84,6 +98,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
     setDirectoryHandle(null);
     setMode('download');
     setError(null);
+    void rememberDeviceDirectory(null);
     try {
       window.localStorage.setItem(MODE_PREF_KEY, 'download');
     } catch {
@@ -112,6 +127,7 @@ export function DeviceStorageProvider({ children }: { children: ReactNode }) {
       value={{
         mode,
         folderName,
+        directoryHandle,
         isFolderPickerSupported,
         isConnecting,
         error,

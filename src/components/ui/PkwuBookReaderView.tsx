@@ -10,6 +10,7 @@ import {
   Compass,
   Lightbulb,
   Megaphone,
+  Package,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -30,10 +31,19 @@ import kerajinanXiGenapCover from '../../assets/images/pkwu_xi_genap_kerajinan_r
 import rekayasaXiGenapCover from '../../assets/images/pkwu_xi_genap_rekayasa_energi_1798638521781.jpg';
 import budidayaXiGenapCover from '../../assets/images/pkwu_xi_genap_budidaya_ikanhias_1798638522024.jpg';
 import pengolahanXiGenapCover from '../../assets/images/pkwu_xi_genap_pengolahan_internasional_1798638521945.jpg';
+import kerajinanXiiGanjilCover from '../../assets/images/pkwu_xii_ganjil_kerajinan_lokal_1798639012376.jpg';
+import rekayasaXiiGanjilCover from '../../assets/images/pkwu_xii_ganjil_rekayasa_jasa_1798639013817.jpg';
+import budidayaXiiGanjilCover from '../../assets/images/pkwu_xii_ganjil_budidaya_unggas_1798639014573.jpg';
+import pengolahanXiiGanjilCover from '../../assets/images/pkwu_xii_ganjil_pengolahan_modifikasi_1798639013900.jpg';
+import kerajinanXiiGenapCover from '../../assets/images/pkwu_xii_genap_kerajinan_kreatif_1798639341338.jpg';
+import rekayasaXiiGenapCover from '../../assets/images/pkwu_xii_genap_rekayasa_terapan_1798639346853.jpg';
+import budidayaXiiGenapCover from '../../assets/images/pkwu_xii_genap_budidaya_unggul_1798639343350.jpg';
+import pengolahanXiiGenapCover from '../../assets/images/pkwu_xii_genap_pengolahan_fungsional_1798639343183.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
   BahanAjarModule,
+  BahanAjarPackagingLevels,
   BahanAjarProductionStep,
   BahanAjarSixMItem,
   BahanAjarSwotData,
@@ -58,6 +68,14 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   rekayasa_xi_genap: rekayasaXiGenapCover,
   budidaya_xi_genap: budidayaXiGenapCover,
   pengolahan_xi_genap: pengolahanXiGenapCover,
+  kerajinan_xii_ganjil: kerajinanXiiGanjilCover,
+  rekayasa_xii_ganjil: rekayasaXiiGanjilCover,
+  budidaya_xii_ganjil: budidayaXiiGanjilCover,
+  pengolahan_xii_ganjil: pengolahanXiiGanjilCover,
+  kerajinan_xii_genap: kerajinanXiiGenapCover,
+  rekayasa_xii_genap: rekayasaXiiGenapCover,
+  budidaya_xii_genap: budidayaXiiGenapCover,
+  pengolahan_xii_genap: pengolahanXiiGenapCover,
 };
 
 export function getPkwuCoverSrc(
@@ -371,6 +389,73 @@ function ProductionK3Visual({
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function PackagingLevelsVisual({
+  packagingLevels,
+  theme,
+}: {
+  packagingLevels?: BahanAjarPackagingLevels;
+  theme: FieldTheme;
+}) {
+  if (!packagingLevels) return null;
+
+  const tiers = [
+    {
+      level: 'Lapis 1',
+      name: 'Kemasan Primer',
+      desc: packagingLevels.primer,
+      badge: 'bg-teal-700 text-white',
+      box: 'border-teal-200 bg-teal-50/50',
+    },
+    {
+      level: 'Lapis 2',
+      name: 'Kemasan Sekunder',
+      desc: packagingLevels.sekunder,
+      badge: 'bg-sky-700 text-white',
+      box: 'border-sky-200 bg-sky-50/50',
+    },
+    {
+      level: 'Lapis 3',
+      name: 'Kemasan Tersier',
+      desc: packagingLevels.tersier,
+      badge: 'bg-slate-800 text-white',
+      box: 'border-slate-200 bg-slate-50/70',
+    },
+  ];
+
+  return (
+    <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Package className={`h-4 w-4 ${theme.accentText}`} />
+          <p className={`text-xs font-bold uppercase tracking-wide ${theme.accentText}`}>
+            Sistem Pengemasan 3 Lapis &amp; Label Identitas
+          </p>
+        </div>
+        <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+          Standar Siap Distribusi
+        </span>
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        {tiers.map((tier) => (
+          <div key={tier.name} className={`rounded-lg border p-3 space-y-1.5 ${tier.box}`}>
+            <div className="flex items-center gap-1.5">
+              <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${tier.badge}`}>
+                {tier.level}
+              </span>
+              <span className="text-xs font-bold text-slate-900">{tier.name}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-700">{tier.desc}</p>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+        <span className="font-bold text-amber-900">Isi Wajib Label Identitas: </span>
+        {packagingLevels.labelInfo}
       </div>
     </div>
   );
@@ -916,7 +1001,10 @@ export function PkwuBookReaderView({
               <SixMVisual sixMData={module.sixMData} theme={theme} />
             )}
             {sec.visualKey === 'produksi_k3' && (
-              <ProductionK3Visual steps={module.productionSteps} theme={theme} />
+              <div className="space-y-4">
+                <ProductionK3Visual steps={module.productionSteps} theme={theme} />
+                <PackagingLevelsVisual packagingLevels={module.packagingLevels} theme={theme} />
+              </div>
             )}
             {sec.visualKey === 'hpp' && (
               <HppInteractiveVisual hppData={module.hppData} theme={theme} />

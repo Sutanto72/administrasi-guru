@@ -10099,7 +10099,15 @@ interface ServerBahanAjarItem {
     | 'kerajinan_xi_genap'
     | 'rekayasa_xi_genap'
     | 'budidaya_xi_genap'
-    | 'pengolahan_xi_genap';
+    | 'pengolahan_xi_genap'
+    | 'kerajinan_xii_ganjil'
+    | 'rekayasa_xii_ganjil'
+    | 'budidaya_xii_ganjil'
+    | 'pengolahan_xii_ganjil'
+    | 'kerajinan_xii_genap'
+    | 'rekayasa_xii_genap'
+    | 'budidaya_xii_genap'
+    | 'pengolahan_xii_genap';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10112,6 +10120,12 @@ interface ServerBahanAjarItem {
     detail: string;
     k3Note: string;
   }>;
+  packagingLevels?: {
+    primer: string;
+    sekunder: string;
+    tersier: string;
+    labelInfo: string;
+  };
   hppData?: {
     unitLabel: string;
     batchSize: number;
@@ -10279,6 +10293,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'rekayasa_xi_genap',
           'budidaya_xi_genap',
           'pengolahan_xi_genap',
+          'kerajinan_xii_ganjil',
+          'rekayasa_xii_ganjil',
+          'budidaya_xii_ganjil',
+          'pengolahan_xii_ganjil',
+          'kerajinan_xii_genap',
+          'rekayasa_xii_genap',
+          'budidaya_xii_genap',
+          'pengolahan_xii_genap',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10302,6 +10324,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           }),
         )
         .max(12)
+        .optional(),
+      packagingLevels: z
+        .object({
+          primer: z.string().max(400),
+          sekunder: z.string().max(400),
+          tersier: z.string().max(400),
+          labelInfo: z.string().max(400),
+        })
         .optional(),
       hppData: z
         .object({

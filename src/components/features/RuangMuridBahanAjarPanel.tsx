@@ -32,7 +32,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
   const [loading, setLoading] = useState(true);
   const [showAcuan, setShowAcuan] = useState(true);
   const [activeFieldFilter, setActiveFieldFilter] = useState<'Semua' | PkwuBookField>('Semua');
-  const [activeGradeFilter, setActiveGradeFilter] = useState<'Semua' | 'X' | 'XI'>('Semua');
+  const [activeGradeFilter, setActiveGradeFilter] = useState<'Semua' | 'X' | 'XI' | 'XII'>('Semua');
   const [activeSemesterFilter, setActiveSemesterFilter] = useState<'Semua' | 'Ganjil' | 'Genap'>('Semua');
   const [activeModule, setActiveModule] = useState<BahanAjarModule | null>(null);
 
@@ -401,7 +401,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
       {selectedSubject === 'Prakarya dan Kewirausahaan' && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['Semua', 'X', 'XI'] as const).map((grd) => {
+            {(['Semua', 'X', 'XI', 'XII'] as const).map((grd) => {
               const active = activeGradeFilter === grd;
               return (
                 <button

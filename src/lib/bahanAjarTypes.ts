@@ -16,7 +16,15 @@ export type PkwuCoverKey =
   | 'kerajinan_xi_genap'
   | 'rekayasa_xi_genap'
   | 'budidaya_xi_genap'
-  | 'pengolahan_xi_genap';
+  | 'pengolahan_xi_genap'
+  | 'kerajinan_xii_ganjil'
+  | 'rekayasa_xii_ganjil'
+  | 'budidaya_xii_ganjil'
+  | 'pengolahan_xii_ganjil'
+  | 'kerajinan_xii_genap'
+  | 'rekayasa_xii_genap'
+  | 'budidaya_xii_genap'
+  | 'pengolahan_xii_genap';
 
 export interface BahanAjarSection {
   heading: string;
@@ -73,6 +81,13 @@ export interface BahanAjarSwotData {
   threat: string[];
 }
 
+export interface BahanAjarPackagingLevels {
+  primer: string;
+  sekunder: string;
+  tersier: string;
+  labelInfo: string;
+}
+
 export interface BahanAjarModule {
   id: string;
   subjectName: string;
@@ -99,6 +114,7 @@ export interface BahanAjarModule {
   coverImage?: string;
   sixMData?: BahanAjarSixMItem[];
   productionSteps?: BahanAjarProductionStep[];
+  packagingLevels?: BahanAjarPackagingLevels;
   hppData?: BahanAjarHppData;
   marketingData?: BahanAjarMarketingData;
   swotData?: BahanAjarSwotData;

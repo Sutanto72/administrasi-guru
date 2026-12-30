@@ -6,6 +6,8 @@ import { PKWU_KELAS_X_GANJIL_BOOKS } from './pkwuBooksData';
 import { PKWU_KELAS_X_GENAP_BOOKS } from './pkwuGenapBooksData';
 import { PKWU_KELAS_XI_GANJIL_BOOKS } from './pkwuXiGanjilBooksData';
 import { PKWU_KELAS_XI_GENAP_BOOKS } from './pkwuXiGenapBooksData';
+import { PKWU_KELAS_XII_GANJIL_BOOKS } from './pkwuXiiGanjilBooksData';
+import { PKWU_KELAS_XII_GENAP_BOOKS } from './pkwuXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -48,6 +50,8 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
       ...PKWU_KELAS_X_GENAP_BOOKS,
       ...PKWU_KELAS_XI_GANJIL_BOOKS,
       ...PKWU_KELAS_XI_GENAP_BOOKS,
+      ...PKWU_KELAS_XII_GANJIL_BOOKS,
+      ...PKWU_KELAS_XII_GENAP_BOOKS,
     ];
     const pkwuIds = new Set(pkwuBooks.map((b) => b.id));
     return [
@@ -120,6 +124,14 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
     module.productionSteps.forEach((s) =>
       lines.push(`${s.step}. ${s.title}: ${s.detail} | K3: ${s.k3Note}`),
     );
+    lines.push('');
+  }
+  if (module.packagingLevels) {
+    lines.push('C.2b. SISTEM PENGEMASAN 3 LAPIS & LABEL IDENTITAS PRODUK');
+    lines.push(`- Kemasan Primer: ${module.packagingLevels.primer}`);
+    lines.push(`- Kemasan Sekunder: ${module.packagingLevels.sekunder}`);
+    lines.push(`- Kemasan Tersier: ${module.packagingLevels.tersier}`);
+    lines.push(`- Label Identitas: ${module.packagingLevels.labelInfo}`);
     lines.push('');
   }
   if (module.hppData && module.hppData.breakdown.length > 0) {

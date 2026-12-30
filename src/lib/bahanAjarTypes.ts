@@ -67,7 +67,12 @@ export type PkwuCoverKey =
   | 'ekonomi_xi_ganjil_topik5'
   | 'ekonomi_xi_genap_topik1'
   | 'ekonomi_xi_genap_topik2'
-  | 'ekonomi_xi_genap_topik3';
+  | 'ekonomi_xi_genap_topik3'
+  | 'ekonomi_xii_ganjil_bab1'
+  | 'ekonomi_xii_ganjil_bab2'
+  | 'ekonomi_xii_genap_topik1'
+  | 'ekonomi_xii_genap_topik2'
+  | 'ekonomi_xii_genap_topik3';
 
 export interface BahanAjarSection {
   heading: string;
@@ -179,7 +184,12 @@ export interface BahanAjarModule {
     | 'labor_unemployment'
     | 'inflation_ihk'
     | 'monetary_fiscal'
-    | 'international_trade';
+    | 'international_trade'
+    | 'growth_theories_rostow'
+    | 'trade_policy_bop'
+    | 'trading_accounting_cycle'
+    | 'apbn_apbd_fiscal'
+    | 'intl_coop_fx';
 }
 
 export interface BahanAjarSeedEntry {

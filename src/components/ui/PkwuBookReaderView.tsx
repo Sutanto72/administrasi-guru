@@ -62,6 +62,11 @@ import ekonomiXiTopik5Cover from '../../assets/images/ekonomi_xi_ganjil_topik5_i
 import ekonomiXiGenapTopik1Cover from '../../assets/images/ekonomi_xi_genap_topik1_uang_ihk_1798642512242.jpg';
 import ekonomiXiGenapTopik2Cover from '../../assets/images/ekonomi_xi_genap_topik2_moneter_fiskal_1798642513235.jpg';
 import ekonomiXiGenapTopik3Cover from '../../assets/images/ekonomi_xi_genap_topik3_internasional_1798642512276.jpg';
+import ekonomiXiiBab1Cover from '../../assets/images/ekonomi_xii_ganjil_bab1_pertumbuhan_1798642967180.jpg';
+import ekonomiXiiBab2Cover from '../../assets/images/ekonomi_xii_ganjil_bab2_internasional_1798642967360.jpg';
+import ekonomiXiiGenapTopik1Cover from '../../assets/images/ekonomi_xii_genap_topik1_akuntansi_1798643294060.jpg';
+import ekonomiXiiGenapTopik2Cover from '../../assets/images/ekonomi_xii_genap_topik2_apbn_apbd_1798643293587.jpg';
+import ekonomiXiiGenapTopik3Cover from '../../assets/images/ekonomi_xii_genap_topik3_kerjasama_1798643293546.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -122,6 +127,11 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   ekonomi_xi_genap_topik1: ekonomiXiGenapTopik1Cover,
   ekonomi_xi_genap_topik2: ekonomiXiGenapTopik2Cover,
   ekonomi_xi_genap_topik3: ekonomiXiGenapTopik3Cover,
+  ekonomi_xii_ganjil_bab1: ekonomiXiiBab1Cover,
+  ekonomi_xii_ganjil_bab2: ekonomiXiiBab2Cover,
+  ekonomi_xii_genap_topik1: ekonomiXiiGenapTopik1Cover,
+  ekonomi_xii_genap_topik2: ekonomiXiiGenapTopik2Cover,
+  ekonomi_xii_genap_topik3: ekonomiXiiGenapTopik3Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -2124,6 +2134,655 @@ function InternationalTradeInteractiveVisual() {
   );
 }
 
+function GrowthTheoriesRostowInteractiveVisual() {
+  const theories = [
+    {
+      id: 'klasik',
+      label: 'Klasik (Smith & Ricardo)',
+      core: 'Spesialisasi tenaga kerja, akumulasi modal, dan batas lahan.',
+      detail: 'Adam Smith menyoroti pembagian kerja yang mempercepat output. David Ricardo menambahkan peringatan hukum diminishing returns saat jumlah penduduk menekan keterbatasan lahan.',
+    },
+    {
+      id: 'neoklasik',
+      label: 'Neoklasik (Solow–Swan)',
+      core: 'Modal, tenaga kerja, dan lompatan teknologi.',
+      detail: 'Dalam jangka panjang, pertumbuhan ekonomi berkelanjutan paling kuat didorong oleh kemajuan teknologi, inovasi digital, dan peningkatan kualitas SDM—bukan sekadar menambah modal fisik.',
+    },
+    {
+      id: 'rostow',
+      label: 'Historis (W.W. Rostow)',
+      core: '5 tahap evolusi masyarakat menuju kesejahteraan tinggi.',
+      detail: 'Negara berkembang bergerak bertahap dari ekonomi agraris tradisional menuju prakondisi lepas landas, lepas landas (take-off), kedewasaan teknologi, hingga konsumsi tinggi.',
+    },
+  ] as const;
+
+  const stages = [
+    { step: '1', name: 'Tradisional', desc: 'Mayoritas penduduk bertani dengan alat sederhana; produksi untuk konsumsi sendiri.' },
+    { step: '2', name: 'Prakondisi Lepas Landas', desc: 'Muncul infrastruktur jalan, pendidikan, dan semangat wirausaha.' },
+    { step: '3', name: 'Lepas Landas (Take-Off)', desc: 'Investasi produktif dan industri manufaktur tumbuh pesat secara mandiri.' },
+    { step: '4', name: 'Menuju Kedewasaan', desc: 'Teknologi modern merata di berbagai sektor dan ekspor bernilai tambah.' },
+    { step: '5', name: 'Konsumsi Tinggi', desc: 'Pendapatan per kapita tinggi; masyarakat fokus pada kualitas hidup & layanan.' },
+  ];
+
+  const [theoryId, setTheoryId] = useState<(typeof theories)[number]['id']>('rostow');
+  const [stageIdx, setStageIdx] = useState(2);
+  const activeTheory = theories.find((t) => t.id === theoryId) || theories[0];
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-white p-4 space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-teal-900">
+          Eksplorasi Interaktif Teori Pertumbuhan &amp; 5 Tahap W.W. Rostow
+        </p>
+        <p className="text-[11px] text-slate-600">
+          Bandingkan tiga mazhab utama teori pertumbuhan ekonomi dan jelajahi ciri tiap tahapan Rostow.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Pilih teori pertumbuhan ekonomi">
+        {theories.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={theoryId === t.id}
+            onClick={() => setTheoryId(t.id)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              theoryId === t.id
+                ? 'border-teal-700 bg-teal-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+        <p className="text-xs font-extrabold text-slate-900">{activeTheory.label} — {activeTheory.core}</p>
+        <p className="text-xs leading-relaxed text-slate-700">{activeTheory.detail}</p>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+          Tangga 5 Tahap Pertumbuhan W.W. Rostow (klik tahap):
+        </p>
+        <div className="grid gap-1.5 sm:grid-cols-5">
+          {stages.map((s, idx) => (
+            <button
+              key={s.step}
+              type="button"
+              onClick={() => setStageIdx(idx)}
+              className={`rounded-lg border p-2 text-left transition-colors cursor-pointer ${
+                idx === stageIdx
+                  ? 'border-emerald-700 bg-emerald-700 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <p className="text-[10px] font-bold opacity-85">Tahap {s.step}</p>
+              <p className="text-xs font-bold leading-snug">{s.name}</p>
+            </button>
+          ))}
+        </div>
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs text-emerald-950">
+          <strong>Tahap {stages[stageIdx].step} ({stages[stageIdx].name}): </strong>
+          {stages[stageIdx].desc}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TradePolicyBopInteractiveVisual() {
+  const policies = [
+    {
+      id: 'tarif',
+      label: 'Tarif (Bea Masuk)',
+      target: 'Proteksi Impor',
+      effect: 'Menambah penerimaan pajak negara dan menaikkan harga barang impor agar produk lokal tetap kompetitif.',
+      caution: 'Jika terlalu tinggi, konsumen membayar lebih mahal dan negara mitra bisa membalas tarif serupa.',
+    },
+    {
+      id: 'kuota',
+      label: 'Kuota Impor',
+      target: 'Proteksi Impor',
+      effect: 'Membatasi volume fisik barang impor masuk sehingga pasokan produsen lokal terlindungi.',
+      caution: 'Bila stok domestik kurang, kelangkaan sementara dapat mendorong kenaikan harga pasar.',
+    },
+    {
+      id: 'subsidi',
+      label: 'Subsidi Ekspor',
+      target: 'Dorongan Ekspor',
+      effect: 'Menekan biaya produksi eksportir dalam negeri sehingga produk lebih bersaing di pasar internasional.',
+      caution: 'Membutuhkan anggaran APBN yang terukur agar tepat sasaran.',
+    },
+    {
+      id: 'larangan',
+      label: 'Larangan Impor',
+      target: 'Proteksi Ketat',
+      effect: 'Menghentikan impor komoditas tertentu demi alasan kesehatan, lingkungan, atau perlindungan industri strategis.',
+      caution: 'Harus diimbangi kesiapan pasokan dalam negeri yang memadai.',
+    },
+    {
+      id: 'dumping',
+      label: 'Politik Dumping',
+      target: 'Strategi Ekspor Agresif',
+      effect: 'Menjual produk di pasar luar negeri lebih murah daripada di pasar domestik untuk menguasai pangsa pasar.',
+      caution: 'Berisiko memicu tuduhan persaingan tidak sehat (anti-dumping) dan sanksi negara tujuan.',
+    },
+  ] as const;
+
+  const [policyId, setPolicyId] = useState<(typeof policies)[number]['id']>('tarif');
+  const active = policies.find((p) => p.id === policyId) || policies[0];
+
+  const bopItems = [
+    { title: 'Transaksi Berjalan', desc: 'Ekspor–impor barang, jasa (wisata/angkut), pendapatan primer & transfer berjalan.' },
+    { title: 'Modal & Finansial', desc: 'Investasi asing langsung (FDI), surat berharga, dan pinjaman lintas negara.' },
+    { title: 'Cadangan Devisa', desc: 'Posisi valuta asing dan emas yang dikelola Bank Indonesia untuk stabilitas eksternal.' },
+  ];
+
+  return (
+    <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-sky-900">
+          Eksplorasi Kebijakan Perdagangan Internasional &amp; Struktur Neraca Pembayaran (BOP)
+        </p>
+        <p className="text-[11px] text-slate-600">
+          Klik instrumen kebijakan untuk memahami tujuan, dampak positif, dan catatan risikonya.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Instrumen kebijakan perdagangan">
+        {policies.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={policyId === p.id}
+            onClick={() => setPolicyId(p.id)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              policyId === p.id
+                ? 'border-sky-700 bg-sky-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 md:grid-cols-2">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold text-sky-800">{active.target}</p>
+          <p className="text-xs font-extrabold text-slate-900">{active.label}</p>
+          <p className="text-xs leading-relaxed text-slate-700">{active.effect}</p>
+        </div>
+        <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950">
+          <p className="font-bold text-amber-900">Hal yang Perlu Diwaspadai</p>
+          <p className="mt-0.5 leading-relaxed">{active.caution}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        {bopItems.map((b) => (
+          <div key={b.title} className="rounded-lg border border-slate-200 bg-white p-3 space-y-1">
+            <p className="text-xs font-bold text-slate-900">{b.title}</p>
+            <p className="text-xs leading-relaxed text-slate-600">{b.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TradingAccountingCycleInteractiveVisual() {
+  const stages = [
+    {
+      num: 1,
+      title: 'Bukti & Jurnal Khusus',
+      summary: 'Bukti transaksi (faktur, kuitansi, nota kredit) dipilah ke 4 jurnal khusus dan jurnal umum.',
+      detail: 'Jurnal Pembelian & Penjualan khusus kredit; Pengeluaran & Penerimaan Kas untuk arus uang; Jurnal Umum untuk retur kredit.',
+    },
+    {
+      num: 2,
+      title: 'Buku Besar Utama & Pembantu',
+      summary: 'Rekapitulasi total jurnal khusus diposting ke buku besar utama; rincian nama pihak ke buku besar pembantu.',
+      detail: 'Buku Besar Pembantu Piutang memantau saldo tiap pelanggan, sedangkan Buku Besar Pembantu Utang memantau tiap pemasok.',
+    },
+    {
+      num: 3,
+      title: 'Penyesuaian & Neraca Lajur',
+      summary: 'Susun neraca saldo, sesuaikan nilai persediaan barang dagang akhir, lalu rapikan di kertas kerja 10 kolom.',
+      detail: 'Penyesuaian persediaan dilakukan dengan pendekatan Ikhtisar Laba/Rugi atau metode Harga Pokok Penjualan (HPP).',
+    },
+    {
+      num: 4,
+      title: 'Laporan Keuangan & Penutup',
+      summary: 'Terbitkan Laba Rugi (hitung HPP), Perubahan Modal, Neraca, Arus Kas, lalu nolkan akun nominal.',
+      detail: 'Diakhiri Neraca Saldo Setelah Penutupan agar saldo akun riil (aset, utang, modal) siap masuk periode baru.',
+    },
+  ] as const;
+
+  const sampleTx = [
+    {
+      id: 'beli-kredit',
+      text: 'Membeli barang dagang Rp8.000.000 dari PT Sinar secara kredit (2/10, n/30).',
+      journal: 'Jurnal Pembelian',
+      debit: 'Pembelian Rp8.000.000',
+      credit: 'Utang Dagang Rp8.000.000',
+      note: 'Masuk Jurnal Pembelian karena berupa pembelian barang dagang secara kredit (faktur beli).',
+    },
+    {
+      id: 'jual-tunai',
+      text: 'Menjual perlengkapan tulis kepada pelanggan Rp2.500.000 dibayar tunai.',
+      journal: 'Jurnal Penerimaan Kas',
+      debit: 'Kas Rp2.500.000',
+      credit: 'Penjualan Rp2.500.000',
+      note: 'Masuk Jurnal Penerimaan Kas karena ada aliran uang masuk langsung dari penjualan tunai.',
+    },
+    {
+      id: 'jual-kredit',
+      text: 'Menjual barang dagang Rp5.000.000 kepada Koperasi Maju secara kredit.',
+      journal: 'Jurnal Penjualan',
+      debit: 'Piutang Dagang Rp5.000.000',
+      credit: 'Penjualan Rp5.000.000',
+      note: 'Masuk Jurnal Penjualan karena khusus transaksi penjualan barang dagang secara kredit.',
+    },
+    {
+      id: 'bayar-utang',
+      text: 'Membayar ongkos angkut pembelian Rp300.000 dan beban listrik Rp450.000 tunai.',
+      journal: 'Jurnal Pengeluaran Kas',
+      debit: 'Beban Angkut & Listrik Rp750.000',
+      credit: 'Kas Rp750.000',
+      note: 'Masuk Jurnal Pengeluaran Kas karena menyebabkan arus uang kas keluar.',
+    },
+    {
+      id: 'retur-kredit',
+      text: 'Mengembalikan barang dagang rusak senilai Rp600.000 atas pembelian kredit.',
+      journal: 'Jurnal Umum (Memorial)',
+      debit: 'Utang Dagang Rp600.000',
+      credit: 'Retur Pembelian & PH Rp600.000',
+      note: 'Retur kredit tidak melibatkan kas maupun pembelian/penjualan baru sehingga dicatat di Jurnal Umum.',
+    },
+  ] as const;
+
+  const [stageNum, setStageNum] = useState<number>(1);
+  const [txId, setTxId] = useState<(typeof sampleTx)[number]['id']>('beli-kredit');
+  const activeStage = stages.find((s) => s.num === stageNum) || stages[0];
+  const activeTx = sampleTx.find((t) => t.id === txId) || sampleTx[0];
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-white p-4 space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-teal-900">
+          Simulasi Siklus Akuntansi &amp; Klasifikator Jurnal Khusus Perusahaan Dagang
+        </p>
+        <p className="text-[11px] text-slate-600">
+          Pilih tahapan siklus untuk melihat alur pembukuan, lalu klik contoh bukti transaksi untuk mengecek jurnal khusus dan posisi debit/kreditnya.
+        </p>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="tablist" aria-label="Tahapan siklus akuntansi">
+        {stages.map((st) => {
+          const isActive = st.num === stageNum;
+          return (
+            <button
+              key={st.num}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setStageNum(st.num)}
+              className={`rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                isActive
+                  ? 'border-teal-700 bg-teal-700 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              <p className={`text-[10px] font-semibold ${isActive ? 'text-teal-100' : 'text-teal-700'}`}>
+                Tahap {st.num}
+              </p>
+              <p className="mt-0.5 text-xs font-bold leading-snug">{st.title}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+        <p className="text-xs font-extrabold text-slate-900">
+          Tahap {activeStage.num}: {activeStage.title}
+        </p>
+        <p className="text-xs leading-relaxed text-slate-700">{activeStage.summary}</p>
+        <p className="text-xs leading-relaxed text-slate-600">{activeStage.detail}</p>
+      </div>
+
+      <div className="space-y-2 border-t border-slate-200 pt-3">
+        <p className="text-xs font-bold text-slate-900">Uji Klasifikasi Bukti Transaksi ke Jurnal Khusus:</p>
+        <div className="flex flex-wrap gap-1.5">
+          {sampleTx.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTxId(t.id)}
+              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                txId === t.id
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {t.journal.replace('Jurnal ', '')}
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 rounded-lg border border-teal-200 bg-teal-50/50 p-3.5 md:grid-cols-12">
+          <div className="md:col-span-6 space-y-1">
+            <p className="text-[11px] font-semibold text-teal-800">Contoh Transaksi</p>
+            <p className="text-xs font-bold text-slate-900">{activeTx.text}</p>
+            <p className="text-xs leading-relaxed text-slate-700">{activeTx.note}</p>
+          </div>
+          <div className="md:col-span-6 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-md border border-slate-200 bg-white p-2.5">
+              <p className="text-[10px] font-semibold text-slate-500">Posisi Debit</p>
+              <p className="mt-0.5 font-mono text-xs font-bold text-emerald-800 tabular-nums">{activeTx.debit}</p>
+            </div>
+            <div className="rounded-md border border-slate-200 bg-white p-2.5">
+              <p className="text-[10px] font-semibold text-slate-500">Posisi Kredit</p>
+              <p className="mt-0.5 font-mono text-xs font-bold text-sky-800 tabular-nums">{activeTx.credit}</p>
+            </div>
+            <div className="sm:col-span-2 text-[11px] font-semibold text-slate-700">
+              Buku tujuan: <span className="text-teal-800 font-bold">{activeTx.journal}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ApbnApbdFiscalInteractiveVisual() {
+  const [scope, setScope] = useState<'apbn' | 'apbd'>('apbn');
+  const [revenue, setRevenue] = useState<number>(2800);
+  const [spending, setSpending] = useState<number>(3050);
+
+  const balance = revenue - spending;
+  const unitLabel = scope === 'apbn' ? 'Triliun' : 'Miliar';
+  const statusLabel =
+    balance > 0 ? 'SURPLUS ANGGARAN' : balance < 0 ? 'DEFISIT ANGGARAN' : 'ANGGARAN BERIMBANG';
+  const statusColor =
+    balance > 0
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+      : balance < 0
+        ? 'border-amber-200 bg-amber-50 text-amber-900'
+        : 'border-sky-200 bg-sky-50 text-sky-900';
+  const statusHint =
+    balance > 0
+      ? 'Pendapatan melebihi belanja. Cocok dipakai saat inflasi tinggi (kebijakan fiskal kontraktif) atau untuk cadangan utang.'
+      : balance < 0
+        ? 'Belanja melebihi pendapatan (ekspansif). Sering digunakan secara terukur untuk memacu infrastruktur dan daya beli saat ekonomi melambat.'
+        : 'Total pendapatan tepat sama dengan total belanja sehingga tidak menimbulkan selisih pembiayaan tambahan.';
+
+  const maxBar = Math.max(revenue, spending, 1);
+  const pillars =
+    scope === 'apbn'
+      ? [
+          { title: 'Penerimaan Perpajakan', desc: 'PPh, PPN, PBB sektor tertentu, bea masuk/keluar, dan cukai (porsi terbesar).' },
+          { title: 'PNBP & Hibah', desc: 'Royalti SDA, dividen BUMN, tarif layanan publik kementerian, serta hibah sah.' },
+          { title: 'Belanja & TKDD', desc: 'Belanja pemerintah pusat (pegawai, modal, subsidi, bansos) dan transfer ke daerah.' },
+        ]
+      : [
+          { title: 'Pendapatan Asli Daerah (PAD)', desc: 'Pajak daerah (restoran, hotel, kendaraan, PBB-P2), retribusi, dan laba BUMD.' },
+          { title: 'Dana Perimbangan', desc: 'Dana Bagi Hasil (DBH), Dana Alokasi Umum (DAU), dan Dana Alokasi Khusus (DAK).' },
+          { title: 'Belanja Pembangunan Lokal', desc: 'Perbaikan jalan desa–kota, sekolah, puskesmas, irigasi, dan penguatan UMKM daerah.' },
+        ];
+
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-indigo-900">
+            Simulator Kebijakan Fiskal: Struktur &amp; Saldo APBN vs APBD
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Bandingkan skala nasional dan daerah, lalu atur pendapatan dan belanja untuk melihat posisi surplus, berimbang, atau defisit.
+          </p>
+        </div>
+        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Pilih lingkup anggaran">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scope === 'apbn'}
+            onClick={() => {
+              setScope('apbn');
+              setRevenue(2800);
+              setSpending(3050);
+            }}
+            className={`rounded-md px-3 py-1 text-xs font-bold cursor-pointer ${
+              scope === 'apbn' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            APBN (Nasional)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scope === 'apbd'}
+            onClick={() => {
+              setScope('apbd');
+              setRevenue(1800);
+              setSpending(1800);
+            }}
+            className={`rounded-md px-3 py-1 text-xs font-bold cursor-pointer ${
+              scope === 'apbd' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            APBD (Daerah)
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-12">
+        <div className="md:col-span-6 space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+          <div>
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+              <label htmlFor="fiscal-rev">Total Pendapatan ({scope.toUpperCase()})</label>
+              <span className="font-mono font-bold text-emerald-700 tabular-nums">
+                Rp{revenue.toLocaleString('id-ID')} {unitLabel}
+              </span>
+            </div>
+            <input
+              id="fiscal-rev"
+              type="range"
+              min={scope === 'apbn' ? 1500 : 800}
+              max={scope === 'apbn' ? 4000 : 3000}
+              step={scope === 'apbn' ? 50 : 50}
+              value={revenue}
+              onChange={(e) => setRevenue(Number(e.target.value))}
+              className="mt-1.5 w-full accent-emerald-600 cursor-pointer"
+            />
+          </div>
+          <div>
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+              <label htmlFor="fiscal-exp">Total Belanja ({scope.toUpperCase()})</label>
+              <span className="font-mono font-bold text-amber-700 tabular-nums">
+                Rp{spending.toLocaleString('id-ID')} {unitLabel}
+              </span>
+            </div>
+            <input
+              id="fiscal-exp"
+              type="range"
+              min={scope === 'apbn' ? 1500 : 800}
+              max={scope === 'apbn' ? 4000 : 3000}
+              step={scope === 'apbn' ? 50 : 50}
+              value={spending}
+              onChange={(e) => setSpending(Number(e.target.value))}
+              className="mt-1.5 w-full accent-amber-600 cursor-pointer"
+            />
+          </div>
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="w-20 font-medium text-slate-600">Pendapatan</span>
+              <div className="h-3 flex-1 overflow-hidden rounded bg-slate-200">
+                <div
+                  className="h-full w-full bg-emerald-600 transition-transform origin-left duration-150"
+                  style={{ transform: `scaleX(${revenue / maxBar})` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="w-20 font-medium text-slate-600">Belanja</span>
+              <div className="h-3 flex-1 overflow-hidden rounded bg-slate-200">
+                <div
+                  className="h-full w-full bg-amber-600 transition-transform origin-left duration-150"
+                  style={{ transform: `scaleX(${spending / maxBar})` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className={`md:col-span-6 flex flex-col justify-between rounded-lg border p-3.5 ${statusColor}`}>
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold tracking-wide">{statusLabel}</p>
+            <p className="font-mono text-xl font-extrabold tabular-nums">
+              {balance >= 0 ? '+' : '−'}Rp{Math.abs(balance).toLocaleString('id-ID')} {unitLabel}
+            </p>
+            <p className="text-xs leading-relaxed opacity-90">{statusHint}</p>
+          </div>
+          <p className="mt-3 border-t border-current/15 pt-2 text-[11px] font-medium">
+            {scope === 'apbn'
+              ? 'Disusun Presiden & disahkan bersama DPR menjadi UU APBN.'
+              : 'Disusun Kepala Daerah & disahkan bersama DPRD menjadi Perda APBD.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        {pillars.map((item) => (
+          <div key={item.title} className="rounded-lg border border-slate-200 bg-white p-3 space-y-1">
+            <p className="text-xs font-bold text-slate-900">{item.title}</p>
+            <p className="text-xs leading-relaxed text-slate-600">{item.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IntlCoopFxInteractiveVisual() {
+  const coopLevels = [
+    {
+      id: 'bilateral',
+      label: 'Bilateral (2 Negara)',
+      examples: 'IJEPA (Indonesia–Jepang), IA-CEPA (Indonesia–Australia)',
+      role: 'Kesepakatan langsung dua negara untuk menurunkan tarif ekspor–impor komoditas pilihan, investasi pabrik, dan pertukaran tenaga kerja terampil.',
+    },
+    {
+      id: 'regional',
+      label: 'Regional (Kawasan)',
+      examples: 'ASEAN / AFTA / AEC, APEC (Asia-Pasifik), Uni Eropa',
+      role: 'Mengintegrasikan pasar satu kawasan agar produk lokal bergerak bebas tarif, memperkuat rantai pasok regional, dan meningkatkan daya tarik investasi.',
+    },
+    {
+      id: 'multilateral',
+      label: 'Multilateral (Global)',
+      examples: 'WTO, IMF, Bank Dunia (World Bank), PBB / UNCTAD',
+      role: 'WTO mengatur aturan dagang & sengketa lintas dunia; IMF menjaga stabilitas moneter & neraca pembayaran; Bank Dunia membiayai pembangunan dan pengentasan kemiskinan.',
+    },
+  ] as const;
+
+  const [coopId, setCoopId] = useState<(typeof coopLevels)[number]['id']>('regional');
+  const [fxRate, setFxRate] = useState<number>(16000);
+  const activeCoop = coopLevels.find((c) => c.id === coopId) || coopLevels[0];
+
+  const baseRate = 16000;
+  const txUsd = 5000;
+  const totalIdr = txUsd * fxRate;
+  const diffIdr = txUsd * (fxRate - baseRate);
+  const fxStatus =
+    fxRate < baseRate ? 'RUPIAH APRESIASI (MENGUAT)' : fxRate > baseRate ? 'RUPIAH DEPRESIASI (MELEMAH)' : 'KURS ACUAN STABIL';
+  const fxBadgeClass =
+    fxRate < baseRate
+      ? 'border-sky-200 bg-sky-50 text-sky-900'
+      : fxRate > baseRate
+        ? 'border-amber-200 bg-amber-50 text-amber-900'
+        : 'border-emerald-200 bg-emerald-50 text-emerald-900';
+
+  return (
+    <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-sky-900">
+          Eksplorasi Kerja Sama Ekonomi Internasional &amp; Simulasi Kurs Valuta Asing
+        </p>
+        <p className="text-[11px] text-slate-600">
+          Bandingkan bentuk kerja sama bilateral, regional, dan multilateral, lalu geser kurs US$1 terhadap Rupiah untuk melihat dampaknya pada ekspor dan impor.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Bentuk kerja sama ekonomi internasional">
+        {coopLevels.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={coopId === c.id}
+            onClick={() => setCoopId(c.id)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              coopId === c.id
+                ? 'border-sky-700 bg-sky-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+        <p className="text-xs font-extrabold text-slate-900">{activeCoop.label}</p>
+        <p className="text-[11px] font-semibold text-sky-800">Contoh: {activeCoop.examples}</p>
+        <p className="text-xs leading-relaxed text-slate-700">{activeCoop.role}</p>
+      </div>
+
+      <div className="grid gap-3 border-t border-slate-200 pt-3 md:grid-cols-12">
+        <div className="md:col-span-6 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+            <label htmlFor="fx-rate-slider">Simulasi Kurs US$1 ke Rupiah</label>
+            <span className="font-mono font-bold text-slate-900 tabular-nums">
+              Rp{fxRate.toLocaleString('id-ID')}
+            </span>
+          </div>
+          <input
+            id="fx-rate-slider"
+            type="range"
+            min={14500}
+            max={17500}
+            step={250}
+            value={fxRate}
+            onChange={(e) => setFxRate(Number(e.target.value))}
+            className="w-full accent-sky-700 cursor-pointer"
+          />
+          <p className="text-[11px] text-slate-600">
+            Basis simulasi transaksi US$5.000 (contoh: ekspor kopi lokal vs impor alat laboratorium).
+          </p>
+        </div>
+
+        <div className={`md:col-span-6 rounded-lg border p-3.5 space-y-1.5 ${fxBadgeClass}`}>
+          <p className="text-[11px] font-bold tracking-wide">{fxStatus}</p>
+          <p className="font-mono text-lg font-extrabold tabular-nums">
+            US$5.000 = Rp{totalIdr.toLocaleString('id-ID')}
+          </p>
+          <p className="text-xs leading-relaxed opacity-90">
+            {diffIdr === 0
+              ? 'Sesuai kurs acuan Rp16.000. Eksportir dan importir dapat merencanakan harga dengan tenang.'
+              : diffIdr > 0
+                ? `Eksportir kopi menerima Rp${Math.abs(diffIdr).toLocaleString('id-ID')} lebih besar, tetapi importir barang modal membayar Rp${Math.abs(diffIdr).toLocaleString('id-ID')} lebih mahal.`
+                : `Importir alat lab menghemat Rp${Math.abs(diffIdr).toLocaleString('id-ID')}, sementara pendapatan rupiah eksportir turun Rp${Math.abs(diffIdr).toLocaleString('id-ID')}.`}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HppInteractiveVisual({
   hppData,
   theme,
@@ -2733,6 +3392,11 @@ export function PkwuBookReaderView({
       {module.econDiagram === 'inflation_ihk' && <InflationIhkInteractiveVisual />}
       {module.econDiagram === 'monetary_fiscal' && <MonetaryFiscalInteractiveVisual />}
       {module.econDiagram === 'international_trade' && <InternationalTradeInteractiveVisual />}
+      {module.econDiagram === 'growth_theories_rostow' && <GrowthTheoriesRostowInteractiveVisual />}
+      {module.econDiagram === 'trade_policy_bop' && <TradePolicyBopInteractiveVisual />}
+      {module.econDiagram === 'trading_accounting_cycle' && <TradingAccountingCycleInteractiveVisual />}
+      {module.econDiagram === 'apbn_apbd_fiscal' && <ApbnApbdFiscalInteractiveVisual />}
+      {module.econDiagram === 'intl_coop_fx' && <IntlCoopFxInteractiveVisual />}
 
       {/* Ringkasan Tahapan & Analisis Estetika (Buku Seni Budaya & Ekonomi) */}
       {module.artCards && module.artCards.length > 0 && (

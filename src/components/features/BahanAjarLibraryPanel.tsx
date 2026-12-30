@@ -489,7 +489,7 @@ export function BahanAjarLibraryPanel({
                         : subject === 'Seni Budaya'
                           ? '8 buku bergambar (Kelas XII)'
                           : subject === 'Ekonomi'
-                            ? '15 buku bergambar (Kelas X–XI)'
+                            ? '20 buku bergambar (Kelas X–XII)'
                             : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
@@ -856,9 +856,13 @@ export function BahanAjarLibraryPanel({
                           : isEconShelf
                             ? effectiveGrade === 'XI'
                               ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`
-                              : effectiveSemester === 'Genap'
-                                ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
-                                : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
+                              : effectiveGrade === 'XII'
+                                ? effectiveSemester === 'Genap'
+                                  ? 'Pilih 1 Buku per Topik — Ekonomi Kelas XII Semester Genap (Siap Publikasi)'
+                                  : 'Pilih 1 Buku per BAB — Ekonomi Kelas XII Semester Ganjil (Siap Publikasi)'
+                                : effectiveSemester === 'Genap'
+                                  ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
+                                  : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
                             : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
                       </h4>
                     </div>

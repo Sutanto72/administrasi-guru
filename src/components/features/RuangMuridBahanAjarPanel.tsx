@@ -453,10 +453,16 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
             {(selectedSubject === 'Seni Budaya'
               ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
               : selectedSubject === 'Ekonomi'
-                ? activeGradeFilter === 'XI'
+                ? activeGradeFilter === 'XII'
                   ? activeSemesterFilter === 'Genap'
                     ? (['Semua', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
-                    : (['Semua', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
+                    : activeSemesterFilter === 'Ganjil'
+                      ? (['Semua', 'Bab 1', 'Bab 2'] as const)
+                      : (['Semua', 'Bab 1', 'Bab 2', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
+                  : activeGradeFilter === 'XI'
+                    ? activeSemesterFilter === 'Genap'
+                      ? (['Semua', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
+                      : (['Semua', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
                   : activeGradeFilter === 'X'
                     ? activeSemesterFilter === 'Ganjil'
                       ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
@@ -464,7 +470,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                         ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
                         : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
                     : activeSemesterFilter === 'Genap'
-                      ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
+                      ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
                       : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
                 : (['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const)
             ).map((field) => {
@@ -484,13 +490,21 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                     ? selectedSubject === 'Seni Budaya'
                       ? 'Semua Cabang'
                       : selectedSubject === 'Ekonomi'
-                        ? activeGradeFilter === 'XI'
-                          ? 'Semua Topik'
-                          : activeSemesterFilter === 'Genap'
-                            ? 'Semua Tema'
-                            : activeGradeFilter === 'X' && activeSemesterFilter === 'Ganjil'
+                        ? activeGradeFilter === 'XII'
+                          ? activeSemesterFilter === 'Genap'
+                            ? 'Semua Topik'
+                            : activeSemesterFilter === 'Ganjil'
                               ? 'Semua Bab'
                               : 'Semua Bab / Topik'
+                          : activeGradeFilter === 'XI'
+                            ? 'Semua Topik'
+                            : activeSemesterFilter === 'Genap'
+                              ? activeGradeFilter === 'X'
+                                ? 'Semua Tema'
+                                : 'Semua Tema / Topik'
+                              : activeGradeFilter === 'X' && activeSemesterFilter === 'Ganjil'
+                                ? 'Semua Bab'
+                                : 'Semua Bab / Topik'
                         : 'Semua Bidang'
                     : selectedSubject === 'Seni Budaya' || selectedSubject === 'Ekonomi'
                       ? field

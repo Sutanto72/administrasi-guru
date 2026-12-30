@@ -14,6 +14,8 @@ import { EKONOMI_KELAS_X_GANJIL_BOOKS } from './ekonomiXGanjilBooksData';
 import { EKONOMI_KELAS_X_GENAP_BOOKS } from './ekonomiXGenapBooksData';
 import { EKONOMI_KELAS_XI_GANJIL_BOOKS } from './ekonomiXiGanjilBooksData';
 import { EKONOMI_KELAS_XI_GENAP_BOOKS } from './ekonomiXiGenapBooksData';
+import { EKONOMI_KELAS_XII_GANJIL_BOOKS } from './ekonomiXiiGanjilBooksData';
+import { EKONOMI_KELAS_XII_GENAP_BOOKS } from './ekonomiXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -84,6 +86,8 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
       ...EKONOMI_KELAS_X_GENAP_BOOKS,
       ...EKONOMI_KELAS_XI_GANJIL_BOOKS,
       ...EKONOMI_KELAS_XI_GENAP_BOOKS,
+      ...EKONOMI_KELAS_XII_GANJIL_BOOKS,
+      ...EKONOMI_KELAS_XII_GENAP_BOOKS,
     ];
     const econIds = new Set(econBooks.map((b) => b.id));
     return [

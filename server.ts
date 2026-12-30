@@ -10150,7 +10150,12 @@ interface ServerBahanAjarItem {
     | 'ekonomi_xi_ganjil_topik5'
     | 'ekonomi_xi_genap_topik1'
     | 'ekonomi_xi_genap_topik2'
-    | 'ekonomi_xi_genap_topik3';
+    | 'ekonomi_xi_genap_topik3'
+    | 'ekonomi_xii_ganjil_bab1'
+    | 'ekonomi_xii_ganjil_bab2'
+    | 'ekonomi_xii_genap_topik1'
+    | 'ekonomi_xii_genap_topik2'
+    | 'ekonomi_xii_genap_topik3';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10209,7 +10214,12 @@ interface ServerBahanAjarItem {
     | 'labor_unemployment'
     | 'inflation_ihk'
     | 'monetary_fiscal'
-    | 'international_trade';
+    | 'international_trade'
+    | 'growth_theories_rostow'
+    | 'trade_policy_bop'
+    | 'trading_accounting_cycle'
+    | 'apbn_apbd_fiscal'
+    | 'intl_coop_fx';
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10408,6 +10418,11 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'ekonomi_xi_genap_topik1',
           'ekonomi_xi_genap_topik2',
           'ekonomi_xi_genap_topik3',
+          'ekonomi_xii_ganjil_bab1',
+          'ekonomi_xii_ganjil_bab2',
+          'ekonomi_xii_genap_topik1',
+          'ekonomi_xii_genap_topik2',
+          'ekonomi_xii_genap_topik3',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10505,6 +10520,11 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'inflation_ihk',
           'monetary_fiscal',
           'international_trade',
+          'growth_theories_rostow',
+          'trade_policy_bop',
+          'trading_accounting_cycle',
+          'apbn_apbd_fiscal',
+          'intl_coop_fx',
         ])
         .optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),

@@ -7,7 +7,14 @@ export type PkwuBookField =
   | 'Seni Rupa'
   | 'Seni Musik'
   | 'Seni Tari'
-  | 'Seni Teater';
+  | 'Seni Teater'
+  | 'Bab 1'
+  | 'Bab 2'
+  | 'Bab 3'
+  | 'Bab 4'
+  | 'Tema 1'
+  | 'Tema 2'
+  | 'Tema 3';
 export type PkwuCoverKey =
   | 'kerajinan'
   | 'rekayasa'
@@ -40,7 +47,14 @@ export type PkwuCoverKey =
   | 'seni_rupa_xii_genap'
   | 'seni_musik_xii_genap'
   | 'seni_tari_xii_genap'
-  | 'seni_teater_xii_genap';
+  | 'seni_teater_xii_genap'
+  | 'ekonomi_x_ganjil_bab1'
+  | 'ekonomi_x_ganjil_bab2'
+  | 'ekonomi_x_ganjil_bab3'
+  | 'ekonomi_x_ganjil_bab4'
+  | 'ekonomi_x_genap_tema1'
+  | 'ekonomi_x_genap_tema2'
+  | 'ekonomi_x_genap_tema3';
 
 export interface BahanAjarSection {
   heading: string;
@@ -140,6 +154,12 @@ export interface BahanAjarModule {
     title: string;
     detail: string;
   }>;
+  econDiagram?:
+    | 'circular_flow'
+    | 'equilibrium'
+    | 'payment_flow'
+    | 'financial_pillars'
+    | 'financial_ecosystem';
 }
 
 export interface BahanAjarSeedEntry {

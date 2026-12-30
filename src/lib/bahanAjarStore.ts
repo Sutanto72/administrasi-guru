@@ -22,7 +22,8 @@ export function loadDraftBahanAjar(subjectName: string): BahanAjarModule[] {
       if (Array.isArray(saved) && saved.length > 0) {
         if (
           subjectName === 'Prakarya dan Kewirausahaan' ||
-          subjectName === 'Seni Budaya'
+          subjectName === 'Seni Budaya' ||
+          subjectName === 'Ekonomi'
         ) {
           const savedIds = new Set(saved.map((m) => m.id));
           const missingBooks = defaults.filter((d) => d.bookField && !savedIds.has(d.id));

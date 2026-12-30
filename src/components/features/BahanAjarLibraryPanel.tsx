@@ -261,6 +261,7 @@ export function BahanAjarLibraryPanel({
       swotData: existingMod?.swotData,
       reportChecklist: existingMod?.reportChecklist,
       artCards: existingMod?.artCards,
+      econDiagram: existingMod?.econDiagram,
     };
 
     const next = editingId
@@ -487,7 +488,9 @@ export function BahanAjarLibraryPanel({
                         ? '24 buku bergambar (Kelas X–XII)'
                         : subject === 'Seni Budaya'
                           ? '8 buku bergambar (Kelas XII)'
-                          : '2 modul lengkap (Ganjil & Genap)'}
+                          : subject === 'Ekonomi'
+                            ? '7 buku bergambar (Kelas X Ganjil & Genap)'
+                            : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -838,6 +841,7 @@ export function BahanAjarLibraryPanel({
                     : 'Genap';
               const visibleBooks = gradeBooks.filter((b) => b.semester === effectiveSemester);
               const isArtShelf = selectedSubject === 'Seni Budaya';
+              const isEconShelf = selectedSubject === 'Ekonomi';
               return (
                 <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -849,7 +853,11 @@ export function BahanAjarLibraryPanel({
                       <h4 className="mt-1 text-sm font-bold text-slate-900">
                         {isArtShelf
                           ? 'Pilih 1 dari 4 Cabang Seni Budaya (Siap Publikasi)'
-                          : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
+                          : isEconShelf
+                            ? effectiveSemester === 'Genap'
+                              ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
+                              : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
+                            : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
                       </h4>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -906,7 +914,11 @@ export function BahanAjarLibraryPanel({
                       })}
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div
+                    className={`grid gap-3 sm:grid-cols-2 ${
+                      visibleBooks.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+                    }`}
+                  >
                     {visibleBooks.map((book) => {
                       const pub = isModulePublished(book.id);
                       const isActive = activeModule?.id === book.id;

@@ -10,6 +10,8 @@ import { PKWU_KELAS_XII_GANJIL_BOOKS } from './pkwuXiiGanjilBooksData';
 import { PKWU_KELAS_XII_GENAP_BOOKS } from './pkwuXiiGenapBooksData';
 import { SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS } from './seniBudayaXiiGanjilBooksData';
 import { SENI_BUDAYA_KELAS_XII_GENAP_BOOKS } from './seniBudayaXiiGenapBooksData';
+import { EKONOMI_KELAS_X_GANJIL_BOOKS } from './ekonomiXGanjilBooksData';
+import { EKONOMI_KELAS_X_GENAP_BOOKS } from './ekonomiXGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -74,6 +76,18 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Ekonomi') {
+    const econBooks = [
+      ...EKONOMI_KELAS_X_GANJIL_BOOKS,
+      ...EKONOMI_KELAS_X_GENAP_BOOKS,
+    ];
+    const econIds = new Set(econBooks.map((b) => b.id));
+    return [
+      ...econBooks,
+      ...seeded.filter((m) => !econIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -83,7 +97,11 @@ export function getAllCuratedBahanAjarModules(): BahanAjarModule[] {
 
 export function getBahanAjarSummaryStats() {
   const coveredSubjects = SUBJECT_NAMES.filter(
-    (s) => Boolean(ALL_SEED_DATA[s]) || s === 'Prakarya dan Kewirausahaan',
+    (s) =>
+      Boolean(ALL_SEED_DATA[s]) ||
+      s === 'Prakarya dan Kewirausahaan' ||
+      s === 'Seni Budaya' ||
+      s === 'Ekonomi',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;
@@ -104,7 +122,11 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
   teacherNip?: string;
 }): string {
   const lines: string[] = [];
-  lines.push(module.bookField ? `BUKU BACAAN SISWA — PRAKARYA (${module.bookField.toUpperCase()})` : 'BAHAN AJAR / BAHAN BACAAN SISWA');
+  lines.push(
+    module.bookField
+      ? `BUKU BACAAN SISWA — ${module.subjectName.toUpperCase()} (${module.bookField.toUpperCase()})`
+      : 'BAHAN AJAR / BAHAN BACAAN SISWA',
+  );
   lines.push(`${module.title}`);
   if (module.bookTheme) lines.push(`Tema: ${module.bookTheme}`);
   if (module.bookSubtitle) lines.push(module.bookSubtitle);

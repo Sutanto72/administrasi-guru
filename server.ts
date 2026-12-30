@@ -10087,7 +10087,14 @@ interface ServerBahanAjarItem {
     | 'Seni Rupa'
     | 'Seni Musik'
     | 'Seni Tari'
-    | 'Seni Teater';
+    | 'Seni Teater'
+    | 'Bab 1'
+    | 'Bab 2'
+    | 'Bab 3'
+    | 'Bab 4'
+    | 'Tema 1'
+    | 'Tema 2'
+    | 'Tema 3';
   bookGrade?: 'X' | 'XI' | 'XII';
   bookTheme?: string;
   bookSubtitle?: string;
@@ -10123,7 +10130,14 @@ interface ServerBahanAjarItem {
     | 'seni_rupa_xii_genap'
     | 'seni_musik_xii_genap'
     | 'seni_tari_xii_genap'
-    | 'seni_teater_xii_genap';
+    | 'seni_teater_xii_genap'
+    | 'ekonomi_x_ganjil_bab1'
+    | 'ekonomi_x_ganjil_bab2'
+    | 'ekonomi_x_ganjil_bab3'
+    | 'ekonomi_x_ganjil_bab4'
+    | 'ekonomi_x_genap_tema1'
+    | 'ekonomi_x_genap_tema2'
+    | 'ekonomi_x_genap_tema3';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10170,6 +10184,12 @@ interface ServerBahanAjarItem {
     title: string;
     detail: string;
   }>;
+  econDiagram?:
+    | 'circular_flow'
+    | 'equilibrium'
+    | 'payment_flow'
+    | 'financial_pillars'
+    | 'financial_ecosystem';
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10302,6 +10322,13 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'Seni Musik',
           'Seni Tari',
           'Seni Teater',
+          'Bab 1',
+          'Bab 2',
+          'Bab 3',
+          'Bab 4',
+          'Tema 1',
+          'Tema 2',
+          'Tema 3',
         ])
         .optional(),
       bookGrade: z.enum(['X', 'XI', 'XII']).optional(),
@@ -10341,6 +10368,13 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'seni_musik_xii_genap',
           'seni_tari_xii_genap',
           'seni_teater_xii_genap',
+          'ekonomi_x_ganjil_bab1',
+          'ekonomi_x_ganjil_bab2',
+          'ekonomi_x_ganjil_bab3',
+          'ekonomi_x_ganjil_bab4',
+          'ekonomi_x_genap_tema1',
+          'ekonomi_x_genap_tema2',
+          'ekonomi_x_genap_tema3',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10423,6 +10457,15 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           }),
         )
         .max(6)
+        .optional(),
+      econDiagram: z
+        .enum([
+          'circular_flow',
+          'equilibrium',
+          'payment_flow',
+          'financial_pillars',
+          'financial_ecosystem',
+        ])
         .optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),
       targetClass: z.string().min(1).max(40).default('Semua Kelas'),

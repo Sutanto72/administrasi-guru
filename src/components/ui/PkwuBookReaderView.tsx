@@ -47,6 +47,13 @@ import seniRupaXiiGenapCover from '../../assets/images/seni_xii_genap_rupa_pamer
 import seniMusikXiiGenapCover from '../../assets/images/seni_xii_genap_musik_konser_1798640379938.jpg';
 import seniTariXiiGenapCover from '../../assets/images/seni_xii_genap_tari_kritik_1798640380859.jpg';
 import seniTeaterXiiGenapCover from '../../assets/images/seni_xii_genap_teater_pentas_1798640378711.jpg';
+import ekonomiBab1Cover from '../../assets/images/ekonomi_x_ganjil_bab1_kelangkaan_1798641241076.jpg';
+import ekonomiBab2Cover from '../../assets/images/ekonomi_x_ganjil_bab2_sistem_1798641244444.jpg';
+import ekonomiBab3Cover from '../../assets/images/ekonomi_x_ganjil_bab3_pelaku_1798641244864.jpg';
+import ekonomiBab4Cover from '../../assets/images/ekonomi_x_ganjil_bab4_pasar_1798641244941.jpg';
+import ekonomiTema1Cover from '../../assets/images/ekonomi_x_genap_tema1_pembayaran_1798641761037.jpg';
+import ekonomiTema2Cover from '../../assets/images/ekonomi_x_genap_tema2_otoritas_1798641763067.jpg';
+import ekonomiTema3Cover from '../../assets/images/ekonomi_x_genap_tema3_lembaga_1798641762683.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -92,6 +99,13 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   seni_musik_xii_genap: seniMusikXiiGenapCover,
   seni_tari_xii_genap: seniTariXiiGenapCover,
   seni_teater_xii_genap: seniTeaterXiiGenapCover,
+  ekonomi_x_ganjil_bab1: ekonomiBab1Cover,
+  ekonomi_x_ganjil_bab2: ekonomiBab2Cover,
+  ekonomi_x_ganjil_bab3: ekonomiBab3Cover,
+  ekonomi_x_ganjil_bab4: ekonomiBab4Cover,
+  ekonomi_x_genap_tema1: ekonomiTema1Cover,
+  ekonomi_x_genap_tema2: ekonomiTema2Cover,
+  ekonomi_x_genap_tema3: ekonomiTema3Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -194,6 +208,76 @@ const FIELD_THEMES: Record<PkwuBookField, FieldTheme> = {
     gradientFallback: 'from-slate-900 via-rose-800 to-amber-600',
     hexPrimary: '#1E293B',
     hexSecondary: '#B45309',
+  },
+  'Bab 1': {
+    accentBg: 'bg-teal-700',
+    accentText: 'text-teal-900',
+    softBg: 'bg-teal-50/70',
+    softBorder: 'border-teal-200',
+    badgeClass: 'bg-teal-700 text-white',
+    gradientFallback: 'from-teal-800 via-emerald-600 to-amber-500',
+    hexPrimary: '#0F766E',
+    hexSecondary: '#D97706',
+  },
+  'Bab 2': {
+    accentBg: 'bg-emerald-700',
+    accentText: 'text-emerald-900',
+    softBg: 'bg-emerald-50/70',
+    softBorder: 'border-emerald-200',
+    badgeClass: 'bg-emerald-700 text-white',
+    gradientFallback: 'from-emerald-800 via-sky-700 to-amber-600',
+    hexPrimary: '#047857',
+    hexSecondary: '#0369A1',
+  },
+  'Bab 3': {
+    accentBg: 'bg-sky-700',
+    accentText: 'text-sky-900',
+    softBg: 'bg-sky-50/70',
+    softBorder: 'border-sky-200',
+    badgeClass: 'bg-sky-700 text-white',
+    gradientFallback: 'from-sky-800 via-teal-600 to-amber-600',
+    hexPrimary: '#0369A1',
+    hexSecondary: '#B45309',
+  },
+  'Bab 4': {
+    accentBg: 'bg-amber-700',
+    accentText: 'text-amber-900',
+    softBg: 'bg-amber-50/70',
+    softBorder: 'border-amber-200',
+    badgeClass: 'bg-amber-700 text-white',
+    gradientFallback: 'from-amber-700 via-emerald-700 to-sky-700',
+    hexPrimary: '#B45309',
+    hexSecondary: '#047857',
+  },
+  'Tema 1': {
+    accentBg: 'bg-teal-700',
+    accentText: 'text-teal-900',
+    softBg: 'bg-teal-50/70',
+    softBorder: 'border-teal-200',
+    badgeClass: 'bg-teal-700 text-white',
+    gradientFallback: 'from-teal-800 via-emerald-600 to-amber-500',
+    hexPrimary: '#0F766E',
+    hexSecondary: '#D97706',
+  },
+  'Tema 2': {
+    accentBg: 'bg-indigo-700',
+    accentText: 'text-indigo-900',
+    softBg: 'bg-indigo-50/70',
+    softBorder: 'border-indigo-200',
+    badgeClass: 'bg-indigo-700 text-white',
+    gradientFallback: 'from-indigo-900 via-slate-800 to-emerald-700',
+    hexPrimary: '#3730A3',
+    hexSecondary: '#047857',
+  },
+  'Tema 3': {
+    accentBg: 'bg-emerald-700',
+    accentText: 'text-emerald-900',
+    softBg: 'bg-emerald-50/70',
+    softBorder: 'border-emerald-200',
+    badgeClass: 'bg-emerald-700 text-white',
+    gradientFallback: 'from-emerald-800 via-sky-700 to-amber-600',
+    hexPrimary: '#047857',
+    hexSecondary: '#0369A1',
   },
 };
 
@@ -512,6 +596,599 @@ function PackagingLevelsVisual({
       <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
         <span className="font-bold text-amber-900">Isi Wajib Label Identitas: </span>
         {packagingLevels.labelInfo}
+      </div>
+    </div>
+  );
+}
+
+function CircularFlowVisual() {
+  const actors = [
+    {
+      code: 'RTK',
+      title: 'Rumah Tangga Konsumen',
+      role: 'Pemilik faktor produksi (tanah, kerja, modal, keahlian) & pembeli barang/jasa.',
+      flow: 'Menerima sewa, upah, bunga, laba → belanja kebutuhan.',
+      card: 'border-teal-200 bg-teal-50/70',
+      badge: 'bg-teal-700 text-white',
+    },
+    {
+      code: 'RTP',
+      title: 'Rumah Tangga Produsen',
+      role: 'Mengolah faktor produksi menjadi barang & jasa siap pakai.',
+      flow: 'Membayar balas jasa ke RTK → menerima pendapatan penjualan.',
+      card: 'border-amber-200 bg-amber-50/70',
+      badge: 'bg-amber-700 text-white',
+    },
+    {
+      code: 'RTN',
+      title: 'Pemerintah (Negara)',
+      role: 'Regulator, penyedia fasilitas publik, serta pelaku melalui BUMN.',
+      flow: 'Memungut pajak RTK/RTP → menyalurkan subsidi & infrastruktur.',
+      card: 'border-sky-200 bg-sky-50/70',
+      badge: 'bg-sky-700 text-white',
+    },
+    {
+      code: 'MLN',
+      title: 'Masyarakat Luar Negeri',
+      role: 'Mitra perdagangan internasional & arus investasi lintas negara.',
+      flow: 'Ekspor (menghasilkan devisa) ↔ Impor (pemenuh kebutuhan).',
+      card: 'border-indigo-200 bg-indigo-50/70',
+      badge: 'bg-indigo-700 text-white',
+    },
+  ];
+
+  return (
+    <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold uppercase tracking-wide text-sky-900">
+          Diagram Interaksi 4 Pelaku Ekonomi (Circular Flow)
+        </p>
+        <span className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+          Perekonomian Terbuka 4 Sektor
+        </span>
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {actors.map((a) => (
+          <div key={a.code} className={`rounded-lg border p-3 space-y-1.5 ${a.card}`}>
+            <div className="flex items-center gap-2">
+              <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${a.badge}`}>{a.code}</span>
+              <span className="text-xs font-bold text-slate-900">{a.title}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-800">{a.role}</p>
+            <p className="text-[11px] font-semibold text-slate-600">↻ {a.flow}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EquilibriumInteractiveVisual() {
+  const [price, setPrice] = useState(20);
+  const qd = 100 - 2 * price;
+  const qs = 20 + 2 * price;
+  const diff = qs - qd;
+
+  // Map Q (0..100) to x (40..280) and P (0..45) to y (180..20)
+  const xScale = (q: number) => 40 + (q / 100) * 240;
+  const yScale = (p: number) => 180 - (p / 45) * 160;
+
+  const statusLabel =
+    diff === 0
+      ? 'Keseimbangan Pasar (Equilibrium)'
+      : diff > 0
+        ? `Surplus / Kelebihan Penawaran (+${diff} unit)`
+        : `Shortage / Kekurangan Barang (${Math.abs(diff)} unit)`;
+  const statusTone =
+    diff === 0
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+      : diff > 0
+        ? 'border-amber-300 bg-amber-50 text-amber-900'
+        : 'border-rose-300 bg-rose-50 text-rose-900';
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-amber-900">
+            Simulasi Interaktif Kurva Permintaan, Penawaran &amp; Equilibrium
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Fungsi contoh: <span className="font-mono font-semibold">Qd = 100 − 2P</span> ·{' '}
+            <span className="font-mono font-semibold">Qs = 20 + 2P</span> (P dalam ribu rupiah)
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPrice(20)}
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          Ke Titik Ekuilibrium (Rp20.000)
+        </button>
+      </div>
+
+      <div className="grid items-center gap-4 md:grid-cols-12">
+        <div className="md:col-span-6 flex justify-center">
+          <svg
+            viewBox="0 0 310 210"
+            className="h-52 w-full max-w-[310px] rounded-lg border border-slate-200 bg-slate-50/70"
+            role="img"
+            aria-label="Kurva permintaan, penawaran, dan titik keseimbangan pasar"
+          >
+            {/* Grid */}
+            {[10, 20, 30, 40].map((pTick) => (
+              <line key={pTick} x1="40" y1={yScale(pTick)} x2="280" y2={yScale(pTick)} stroke="#E2E8F0" strokeDasharray="3 3" />
+            ))}
+            {/* Axes */}
+            <line x1="40" y1="180" x2="288" y2="180" stroke="#334155" strokeWidth="1.5" />
+            <line x1="40" y1="180" x2="40" y2="16" stroke="#334155" strokeWidth="1.5" />
+            <text x="16" y="14" fontSize="9" fill="#334155" fontWeight="700">P (rb)</text>
+            <text x="275" y="196" fontSize="9" fill="#334155" fontWeight="700">Q</text>
+
+            {/* Demand line: P=40 -> Q=20; P=5 -> Q=90 */}
+            <line
+              x1={xScale(20)}
+              y1={yScale(40)}
+              x2={xScale(90)}
+              y2={yScale(5)}
+              stroke="#DC2626"
+              strokeWidth="2.5"
+            />
+            <text x={xScale(90) + 2} y={yScale(5) + 2} fontSize="10" fill="#B91C1C" fontWeight="700">D</text>
+
+            {/* Supply line: P=5 -> Q=30; P=40 -> Q=100 */}
+            <line
+              x1={xScale(30)}
+              y1={yScale(5)}
+              x2={xScale(100)}
+              y2={yScale(40)}
+              stroke="#047857"
+              strokeWidth="2.5"
+            />
+            <text x={xScale(100) - 8} y={yScale(40) - 5} fontSize="10" fill="#047857" fontWeight="700">S</text>
+
+            {/* Equilibrium point (P=20, Q=60) */}
+            <circle cx={xScale(60)} cy={yScale(20)} r="4" fill="#0F172A" />
+            <text x={xScale(60) + 6} y={yScale(20) + 3} fontSize="8.5" fill="#0F172A" fontWeight="700">
+              E(60, 20)
+            </text>
+
+            {/* Current Price horizontal line */}
+            <line
+              x1="40"
+              y1={yScale(price)}
+              x2="280"
+              y2={yScale(price)}
+              stroke="#D97706"
+              strokeWidth="1.5"
+              strokeDasharray="5 3"
+            />
+            <circle cx={xScale(qd)} cy={yScale(price)} r="4.5" fill="#DC2626" />
+            <circle cx={xScale(qs)} cy={yScale(price)} r="4.5" fill="#047857" />
+            <text x="10" y={yScale(price) + 3} fontSize="8.5" fill="#B45309" fontWeight="700">
+              {price}rb
+            </text>
+          </svg>
+        </div>
+
+        <div className="space-y-3 md:col-span-6">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-semibold text-slate-700">Geser Harga Pasar (P)</label>
+              <span className="font-mono font-extrabold text-amber-800 tabular-nums">
+                Rp{(price * 1000).toLocaleString('id-ID')}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={10}
+              max={40}
+              step={5}
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+              className="mt-2 w-full accent-amber-600 cursor-pointer"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5">
+              <p className="text-[10px] font-semibold uppercase text-rose-700">Diminta (Qd)</p>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-rose-900 tabular-nums">{qd} unit</p>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5">
+              <p className="text-[10px] font-semibold uppercase text-emerald-700">Ditawarkan (Qs)</p>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-emerald-900 tabular-nums">{qs} unit</p>
+            </div>
+          </div>
+
+          <div className={`rounded-lg border px-3 py-2 text-xs font-bold ${statusTone}`}>
+            Status: {statusLabel}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaymentFlowInteractiveVisual() {
+  const methods = [
+    {
+      id: 'kartal',
+      label: 'Uang Kartal (Tunai)',
+      group: 'Tunai',
+      speed: 'Instan di tempat',
+      example: 'Beli sarapan atau jajan kecil di kantin sekolah',
+      detail: 'Uang kertas dan uang logam resmi yang diedarkan Bank Indonesia. Mudah dipakai tanpa internet atau listrik, tetapi berisiko tercecer dalam jumlah besar.',
+      biRole: 'BI mencetak, mengedarkan, dan menjaga keaslian fisik rupiah.',
+    },
+    {
+      id: 'kertas',
+      label: 'Cek & Bilyet Giro',
+      group: 'Nontunai Berbasis Kertas',
+      speed: 'Proses kliring bank',
+      example: 'Pembayaran proyek atau kontrak perusahaan',
+      detail: 'Surat perintah tertulis dari nasabah kepada bank untuk membayar atau memindahbukukan dana dari rekening giro.',
+      biRole: 'BI mengatur aturan kliring nasional dan keamanan instrumen kertas.',
+    },
+    {
+      id: 'kartu',
+      label: 'Kartu Debit & Kredit',
+      group: 'APMK (Berbasis Kartu)',
+      speed: 'Detik (mesin EDC / online)',
+      example: 'Belanja buku pelajaran atau kebutuhan bulanan keluarga',
+      detail: 'Kartu debit langsung memotong saldo tabungan sendiri; kartu kredit memberi fasilitas talangan yang wajib dilunasi sesuai jatuh tempo.',
+      biRole: 'BI menetapkan standar keamanan chip, PIN, dan perlindungan nasabah.',
+    },
+    {
+      id: 'emoney',
+      label: 'e-Money & e-Wallet',
+      group: 'Uang Elektronik',
+      speed: 'Detik (tap / aplikasi)',
+      example: 'Bayar gerbang tol, parkir, atau pesan makan daring',
+      detail: 'e-Money menyimpan nilai uang di chip kartu tanpa wajib koneksi internet saat tap; e-wallet menyimpan saldo secara digital di server aplikasi ponsel.',
+      biRole: 'BI membatasi saldo maksimal dan mengawasi izin penerbit uang elektronik.',
+    },
+    {
+      id: 'qris',
+      label: 'QRIS Nasional',
+      group: 'Inovasi Digital',
+      speed: 'Real-time (detik)',
+      example: 'Scan satu kode QR di kedai kopi & UMKM lokal',
+      detail: 'Menyatukan beragam aplikasi bank dan dompet digital dalam satu kode QR sehingga pedagang cukup memasang satu stiker QR saja.',
+      biRole: 'BI menetapkan standar nasional QRIS agar aman, lintas aplikasi, dan inklusif.',
+    },
+    {
+      id: 'bifast',
+      label: 'BI-FAST',
+      group: 'Inovasi Digital',
+      speed: 'Waktu nyata 24/7',
+      example: 'Transfer kulakan bahan baku UMKM ke pemasok luar kota',
+      detail: 'Infrastruktur transfer antarbank waktu nyata sepanjang hari dengan biaya lebih terjangkau, sangat membantu efisiensi arus kas masyarakat dan UMKM.',
+      biRole: 'BI mengoperasikan langsung jaringan BI-FAST sebagai fasilitator utama.',
+    },
+  ] as const;
+
+  const [selectedId, setSelectedId] = useState<(typeof methods)[number]['id']>('qris');
+  const active = methods.find((m) => m.id === selectedId) || methods[0];
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-teal-900">
+            Eksplorasi Interaktif Alat Pembayaran &amp; Peran Bank Indonesia
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Pilih jenis alat pembayaran di bawah untuk membandingkan kecepatan, contoh penggunaan, dan peran pengawasan BI.
+          </p>
+        </div>
+        <span className="text-[11px] font-medium text-teal-800">
+          Aman · Efisien · Lancar · Andal
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Pilihan alat pembayaran">
+        {methods.map((m) => {
+          const isActive = m.id === selectedId;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setSelectedId(m.id)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isActive
+                  ? 'border-teal-700 bg-teal-700 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-12">
+        <div className="space-y-2 md:col-span-7">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+            <span className="font-semibold text-teal-800">{active.group}</span>
+            <span aria-hidden="true">·</span>
+            <span>Kecepatan: <strong className="text-slate-900">{active.speed}</strong></span>
+          </div>
+          <h5 className="text-sm font-extrabold text-slate-900">{active.label}</h5>
+          <p className="text-xs leading-relaxed text-slate-700">{active.detail}</p>
+        </div>
+        <div className="space-y-2 border-t border-slate-200 pt-3 md:col-span-5 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Cocok Untuk</p>
+            <p className="mt-0.5 text-xs font-medium text-slate-900">{active.example}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-teal-800">Peran Bank Indonesia</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-700">{active.biRole}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FinancialPillarsInteractiveVisual() {
+  const pillars = [
+    {
+      code: 'BI',
+      name: 'Bank Indonesia (Bank Sentral)',
+      focus: 'Kestabilan nilai rupiah, sistem pembayaran, dan stabilitas makroprudensial.',
+      card: 'border-teal-200 bg-teal-50/60',
+      text: 'text-teal-900',
+    },
+    {
+      code: 'OJK',
+      name: 'Otoritas Jasa Keuangan',
+      focus: 'Pengaturan, pengawasan, dan perlindungan konsumen perbankan, pasar modal, serta IKNB.',
+      card: 'border-indigo-200 bg-indigo-50/60',
+      text: 'text-indigo-900',
+    },
+    {
+      code: 'LPS',
+      name: 'Lembaga Penjamin Simpanan',
+      focus: 'Menjamin simpanan nasabah di bank (syarat 3T) dan menjaga stabilitas sistem perbankan.',
+      card: 'border-amber-200 bg-amber-50/60',
+      text: 'text-amber-900',
+    },
+  ];
+
+  const cases = [
+    {
+      id: 'investasi',
+      scenario: 'Beredar aplikasi investasi daring yang menjanjikan untung pasti 50% setiap minggu.',
+      answer: 'OJK' as const,
+      explanation: 'Pengawasan sektor keuangan dan perlindungan konsumen dari investasi atau pinjaman ilegal adalah mandat utama OJK.',
+    },
+    {
+      id: 'banktutup',
+      scenario: 'Sebuah bank lokal dicabut izin usahanya sehingga nasabah khawatir uang tabungannya hilang.',
+      answer: 'LPS' as const,
+      explanation: 'LPS bertugas menjamin dan memproses pembayaran klaim simpanan nasabah yang memenuhi ketentuan 3T.',
+    },
+    {
+      id: 'inflasi',
+      scenario: 'Harga barang kebutuhan naik tinggi sehingga nilai tukar rupiah dan aturan QRIS perlu disesuaikan.',
+      answer: 'BI' as const,
+      explanation: 'Bank Indonesia memiliki tujuan tunggal memelihara kestabilan nilai rupiah serta mengatur sistem pembayaran nasional.',
+    },
+  ];
+
+  const [activeCaseIdx, setActiveCaseIdx] = useState(0);
+  const [guess, setGuess] = useState<'BI' | 'OJK' | 'LPS' | null>(null);
+  const currentCase = cases[activeCaseIdx];
+  const isCorrect = guess === currentCase.answer;
+
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-indigo-900">
+          3 Pilar Otoritas Sektor Keuangan &amp; Uji Kasus Cepat
+        </p>
+        <p className="text-[11px] text-slate-600">
+          Pelajari mandat tiap lembaga, lalu tebak siapa yang bertugas menangani setiap situasi nyata di bawah.
+        </p>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        {pillars.map((p) => (
+          <div key={p.code} className={`rounded-lg border p-3 space-y-1 ${p.card}`}>
+            <p className={`text-xs font-extrabold ${p.text}`}>{p.code} · {p.name}</p>
+            <p className="text-xs leading-relaxed text-slate-700">{p.focus}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+            Uji Pemahaman · Kasus {activeCaseIdx + 1} dari {cases.length}
+          </p>
+          <div className="flex items-center gap-1.5">
+            {cases.map((c, idx) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setActiveCaseIdx(idx);
+                  setGuess(null);
+                }}
+                className={`rounded border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  idx === activeCaseIdx
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Kasus {idx + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p className="text-xs font-semibold leading-relaxed text-slate-900">
+          &ldquo;{currentCase.scenario}&rdquo;
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(['BI', 'OJK', 'LPS'] as const).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => setGuess(opt)}
+              className={`rounded-lg border px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                guess === opt
+                  ? opt === currentCase.answer
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-rose-700 bg-rose-700 text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              Tugas {opt}
+            </button>
+          ))}
+        </div>
+
+        {guess && (
+          <div
+            className={`rounded-lg border px-3 py-2 text-xs ${
+              isCorrect
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                : 'border-amber-300 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <strong className="font-bold">
+              {isCorrect ? `Tepat! Ini tugas ${currentCase.answer}. ` : `Kurang tepat — jawaban yang benar adalah ${currentCase.answer}. `}
+            </strong>
+            {currentCase.explanation}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FinancialEcosystemInteractiveVisual() {
+  const [tab, setTab] = useState<'bank' | 'iknb' | 'pasar_modal'>('bank');
+
+  const content = {
+    bank: {
+      heading: 'Perbankan (Menghimpun & Menyalurkan Dana)',
+      note: 'Diawasi oleh OJK (kesehatan bank) dan BI (sistem pembayaran), simpanan dijamin LPS sesuai ketentuan.',
+      items: [
+        {
+          title: 'Bank Sentral (BI)',
+          desc: 'Menjaga kestabilan nilai rupiah, kebijakan moneter, serta kelancaran sistem pembayaran.',
+        },
+        {
+          title: 'Bank Umum (Konvensional & Syariah)',
+          desc: 'Menyediakan tabungan, kredit, giro, QRIS, dan BI-FAST dengan sistem bunga atau bagi hasil.',
+        },
+        {
+          title: 'Bank Perekonomian Rakyat (BPR)',
+          desc: 'Fokus melayani tabungan dan pembiayaan bagi UMKM serta masyarakat di daerah sekitar.',
+        },
+      ],
+    },
+    iknb: {
+      heading: 'Industri Keuangan Nonbank (IKNB)',
+      note: 'Melengkapi layanan bank melalui pengelolaan risiko, jaminan hari tua, dan pembiayaan khusus.',
+      items: [
+        {
+          title: 'Asuransi & Dana Pensiun',
+          desc: 'Asuransi melindungi risiko tak terduga melalui premi; dana pensiun menyiapkan penghasilan masa tua.',
+        },
+        {
+          title: 'Lembaga Pembiayaan (Leasing)',
+          desc: 'Memfasilitasi pembelian kendaraan atau peralatan usaha secara bertahap/angsuran.',
+        },
+        {
+          title: 'Pegadaian',
+          desc: 'Menyalurkan pinjaman cepat berbasis agunan barang (misal emas) secara aman di bawah pengawasan OJK.',
+        },
+      ],
+    },
+    pasar_modal: {
+      heading: 'Pasar Modal (Pendanaan & Investasi Jangka Panjang)',
+      note: 'Mempertemukan emiten (pencari dana usaha) dengan investor (pemilik modal) secara transparan.',
+      items: [
+        {
+          title: 'Saham',
+          desc: 'Bukti kepemilikan modal atas perusahaan; imbal hasil berupa dividen dan kenaikan harga saham.',
+        },
+        {
+          title: 'Obligasi',
+          desc: 'Surat utang jangka menengah–panjang dari pemerintah atau perusahaan dengan kupon bunga rutin.',
+        },
+        {
+          title: 'Reksa Dana',
+          desc: 'Wadah investasi kolektif yang dikelola manajer investasi profesional sehingga ramah bagi pemula.',
+        },
+      ],
+    },
+  } as const;
+
+  const active = content[tab];
+
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+            Peta Ekosistem Intermediasi Jasa Keuangan Indonesia
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Pihak Surplus (Penabung/Investor) → Lembaga Jasa Keuangan → Pihak Defisit (UMKM/Usaha Produktif)
+          </p>
+        </div>
+        <span className="text-[11px] font-medium text-emerald-800">
+          Terhubung QRIS &amp; BI-FAST
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Kategori lembaga jasa keuangan">
+        {(
+          [
+            ['bank', 'Perbankan (Bank)'],
+            ['iknb', 'IKNB (Nonbank)'],
+            ['pasar_modal', 'Pasar Modal'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              tab === key
+                ? 'border-emerald-700 bg-emerald-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+        <div>
+          <h5 className="text-sm font-extrabold text-slate-900">{active.heading}</h5>
+          <p className="mt-0.5 text-xs text-slate-600">{active.note}</p>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {active.items.map((item) => (
+            <div key={item.title} className="rounded-lg border border-slate-200 bg-white p-3 space-y-1">
+              <p className="text-xs font-bold text-slate-900">{item.title}</p>
+              <p className="text-xs leading-relaxed text-slate-700">{item.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -900,6 +1577,7 @@ export function PkwuBookReaderView({
 }: PkwuBookReaderViewProps) {
   const field = module.bookField || 'Kerajinan';
   const isArtBook = module.subjectName === 'Seni Budaya';
+  const isEconBook = module.subjectName === 'Ekonomi';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -922,7 +1600,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -930,7 +1608,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -961,7 +1639,9 @@ export function PkwuBookReaderView({
                 <span>
                   {isArtBook
                     ? 'Buku Bacaan Bergambar + Analisis Estetika'
-                    : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                    : isEconBook
+                      ? 'Buku Bacaan Bergambar + Konsep & Diagram Interaktif'
+                      : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -969,7 +1649,9 @@ export function PkwuBookReaderView({
                 <span>
                   {isArtBook
                     ? `${module.sections.length} Bab Apresiasi & Kreasi`
-                    : '5 Bab Inti Kewirausahaan'}
+                    : isEconBook
+                      ? `${module.sections.length} Sub-Bab Inti Ekonomi`
+                      : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -1108,11 +1790,20 @@ export function PkwuBookReaderView({
         ))}
       </div>
 
-      {/* Ringkasan Tahapan & Analisis Estetika (Khusus Buku Seni Budaya) */}
+      {/* Diagram Interaktif Ekonomi (Circular Flow, Kurva Ekuilibrium, Pembayaran & Sektor Keuangan) */}
+      {module.econDiagram === 'circular_flow' && <CircularFlowVisual />}
+      {module.econDiagram === 'equilibrium' && <EquilibriumInteractiveVisual />}
+      {module.econDiagram === 'payment_flow' && <PaymentFlowInteractiveVisual />}
+      {module.econDiagram === 'financial_pillars' && <FinancialPillarsInteractiveVisual />}
+      {module.econDiagram === 'financial_ecosystem' && <FinancialEcosystemInteractiveVisual />}
+
+      {/* Ringkasan Tahapan & Analisis Estetika (Buku Seni Budaya & Ekonomi) */}
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            Peta Konsep Inti &amp; Pendekatan Analisis Karya
+            {isEconBook
+              ? 'Ringkasan Konsep Kunci Bab Ini'
+              : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {module.artCards.map((card, cIdx) => (
@@ -1159,7 +1850,9 @@ export function PkwuBookReaderView({
             <span>
               {isArtBook
                 ? 'Contoh Apresiasi & Analisis Karya Nyata'
-                : 'Contoh Studi Kasus Perhitungan Nyata'}
+                : isEconBook
+                  ? 'Contoh Kasus & Latihan Perhitungan Ekonomi'
+                  : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

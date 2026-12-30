@@ -10094,7 +10094,12 @@ interface ServerBahanAjarItem {
     | 'Bab 4'
     | 'Tema 1'
     | 'Tema 2'
-    | 'Tema 3';
+    | 'Tema 3'
+    | 'Topik 1'
+    | 'Topik 2'
+    | 'Topik 3'
+    | 'Topik 4'
+    | 'Topik 5';
   bookGrade?: 'X' | 'XI' | 'XII';
   bookTheme?: string;
   bookSubtitle?: string;
@@ -10137,7 +10142,15 @@ interface ServerBahanAjarItem {
     | 'ekonomi_x_ganjil_bab4'
     | 'ekonomi_x_genap_tema1'
     | 'ekonomi_x_genap_tema2'
-    | 'ekonomi_x_genap_tema3';
+    | 'ekonomi_x_genap_tema3'
+    | 'ekonomi_xi_ganjil_topik1'
+    | 'ekonomi_xi_ganjil_topik2'
+    | 'ekonomi_xi_ganjil_topik3'
+    | 'ekonomi_xi_ganjil_topik4'
+    | 'ekonomi_xi_ganjil_topik5'
+    | 'ekonomi_xi_genap_topik1'
+    | 'ekonomi_xi_genap_topik2'
+    | 'ekonomi_xi_genap_topik3';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10189,7 +10202,14 @@ interface ServerBahanAjarItem {
     | 'equilibrium'
     | 'payment_flow'
     | 'financial_pillars'
-    | 'financial_ecosystem';
+    | 'financial_ecosystem'
+    | 'business_entities'
+    | 'lorenz_gini'
+    | 'growth_development'
+    | 'labor_unemployment'
+    | 'inflation_ihk'
+    | 'monetary_fiscal'
+    | 'international_trade';
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10329,6 +10349,11 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'Tema 1',
           'Tema 2',
           'Tema 3',
+          'Topik 1',
+          'Topik 2',
+          'Topik 3',
+          'Topik 4',
+          'Topik 5',
         ])
         .optional(),
       bookGrade: z.enum(['X', 'XI', 'XII']).optional(),
@@ -10375,6 +10400,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'ekonomi_x_genap_tema1',
           'ekonomi_x_genap_tema2',
           'ekonomi_x_genap_tema3',
+          'ekonomi_xi_ganjil_topik1',
+          'ekonomi_xi_ganjil_topik2',
+          'ekonomi_xi_ganjil_topik3',
+          'ekonomi_xi_ganjil_topik4',
+          'ekonomi_xi_ganjil_topik5',
+          'ekonomi_xi_genap_topik1',
+          'ekonomi_xi_genap_topik2',
+          'ekonomi_xi_genap_topik3',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10465,6 +10498,13 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'payment_flow',
           'financial_pillars',
           'financial_ecosystem',
+          'business_entities',
+          'lorenz_gini',
+          'growth_development',
+          'labor_unemployment',
+          'inflation_ihk',
+          'monetary_fiscal',
+          'international_trade',
         ])
         .optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),

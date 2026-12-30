@@ -54,6 +54,14 @@ import ekonomiBab4Cover from '../../assets/images/ekonomi_x_ganjil_bab4_pasar_17
 import ekonomiTema1Cover from '../../assets/images/ekonomi_x_genap_tema1_pembayaran_1798641761037.jpg';
 import ekonomiTema2Cover from '../../assets/images/ekonomi_x_genap_tema2_otoritas_1798641763067.jpg';
 import ekonomiTema3Cover from '../../assets/images/ekonomi_x_genap_tema3_lembaga_1798641762683.jpg';
+import ekonomiXiTopik1Cover from '../../assets/images/ekonomi_xi_ganjil_topik1_badanusaha_1798642212711.jpg';
+import ekonomiXiTopik2Cover from '../../assets/images/ekonomi_xi_ganjil_topik2_pendapatan_1798642214778.jpg';
+import ekonomiXiTopik3Cover from '../../assets/images/ekonomi_xi_ganjil_topik3_pembangunan_1798642214293.jpg';
+import ekonomiXiTopik4Cover from '../../assets/images/ekonomi_xi_ganjil_topik4_ketenagakerjaan_1798642214766.jpg';
+import ekonomiXiTopik5Cover from '../../assets/images/ekonomi_xi_ganjil_topik5_inflasi_1798642215297.jpg';
+import ekonomiXiGenapTopik1Cover from '../../assets/images/ekonomi_xi_genap_topik1_uang_ihk_1798642512242.jpg';
+import ekonomiXiGenapTopik2Cover from '../../assets/images/ekonomi_xi_genap_topik2_moneter_fiskal_1798642513235.jpg';
+import ekonomiXiGenapTopik3Cover from '../../assets/images/ekonomi_xi_genap_topik3_internasional_1798642512276.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -106,6 +114,14 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   ekonomi_x_genap_tema1: ekonomiTema1Cover,
   ekonomi_x_genap_tema2: ekonomiTema2Cover,
   ekonomi_x_genap_tema3: ekonomiTema3Cover,
+  ekonomi_xi_ganjil_topik1: ekonomiXiTopik1Cover,
+  ekonomi_xi_ganjil_topik2: ekonomiXiTopik2Cover,
+  ekonomi_xi_ganjil_topik3: ekonomiXiTopik3Cover,
+  ekonomi_xi_ganjil_topik4: ekonomiXiTopik4Cover,
+  ekonomi_xi_ganjil_topik5: ekonomiXiTopik5Cover,
+  ekonomi_xi_genap_topik1: ekonomiXiGenapTopik1Cover,
+  ekonomi_xi_genap_topik2: ekonomiXiGenapTopik2Cover,
+  ekonomi_xi_genap_topik3: ekonomiXiGenapTopik3Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -278,6 +294,56 @@ const FIELD_THEMES: Record<PkwuBookField, FieldTheme> = {
     gradientFallback: 'from-emerald-800 via-sky-700 to-amber-600',
     hexPrimary: '#047857',
     hexSecondary: '#0369A1',
+  },
+  'Topik 1': {
+    accentBg: 'bg-teal-700',
+    accentText: 'text-teal-900',
+    softBg: 'bg-teal-50/70',
+    softBorder: 'border-teal-200',
+    badgeClass: 'bg-teal-700 text-white',
+    gradientFallback: 'from-teal-800 via-emerald-700 to-amber-600',
+    hexPrimary: '#0F766E',
+    hexSecondary: '#B45309',
+  },
+  'Topik 2': {
+    accentBg: 'bg-emerald-700',
+    accentText: 'text-emerald-900',
+    softBg: 'bg-emerald-50/70',
+    softBorder: 'border-emerald-200',
+    badgeClass: 'bg-emerald-700 text-white',
+    gradientFallback: 'from-emerald-800 via-amber-600 to-sky-700',
+    hexPrimary: '#047857',
+    hexSecondary: '#D97706',
+  },
+  'Topik 3': {
+    accentBg: 'bg-sky-700',
+    accentText: 'text-sky-900',
+    softBg: 'bg-sky-50/70',
+    softBorder: 'border-sky-200',
+    badgeClass: 'bg-sky-700 text-white',
+    gradientFallback: 'from-sky-800 via-emerald-700 to-amber-500',
+    hexPrimary: '#0369A1',
+    hexSecondary: '#047857',
+  },
+  'Topik 4': {
+    accentBg: 'bg-amber-700',
+    accentText: 'text-amber-900',
+    softBg: 'bg-amber-50/70',
+    softBorder: 'border-amber-200',
+    badgeClass: 'bg-amber-700 text-white',
+    gradientFallback: 'from-amber-700 via-slate-700 to-teal-700',
+    hexPrimary: '#B45309',
+    hexSecondary: '#0F766E',
+  },
+  'Topik 5': {
+    accentBg: 'bg-indigo-700',
+    accentText: 'text-indigo-900',
+    softBg: 'bg-indigo-50/70',
+    softBorder: 'border-indigo-200',
+    badgeClass: 'bg-indigo-700 text-white',
+    gradientFallback: 'from-indigo-900 via-amber-700 to-emerald-700',
+    hexPrimary: '#3730A3',
+    hexSecondary: '#B45309',
   },
 };
 
@@ -1194,6 +1260,870 @@ function FinancialEcosystemInteractiveVisual() {
   );
 }
 
+function BusinessEntitiesInteractiveVisual() {
+  const entities = [
+    {
+      id: 'bumn',
+      label: 'BUMN',
+      full: 'Badan Usaha Milik Negara',
+      owner: 'Sebagian besar / 100% modal negara',
+      forms: 'Perum & Persero (PT)',
+      examples: 'PLN, KAI, Pertamina, Telkom',
+      goal: 'Melayani hajat hidup orang banyak sekaligus memberi dividen negara.',
+    },
+    {
+      id: 'bumd',
+      label: 'BUMD',
+      full: 'Badan Usaha Milik Daerah',
+      owner: 'Modal pemerintah daerah (Provinsi/Kab/Kota)',
+      forms: 'Perumda & Perseroda',
+      examples: 'PDAM, Bank Pembangunan Daerah (BPD)',
+      goal: 'Memenuhi kebutuhan lokal serta meningkatkan Pendapatan Asli Daerah (PAD).',
+    },
+    {
+      id: 'bums',
+      label: 'BUMS',
+      full: 'Badan Usaha Milik Swasta',
+      owner: 'Modal individu atau kelompok swasta',
+      forms: 'Perseorangan, Firma, CV, dan PT',
+      examples: 'Toko roti lokal, pabrik keripik, startup, perusahaan ritel',
+      goal: 'Mencari keuntungan, berinovasi, membuka lapangan kerja, dan membayar pajak.',
+    },
+    {
+      id: 'koperasi',
+      label: 'Koperasi',
+      full: 'Koperasi (Asas Kekeluargaan)',
+      owner: 'Milik bersama para anggota (1 anggota = 1 suara)',
+      forms: 'Koperasi Simpan Pinjam, Konsumen, Produsen, Pemasaran, Jasa',
+      examples: 'Koperasi siswa sekolah, KUD petani',
+      goal: 'Meningkatkan kesejahteraan anggota melalui RAT dan pembagian SHU yang adil.',
+    },
+  ] as const;
+
+  const [activeId, setActiveId] = useState<(typeof entities)[number]['id']>('bumn');
+  const active = entities.find((e) => e.id === activeId) || entities[0];
+
+  const poac = [
+    { code: 'P', title: 'Planning', note: 'Tetapkan target, anggaran & strategi.' },
+    { code: 'O', title: 'Organizing', note: 'Bagi tugas & struktur tim jelas.' },
+    { code: 'A', title: 'Actuating', note: 'Gerakkan & motivasi anggota.' },
+    { code: 'C', title: 'Controlling', note: 'Evaluasi hasil & perbaiki deviasi.' },
+  ];
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-teal-900">
+            Komparator 4 Badan Usaha &amp; Siklus Manajemen POAC
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Pilih jenis badan usaha untuk membandingkan kepemilikan, bentuk hukum, contoh, dan tujuannya.
+          </p>
+        </div>
+        <span className="text-[11px] font-medium text-teal-800">Pasal 33 UUD 1945</span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Jenis badan usaha">
+        {entities.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            role="tab"
+            aria-selected={activeId === e.id}
+            onClick={() => setActiveId(e.id)}
+            className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeId === e.id
+                ? 'border-teal-700 bg-teal-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {e.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <h5 className="text-sm font-extrabold text-slate-900">{active.full}</h5>
+          <p className="text-xs leading-relaxed text-slate-700">{active.goal}</p>
+        </div>
+        <div className="space-y-1.5 text-xs text-slate-700">
+          <p><strong className="text-slate-900">Kepemilikan:</strong> {active.owner}</p>
+          <p><strong className="text-slate-900">Bentuk Hukum:</strong> {active.forms}</p>
+          <p><strong className="text-slate-900">Contoh Nyata:</strong> {active.examples}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-4">
+        {poac.map((step) => (
+          <div key={step.code} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5">
+            <p className="text-xs font-extrabold text-teal-900">{step.code} · {step.title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-600">{step.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LorenzGiniInteractiveVisual() {
+  const [gini, setGini] = useState(0.35);
+  const exponent = (1 + gini) / Math.max(0.05, 1 - gini);
+
+  // Build SVG path for Lorenz curve L(p) = p^exponent over 0..1
+  const pad = 34;
+  const size = 180;
+  const pts: string[] = [];
+  for (let i = 0; i <= 20; i++) {
+    const p = i / 20;
+    const lp = Math.pow(p, exponent);
+    const x = pad + p * size;
+    const y = pad + size - lp * size;
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  const curvePath = `M ${pts.join(' L ')}`;
+  const areaPath = `M ${pad},${pad + size} L ${pts.join(' L ')} L ${pad + size},${pad} Z`;
+
+  const bottom40 = Math.round(Math.pow(0.4, exponent) * 100);
+  const top20 = Math.round((1 - Math.pow(0.8, exponent)) * 100);
+
+  const statusText =
+    gini < 0.3
+      ? 'Ketimpangan Rendah (Distribusi Cukup Merata)'
+      : gini <= 0.5
+        ? 'Ketimpangan Sedang (Perlu Penguatan Pemerataan)'
+        : 'Ketimpangan Tinggi (Kesenjangan Lebar)';
+  const statusClass =
+    gini < 0.3
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+      : gini <= 0.5
+        ? 'border-amber-300 bg-amber-50 text-amber-950'
+        : 'border-rose-300 bg-rose-50 text-rose-950';
+
+  const ladder = ['PDB (GDP)', 'PNB (GNP)', 'PNN (NNP)', 'NNI', 'PI', 'DI'];
+
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+            Simulasi Interaktif Kurva Lorenz &amp; Koefisien Gini
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Geser Koefisien Gini untuk melihat perubahan lengkungan Kurva Lorenz dan porsi pendapatan warga.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1 text-[10px] font-semibold text-slate-600">
+          {ladder.map((item, idx) => (
+            <span key={item}>
+              {item}
+              {idx < ladder.length - 1 ? ' → ' : ''}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid items-center gap-4 md:grid-cols-12">
+        <div className="flex justify-center md:col-span-6">
+          <svg
+            viewBox="0 0 250 245"
+            className="h-56 w-full max-w-[260px] rounded-lg border border-slate-200 bg-slate-50/70"
+            role="img"
+            aria-label="Grafik Kurva Lorenz dan garis pemerataan sempurna"
+          >
+            {/* Square box & grid */}
+            <rect x={pad} y={pad} width={size} height={size} fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
+            {[0.25, 0.5, 0.75].map((t) => (
+              <g key={t}>
+                <line x1={pad + t * size} y1={pad} x2={pad + t * size} y2={pad + size} stroke="#F1F5F9" />
+                <line x1={pad} y1={pad + t * size} x2={pad + size} y2={pad + t * size} stroke="#F1F5F9" />
+              </g>
+            ))}
+
+            {/* Shaded inequality area */}
+            <path d={areaPath} fill="#10B981" opacity="0.18" />
+
+            {/* Diagonal 45 degree line */}
+            <line
+              x1={pad}
+              y1={pad + size}
+              x2={pad + size}
+              y2={pad}
+              stroke="#334155"
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+            />
+
+            {/* Lorenz Curve */}
+            <path d={curvePath} fill="none" stroke="#047857" strokeWidth="2.5" />
+
+            <text x={pad + size / 2} y={pad + size + 20} textAnchor="middle" fontSize="9" fill="#334155" fontWeight="700">
+              % Kumulatif Penduduk
+            </text>
+            <text
+              x={12}
+              y={pad + size / 2}
+              textAnchor="middle"
+              fontSize="9"
+              fill="#334155"
+              fontWeight="700"
+              transform={`rotate(-90 12 ${pad + size / 2})`}
+            >
+              % Kumulatif Pendapatan
+            </text>
+            <text x={pad + 8} y={pad + 14} fontSize="8" fill="#334155" fontWeight="600">
+              Garis Merata (45°)
+            </text>
+            <text x={pad + size - 6} y={pad + size - 8} textAnchor="end" fontSize="8" fill="#047857" fontWeight="700">
+              Kurva Lorenz
+            </text>
+          </svg>
+        </div>
+
+        <div className="space-y-3 md:col-span-6">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="gini-slider" className="font-semibold text-slate-700">
+                Koefisien Gini
+              </label>
+              <span className="font-mono text-sm font-extrabold text-emerald-800 tabular-nums">
+                {gini.toFixed(2).replace('.', ',')}
+              </span>
+            </div>
+            <input
+              id="gini-slider"
+              type="range"
+              min={0.15}
+              max={0.65}
+              step={0.05}
+              value={gini}
+              onChange={(e) => setGini(Number(e.target.value))}
+              className="mt-2 w-full accent-emerald-700 cursor-pointer"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+              <p className="text-[10px] font-semibold uppercase text-slate-500">40% Penduduk Terbawah</p>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-slate-900 tabular-nums">
+                {bottom40}%
+              </p>
+              <p className="text-[10px] text-slate-500">porsi pendapatan</p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+              <p className="text-[10px] font-semibold uppercase text-slate-500">20% Penduduk Teratas</p>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-amber-800 tabular-nums">
+                {top20}%
+              </p>
+              <p className="text-[10px] text-slate-500">porsi pendapatan</p>
+            </div>
+          </div>
+
+          <div className={`rounded-lg border px-3 py-2 text-xs font-semibold ${statusClass}`}>
+            {statusText}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GrowthDevelopmentInteractiveVisual() {
+  const [pdbPrev, setPdbPrev] = useState(12000);
+  const [pdbCurr, setPdbCurr] = useState(12600);
+  const growth = ((pdbCurr - pdbPrev) / Math.max(1, pdbPrev)) * 100;
+
+  return (
+    <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-sky-900">
+            Kalkulator Laju Pertumbuhan Ekonomi &amp; Pembanding Indikator Pembangunan
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Rumus: <span className="font-mono font-semibold">g = [(PDBt − PDBt−1) ÷ PDBt−1] × 100%</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setPdbPrev(12000);
+            setPdbCurr(12600);
+          }}
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          Reset ke Contoh Buku
+        </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="flex items-center justify-between text-xs">
+            <label htmlFor="pdb-prev" className="font-semibold text-slate-700">PDB Riil t−1</label>
+            <span className="font-mono font-bold text-slate-900 tabular-nums">Rp{pdbPrev.toLocaleString('id-ID')} T</span>
+          </div>
+          <input
+            id="pdb-prev"
+            type="range"
+            min={8000}
+            max={16000}
+            step={200}
+            value={pdbPrev}
+            onChange={(e) => setPdbPrev(Number(e.target.value))}
+            className="mt-2 w-full accent-sky-700 cursor-pointer"
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="flex items-center justify-between text-xs">
+            <label htmlFor="pdb-curr" className="font-semibold text-slate-700">PDB Riil t</label>
+            <span className="font-mono font-bold text-sky-900 tabular-nums">Rp{pdbCurr.toLocaleString('id-ID')} T</span>
+          </div>
+          <input
+            id="pdb-curr"
+            type="range"
+            min={8000}
+            max={18000}
+            step={200}
+            value={pdbCurr}
+            onChange={(e) => setPdbCurr(Number(e.target.value))}
+            className="mt-2 w-full accent-sky-700 cursor-pointer"
+          />
+        </div>
+        <div
+          className={`flex flex-col justify-center rounded-lg border p-3 ${
+            growth >= 0
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+              : 'border-rose-300 bg-rose-50 text-rose-950'
+          }`}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-wide">Laju Pertumbuhan (g)</p>
+          <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums">
+            {growth >= 0 ? '+' : ''}
+            {growth.toFixed(1).replace('.', ',')}%
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <p className="text-xs font-bold text-slate-900">Indikator Pertumbuhan Ekonomi (Kuantitatif)</p>
+          <p className="text-xs leading-relaxed text-slate-700">
+            Fokus mengukur bertambahnya jumlah output barang &amp; jasa (PDB riil dan PNB riil) tanpa otomatis menilai pemerataan.
+          </p>
+        </div>
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-1">
+          <p className="text-xs font-bold text-emerald-950">Indikator Pembangunan Ekonomi (Multidimensi)</p>
+          <p className="text-xs leading-relaxed text-emerald-950">
+            Menilai kenaikan IPM (kesehatan, lama sekolah, standar hidup layak), penurunan angka kemiskinan, dan pemerataan fasilitas.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LaborUnemploymentInteractiveVisual() {
+  const [workingAge, setWorkingAge] = useState(800);
+  const [laborForce, setLaborForce] = useState(600);
+  const [unemployed, setUnemployed] = useState(30);
+
+  const safeLabor = Math.min(laborForce, workingAge);
+  const safeUnemployed = Math.min(unemployed, safeLabor);
+  const tpak = (safeLabor / Math.max(1, workingAge)) * 100;
+  const tpt = (safeUnemployed / Math.max(1, safeLabor)) * 100;
+
+  const cases = [
+    {
+      text: 'Karyawan pabrik beralih ke mesin otomatis sehingga keterampilan lama tidak lagi cocok.',
+      answer: 'Struktural',
+      solution: 'Solusi: pelatihan ulang (reskilling), vokasi, dan sertifikasi keahlian baru.',
+    },
+    {
+      text: 'Lulusan baru sedang jeda 2 bulan menunggu panggilan wawancara kerja yang sesuai.',
+      answer: 'Friksional',
+      solution: 'Solusi: mempercepat informasi bursa kerja dan layanan pencocokan karier.',
+    },
+    {
+      text: 'Petani kehilangan penghasilan sementara saat musim kemarau panjang di luar masa panen.',
+      answer: 'Musiman',
+      solution: 'Solusi: pelatihan usaha sampingan dan diversifikasi pengolahan hasil panen.',
+    },
+  ] as const;
+  const [caseIdx, setCaseIdx] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const activeCase = cases[caseIdx];
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-amber-900">
+            Kalkulator TPAK &amp; TPT serta Uji Jenis Pengangguran
+          </p>
+          <p className="text-[11px] text-slate-600">Satuan jumlah penduduk dalam ribuan jiwa.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setWorkingAge(800);
+            setLaborForce(600);
+            setUnemployed(30);
+          }}
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          Reset
+        </button>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="wa-slider" className="font-semibold text-slate-700">Usia Kerja (15+)</label>
+            <span className="font-mono font-bold tabular-nums">{workingAge} rb</span>
+          </div>
+          <input
+            id="wa-slider"
+            type="range"
+            min={400}
+            max={1200}
+            step={50}
+            value={workingAge}
+            onChange={(e) => setWorkingAge(Number(e.target.value))}
+            className="mt-1.5 w-full accent-amber-600 cursor-pointer"
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="lf-slider" className="font-semibold text-slate-700">Angkatan Kerja</label>
+            <span className="font-mono font-bold tabular-nums">{safeLabor} rb</span>
+          </div>
+          <input
+            id="lf-slider"
+            type="range"
+            min={200}
+            max={workingAge}
+            step={25}
+            value={safeLabor}
+            onChange={(e) => setLaborForce(Number(e.target.value))}
+            className="mt-1.5 w-full accent-amber-600 cursor-pointer"
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="un-slider" className="font-semibold text-slate-700">Pengangguran</label>
+            <span className="font-mono font-bold text-rose-800 tabular-nums">{safeUnemployed} rb</span>
+          </div>
+          <input
+            id="un-slider"
+            type="range"
+            min={0}
+            max={Math.max(10, Math.round(safeLabor * 0.35))}
+            step={5}
+            value={safeUnemployed}
+            onChange={(e) => setUnemployed(Number(e.target.value))}
+            className="mt-1.5 w-full accent-rose-600 cursor-pointer"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-lg border border-teal-200 bg-teal-50/70 p-3">
+          <p className="text-[10px] font-bold uppercase text-teal-800">TPAK (Partisipasi)</p>
+          <p className="mt-0.5 font-mono text-lg font-extrabold text-teal-950 tabular-nums">
+            {tpak.toFixed(1).replace('.', ',')}%
+          </p>
+        </div>
+        <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+          <p className="text-[10px] font-bold uppercase text-rose-800">TPT (Pengangguran Terbuka)</p>
+          <p className="mt-0.5 font-mono text-lg font-extrabold text-rose-950 tabular-nums">
+            {tpt.toFixed(1).replace('.', ',')}%
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+            Tebak Jenis Pengangguran · Kasus {caseIdx + 1}/{cases.length}
+          </p>
+          <div className="flex gap-1">
+            {cases.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setCaseIdx(idx);
+                  setPicked(null);
+                }}
+                className={`rounded border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                  caseIdx === idx ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'
+                }`}
+              >
+                {idx + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs font-semibold text-slate-900">&ldquo;{activeCase.text}&rdquo;</p>
+        <div className="flex flex-wrap gap-1.5">
+          {['Struktural', 'Friksional', 'Musiman', 'Siklis'].map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => setPicked(opt)}
+              className={`rounded-lg border px-3 py-1 text-xs font-bold cursor-pointer ${
+                picked === opt
+                  ? opt === activeCase.answer
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-rose-700 bg-rose-700 text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+        {picked && (
+          <p className="text-xs text-slate-800">
+            <strong>{picked === activeCase.answer ? 'Benar! ' : `Jawaban tepat: ${activeCase.answer}. `}</strong>
+            {activeCase.solution}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InflationIhkInteractiveVisual() {
+  const baseTotal = 14000 + 16000 + 28000 + 12000; // 70.000
+  const [rice, setRice] = useState(14500);
+  const [oil, setOil] = useState(16500);
+  const [eggs, setEggs] = useState(29000);
+  const [fuel, setFuel] = useState(12500);
+
+  const currTotal = rice + oil + eggs + fuel;
+  const ihk = (currTotal / baseTotal) * 100;
+  const inflation = ihk - 100;
+
+  const category =
+    inflation < 0
+      ? 'Deflasi (Harga Umum Turun)'
+      : inflation < 10
+        ? 'Inflasi Ringan (< 10%/thn)'
+        : inflation < 30
+          ? 'Inflasi Sedang (10%–30%/thn)'
+          : 'Inflasi Berat (≥ 30%/thn)';
+  const tone =
+    inflation < 10
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+      : inflation < 30
+        ? 'border-amber-300 bg-amber-50 text-amber-950'
+        : 'border-rose-300 bg-rose-50 text-rose-950';
+
+  const items = [
+    { id: 'rice', label: 'Beras (1 kg)', val: rice, set: setRice, base: 14000, min: 11000, max: 24000 },
+    { id: 'oil', label: 'Minyak Goreng (1 L)', val: oil, set: setOil, base: 16000, min: 12000, max: 28000 },
+    { id: 'eggs', label: 'Telur Ayam (1 kg)', val: eggs, set: setEggs, base: 28000, min: 22000, max: 45000 },
+    { id: 'fuel', label: 'Transport / BBM (1 L)', val: fuel, set: setFuel, base: 12000, min: 9000, max: 24000 },
+  ];
+
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-indigo-900">
+            Simulasi Keranjang Belanja IHK &amp; Laju Inflasi
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Total tahun dasar (ΣP0): <span className="font-mono font-semibold">Rp70.000</span> (IHK dasar = 100)
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setRice(14000);
+            setOil(16000);
+            setEggs(28000);
+            setFuel(12000);
+          }}
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          Ke Harga Dasar (IHK = 100)
+        </button>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {items.map((it) => (
+          <div key={it.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div className="flex justify-between text-xs">
+              <label htmlFor={`ihk-${it.id}`} className="font-semibold text-slate-700">{it.label}</label>
+              <span className="font-mono font-bold text-indigo-900 tabular-nums">
+                Rp{it.val.toLocaleString('id-ID')}
+              </span>
+            </div>
+            <input
+              id={`ihk-${it.id}`}
+              type="range"
+              min={it.min}
+              max={it.max}
+              step={500}
+              value={it.val}
+              onChange={(e) => it.set(Number(e.target.value))}
+              className="mt-1.5 w-full accent-indigo-700 cursor-pointer"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Total Keranjang (ΣPn)</p>
+          <p className="mt-0.5 font-mono text-base font-extrabold text-slate-900 tabular-nums">
+            Rp{currTotal.toLocaleString('id-ID')}
+          </p>
+        </div>
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
+          <p className="text-[10px] font-bold uppercase text-indigo-800">IHK Tahun Berjalan</p>
+          <p className="mt-0.5 font-mono text-base font-extrabold text-indigo-950 tabular-nums">
+            {ihk.toFixed(1).replace('.', ',')}
+          </p>
+        </div>
+        <div className={`rounded-lg border p-3 ${tone}`}>
+          <p className="text-[10px] font-bold uppercase">Laju Inflasi</p>
+          <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums">
+            {inflation >= 0 ? '+' : ''}
+            {inflation.toFixed(1).replace('.', ',')}%
+          </p>
+          <p className="text-[10px] font-semibold">{category}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MonetaryFiscalInteractiveVisual() {
+  const [scenario, setScenario] = useState<'inflasi' | 'lesu'>('inflasi');
+
+  const data = {
+    inflasi: {
+      title: 'Kondisi: Inflasi Tinggi (Harga Melonjak)',
+      stance: 'Kebijakan Kontraktif (Uang Ketat)',
+      summary: 'Tujuan utamanya mengerem kelebihan permintaan dan menyerap uang beredar agar laju kenaikan harga kembali terkendali.',
+      monetary: [
+        'Operasi Pasar Terbuka: BI MENJUAL surat berharga untuk menyerap uang beredar.',
+        'Politik Diskonto: BI MENAIKKAN suku bunga acuan agar masyarakat gemar menabung.',
+        'GWM: BI MENAIKKAN cadangan kas minimum agar ekspansi kredit melambat.',
+        'Imbauan Moral: Mengarahkan perbankan lebih selektif menyalurkan kredit konsumtif.',
+      ],
+      fiscal: [
+        'Belanja Negara (APBN): Mengendalikan atau menunda belanja yang kurang prioritas.',
+        'Perpajakan: Mengoptimalkan penerimaan pajak agar permintaan agregat mereda.',
+        'Fungsi Stabilisasi: Menjaga daya beli kelompok rentan dengan subsidi tepat sasaran.',
+      ],
+      tone: 'border-amber-300 bg-amber-50/70 text-amber-950',
+    },
+    lesu: {
+      title: 'Kondisi: Ekonomi Lesu (Pengangguran Naik)',
+      stance: 'Kebijakan Ekspansif (Stimulus)',
+      summary: 'Tujuan utamanya menghidupkan kembali konsumsi, investasi UMKM, dan lapangan kerja agar roda ekonomi kembali berputar.',
+      monetary: [
+        'Operasi Pasar Terbuka: BI MEMBELI surat berharga untuk menambah uang beredar.',
+        'Politik Diskonto: BI MENURUNKAN suku bunga acuan agar kredit usaha lebih ringan.',
+        'GWM: BI MENURUNKAN cadangan kas minimum agar likuiditas perbankan meningkat.',
+        'Imbauan Moral: Mendorong bank aktif membiayai sektor produktif dan UMKM.',
+      ],
+      fiscal: [
+        'Belanja Negara (APBN): Menambah anggaran infrastruktur padat karya dan bantuan sosial.',
+        'Perpajakan: Memberikan insentif atau keringanan pajak bagi masyarakat dan UMKM.',
+        'Fungsi Alokasi & Distribusi: Memperkuat sekolah, klinik desa, dan beasiswa siswa.',
+      ],
+      tone: 'border-emerald-300 bg-emerald-50/70 text-emerald-950',
+    },
+  } as const;
+
+  const active = data[scenario];
+
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-indigo-900">
+            Simulasi Koordinasi Kebijakan Moneter (BI) &amp; Fiskal (APBN)
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Pilih kondisi ekonomi untuk melihat arah langkah kontraktif atau ekspansif yang tepat.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Pilih kondisi ekonomi">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scenario === 'inflasi'}
+            onClick={() => setScenario('inflasi')}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              scenario === 'inflasi'
+                ? 'border-amber-700 bg-amber-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Inflasi Tinggi
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scenario === 'lesu'}
+            onClick={() => setScenario('lesu')}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              scenario === 'lesu'
+                ? 'border-emerald-700 bg-emerald-700 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Ekonomi Lesu
+          </button>
+        </div>
+      </div>
+
+      <div className={`rounded-lg border px-3.5 py-2.5 text-xs ${active.tone}`}>
+        <strong className="font-bold">{active.title} — {active.stance}. </strong>
+        {active.summary}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2">
+          <p className="text-xs font-extrabold text-indigo-950">Instrumen Moneter (Bank Indonesia)</p>
+          <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-800">
+            {active.monetary.map((pt, i) => (
+              <li key={i}>{pt}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-lg border border-teal-200 bg-teal-50/50 p-3.5 space-y-2">
+          <p className="text-xs font-extrabold text-teal-950">Instrumen Fiskal (Pemerintah · APBN/APBD)</p>
+          <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-800">
+            {active.fiscal.map((pt, i) => (
+              <li key={i}>{pt}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InternationalTradeInteractiveVisual() {
+  const [exportsUsd, setExportsUsd] = useState(240);
+  const [importsUsd, setImportsUsd] = useState(205);
+  const [rate, setRate] = useState(16000);
+
+  const balanceUsd = exportsUsd - importsUsd;
+  const balanceRpTrillion = (balanceUsd * rate) / 1000;
+  const statusLabel =
+    balanceUsd > 0
+      ? `Surplus Perdagangan (+US$${balanceUsd} M)`
+      : balanceUsd < 0
+        ? `Defisit Perdagangan (US$${balanceUsd} M)`
+        : 'Neraca Perdagangan Seimbang (US$0)';
+  const statusClass =
+    balanceUsd > 0
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+      : balanceUsd < 0
+        ? 'border-rose-300 bg-rose-50 text-rose-950'
+        : 'border-slate-300 bg-slate-50 text-slate-900';
+
+  return (
+    <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-sky-900">
+            Kalkulator Neraca Perdagangan &amp; Kurs Valuta Asing (Devisa)
+          </p>
+          <p className="text-[11px] text-slate-600">
+            Rumus: <span className="font-mono font-semibold">Neraca Perdagangan = Ekspor (X) − Impor (M)</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setExportsUsd(240);
+            setImportsUsd(205);
+            setRate(16000);
+          }}
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          Reset ke Contoh Buku
+        </button>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="exp-slider" className="font-semibold text-slate-700">Ekspor (X)</label>
+            <span className="font-mono font-bold text-emerald-800 tabular-nums">US${exportsUsd} M</span>
+          </div>
+          <input
+            id="exp-slider"
+            type="range"
+            min={100}
+            max={350}
+            step={5}
+            value={exportsUsd}
+            onChange={(e) => setExportsUsd(Number(e.target.value))}
+            className="mt-1.5 w-full accent-emerald-700 cursor-pointer"
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="imp-slider" className="font-semibold text-slate-700">Impor (M)</label>
+            <span className="font-mono font-bold text-rose-800 tabular-nums">US${importsUsd} M</span>
+          </div>
+          <input
+            id="imp-slider"
+            type="range"
+            min={100}
+            max={350}
+            step={5}
+            value={importsUsd}
+            onChange={(e) => setImportsUsd(Number(e.target.value))}
+            className="mt-1.5 w-full accent-rose-600 cursor-pointer"
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="rate-slider" className="font-semibold text-slate-700">Kurs Rp/US$</label>
+            <span className="font-mono font-bold text-sky-900 tabular-nums">Rp{rate.toLocaleString('id-ID')}</span>
+          </div>
+          <input
+            id="rate-slider"
+            type="range"
+            min={14000}
+            max={18000}
+            step={250}
+            value={rate}
+            onChange={(e) => setRate(Number(e.target.value))}
+            className="mt-1.5 w-full accent-sky-700 cursor-pointer"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className={`rounded-lg border p-3 ${statusClass}`}>
+          <p className="text-[10px] font-bold uppercase">Status Neraca Perdagangan</p>
+          <p className="mt-0.5 text-sm font-extrabold tabular-nums">{statusLabel}</p>
+        </div>
+        <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3">
+          <p className="text-[10px] font-bold uppercase text-sky-800">Setara Nilai Rupiah</p>
+          <p className="mt-0.5 font-mono text-sm font-extrabold text-sky-950 tabular-nums">
+            {balanceRpTrillion >= 0 ? '+' : ''}
+            Rp{Math.round(balanceRpTrillion).toLocaleString('id-ID')} Triliun
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HppInteractiveVisual({
   hppData,
   theme,
@@ -1796,6 +2726,13 @@ export function PkwuBookReaderView({
       {module.econDiagram === 'payment_flow' && <PaymentFlowInteractiveVisual />}
       {module.econDiagram === 'financial_pillars' && <FinancialPillarsInteractiveVisual />}
       {module.econDiagram === 'financial_ecosystem' && <FinancialEcosystemInteractiveVisual />}
+      {module.econDiagram === 'business_entities' && <BusinessEntitiesInteractiveVisual />}
+      {module.econDiagram === 'lorenz_gini' && <LorenzGiniInteractiveVisual />}
+      {module.econDiagram === 'growth_development' && <GrowthDevelopmentInteractiveVisual />}
+      {module.econDiagram === 'labor_unemployment' && <LaborUnemploymentInteractiveVisual />}
+      {module.econDiagram === 'inflation_ihk' && <InflationIhkInteractiveVisual />}
+      {module.econDiagram === 'monetary_fiscal' && <MonetaryFiscalInteractiveVisual />}
+      {module.econDiagram === 'international_trade' && <InternationalTradeInteractiveVisual />}
 
       {/* Ringkasan Tahapan & Analisis Estetika (Buku Seni Budaya & Ekonomi) */}
       {module.artCards && module.artCards.length > 0 && (

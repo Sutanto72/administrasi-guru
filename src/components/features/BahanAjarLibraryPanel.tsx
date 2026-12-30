@@ -489,7 +489,7 @@ export function BahanAjarLibraryPanel({
                         : subject === 'Seni Budaya'
                           ? '8 buku bergambar (Kelas XII)'
                           : subject === 'Ekonomi'
-                            ? '7 buku bergambar (Kelas X Ganjil & Genap)'
+                            ? '15 buku bergambar (Kelas X–XI)'
                             : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
@@ -854,9 +854,11 @@ export function BahanAjarLibraryPanel({
                         {isArtShelf
                           ? 'Pilih 1 dari 4 Cabang Seni Budaya (Siap Publikasi)'
                           : isEconShelf
-                            ? effectiveSemester === 'Genap'
-                              ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
-                              : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
+                            ? effectiveGrade === 'XI'
+                              ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`
+                              : effectiveSemester === 'Genap'
+                                ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
+                                : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
                             : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
                       </h4>
                     </div>
@@ -916,7 +918,7 @@ export function BahanAjarLibraryPanel({
                   </div>
                   <div
                     className={`grid gap-3 sm:grid-cols-2 ${
-                      visibleBooks.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+                      visibleBooks.length === 3 || visibleBooks.length === 5 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
                     }`}
                   >
                     {visibleBooks.map((book) => {

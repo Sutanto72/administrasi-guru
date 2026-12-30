@@ -14,7 +14,12 @@ export type PkwuBookField =
   | 'Bab 4'
   | 'Tema 1'
   | 'Tema 2'
-  | 'Tema 3';
+  | 'Tema 3'
+  | 'Topik 1'
+  | 'Topik 2'
+  | 'Topik 3'
+  | 'Topik 4'
+  | 'Topik 5';
 export type PkwuCoverKey =
   | 'kerajinan'
   | 'rekayasa'
@@ -54,7 +59,15 @@ export type PkwuCoverKey =
   | 'ekonomi_x_ganjil_bab4'
   | 'ekonomi_x_genap_tema1'
   | 'ekonomi_x_genap_tema2'
-  | 'ekonomi_x_genap_tema3';
+  | 'ekonomi_x_genap_tema3'
+  | 'ekonomi_xi_ganjil_topik1'
+  | 'ekonomi_xi_ganjil_topik2'
+  | 'ekonomi_xi_ganjil_topik3'
+  | 'ekonomi_xi_ganjil_topik4'
+  | 'ekonomi_xi_ganjil_topik5'
+  | 'ekonomi_xi_genap_topik1'
+  | 'ekonomi_xi_genap_topik2'
+  | 'ekonomi_xi_genap_topik3';
 
 export interface BahanAjarSection {
   heading: string;
@@ -159,7 +172,14 @@ export interface BahanAjarModule {
     | 'equilibrium'
     | 'payment_flow'
     | 'financial_pillars'
-    | 'financial_ecosystem';
+    | 'financial_ecosystem'
+    | 'business_entities'
+    | 'lorenz_gini'
+    | 'growth_development'
+    | 'labor_unemployment'
+    | 'inflation_ihk'
+    | 'monetary_fiscal'
+    | 'international_trade';
 }
 
 export interface BahanAjarSeedEntry {

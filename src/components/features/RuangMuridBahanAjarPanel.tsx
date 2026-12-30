@@ -413,7 +413,10 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                 <button
                   key={grd}
                   type="button"
-                  onClick={() => setActiveGradeFilter(grd)}
+                  onClick={() => {
+                    setActiveGradeFilter(grd);
+                    if (selectedSubject === 'Ekonomi') setActiveFieldFilter('Semua');
+                  }}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     active
                       ? 'border-slate-900 bg-slate-900 text-white'
@@ -450,11 +453,19 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
             {(selectedSubject === 'Seni Budaya'
               ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
               : selectedSubject === 'Ekonomi'
-                ? activeSemesterFilter === 'Ganjil'
-                  ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                  : activeSemesterFilter === 'Genap'
-                    ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
-                    : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
+                ? activeGradeFilter === 'XI'
+                  ? activeSemesterFilter === 'Genap'
+                    ? (['Semua', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
+                    : (['Semua', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
+                  : activeGradeFilter === 'X'
+                    ? activeSemesterFilter === 'Ganjil'
+                      ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
+                      : activeSemesterFilter === 'Genap'
+                        ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
+                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
+                    : activeSemesterFilter === 'Genap'
+                      ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
+                      : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
                 : (['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const)
             ).map((field) => {
               const active = activeFieldFilter === field;
@@ -473,11 +484,13 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                     ? selectedSubject === 'Seni Budaya'
                       ? 'Semua Cabang'
                       : selectedSubject === 'Ekonomi'
-                        ? activeSemesterFilter === 'Genap'
-                          ? 'Semua Tema'
-                          : activeSemesterFilter === 'Ganjil'
-                            ? 'Semua Bab'
-                            : 'Semua Bab & Tema'
+                        ? activeGradeFilter === 'XI'
+                          ? 'Semua Topik'
+                          : activeSemesterFilter === 'Genap'
+                            ? 'Semua Tema'
+                            : activeGradeFilter === 'X' && activeSemesterFilter === 'Ganjil'
+                              ? 'Semua Bab'
+                              : 'Semua Bab / Topik'
                         : 'Semua Bidang'
                     : selectedSubject === 'Seni Budaya' || selectedSubject === 'Ekonomi'
                       ? field

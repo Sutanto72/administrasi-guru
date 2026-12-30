@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Copy, Check, Loader2, LogIn, UserPlus, Shield } from 'lucide-react';
-import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { apiFetch, setAccessToken } from '../../lib/api';
 import { CLASSROOM_NAMES, SUBJECT_NAMES, TEACHER_ROLE_OPTIONS } from '../../lib/constants';
 import { MENU_THEMES } from '../../lib/menuColors';
@@ -22,7 +21,6 @@ interface LoginPageProps {
 type RoleTab = 'tu' | 'guru' | 'murid';
 
 export function LoginPage({ systemStatus, onLoginSuccess, onOpenSetup }: LoginPageProps) {
-  const { isConnected: isDriveConnected, connect: connectDrive } = useGoogleDrive();
   const [roleTab, setRoleTab] = useState<RoleTab>('guru');
   const [mode, setMode] = useState<'login' | 'activate'>('login');
   const [loading, setLoading] = useState(false);
@@ -101,9 +99,6 @@ export function LoginPage({ systemStatus, onLoginSuccess, onOpenSetup }: LoginPa
       };
       if (paired.official) {
         savePreferredLoginGuru(paired.official);
-      }
-      if (!isDriveConnected) {
-        void connectDrive({ silent: true });
       }
       onLoginSuccess(enrichedUser);
     } catch (err) {

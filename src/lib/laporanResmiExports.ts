@@ -286,14 +286,16 @@ export function buildLaporanWaliKelasPdfBlob(data: LaporanWaliKelasData): {
 
 export function exportLaporanWaliKelasPdf(data: LaporanWaliKelasData) {
   const { blob, fileName } = buildLaporanWaliKelasPdfBlob(data);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Laporan Wali Kelas ${data.className}`,
     subtitle: `${data.teacherName} · TP ${data.academicYear}`,
     fileName,
     mimeType: 'application/pdf',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export async function buildLaporanWaliKelasWordBlob(data: LaporanWaliKelasData): Promise<{
@@ -394,14 +396,16 @@ export async function buildLaporanWaliKelasWordBlob(data: LaporanWaliKelasData):
 
 export async function exportLaporanWaliKelasWord(data: LaporanWaliKelasData) {
   const { blob, fileName } = await buildLaporanWaliKelasWordBlob(data);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Laporan Wali Kelas ${data.className}`,
     subtitle: `${data.teacherName} · Word`,
     fileName,
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 // =============================================================================
@@ -588,14 +592,16 @@ export function buildLaporanGuruPiketPdfBlob(
 
 export function exportLaporanGuruPiketPdf(data: LaporanGuruPiketData, tugasState: PembagianTugasState) {
   const { blob, fileName } = buildLaporanGuruPiketPdfBlob(data, tugasState);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `${data.title} — ${data.periodLabel}`,
     subtitle: `${data.coordinatorName} · TP ${data.academicYear}`,
     fileName,
     mimeType: 'application/pdf',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export async function buildLaporanGuruPiketWordBlob(
@@ -682,14 +688,16 @@ export async function buildLaporanGuruPiketWordBlob(
 
 export async function exportLaporanGuruPiketWord(data: LaporanGuruPiketData, tugasState: PembagianTugasState) {
   const { blob, fileName } = await buildLaporanGuruPiketWordBlob(data, tugasState);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `${data.title} — ${data.periodLabel}`,
     subtitle: `${data.coordinatorName} · Word`,
     fileName,
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export function getDefaultWaliKelasName(state: PembagianTugasState, className: string): {

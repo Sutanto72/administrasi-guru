@@ -181,7 +181,7 @@ export function exportKartuKendaliPdf(params: {
 
   const safeName = studentName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32);
   const fileName = `kartu_kendali_${safeName}_sman2bb.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Kartu Kendali Pelanggaran — ${studentName}`,
     subtitle: `Kelas ${className} · Total ${totalViolationPoints} poin`,
     fileName,
@@ -189,7 +189,9 @@ export function exportKartuKendaliPdf(params: {
     blob: doc.output('blob'),
     summaryText: `Status Pembinaan: ${esc.statusLabel}`,
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }
 
 /**
@@ -304,7 +306,7 @@ export function exportSuratPembinaanPdf(params: {
 
   const safeName = studentName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32);
   const fileName = `surat_pembinaan_${safeName}_sman2bb.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `${suratHeading} — ${studentName}`,
     subtitle: `Kelas ${className} · Total ${totalViolationPoints} poin`,
     fileName,
@@ -312,5 +314,7 @@ export function exportSuratPembinaanPdf(params: {
     blob: doc.output('blob'),
     summaryText: step ? `${step.prosesLabel} — ${step.callLabel} (${step.handlerLabel})` : 'Pembinaan Siswa',
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }

@@ -11,9 +11,11 @@ import {
   Mail,
   MessageCircle,
   Share2,
+  Smartphone,
   X,
 } from 'lucide-react';
 import { saveAs } from 'file-saver';
+import { useDeviceStorage } from '../../contexts/DeviceStorageContext';
 import { useDocumentShare } from '../../contexts/DocumentShareContext';
 import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { SCHOOL_IDENTITY } from '../../lib/constants';
@@ -49,13 +51,24 @@ export function DocumentShareOverlay() {
   const {
     activeDoc,
     recentDocs,
+    isSaveChooserOpen,
     isModalOpen,
     isToastVisible,
+    closeSaveChooser,
+    showSavedToast,
     openShareModal,
     closeShareModal,
     dismissToast,
   } = useDocumentShare();
-  const { isConnected: isDriveConnected, userEmail: driveEmail, markUnauthorized } = useGoogleDrive();
+  const {
+    isConnected: isDriveConnected,
+    userEmail: driveEmail,
+    rememberedEmail,
+    isConnecting: isDriveConnecting,
+    connect: connectDrive,
+    markUnauthorized,
+  } = useGoogleDrive();
+  const { saveToDevice } = useDeviceStorage();
 
   const [emailTo, setEmailTo] = useState('');
   const [waPhone, setWaPhone] = useState('');
@@ -63,10 +76,13 @@ export function DocumentShareOverlay() {
   const [makePublicLink, setMakePublicLink] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const [savingToHp, setSavingToHp] = useState(false);
+  const [lastSavedLabel, setLastSavedLabel] = useState<string>('Dokumen Siap');
   const [driveCache, setDriveCache] = useState<
     Record<string, { fileId: string; url: string; isPublic: boolean }>
   >({});
   const [driveError, setDriveError] = useState('');
+  const [chooserError, setChooserError] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const currentDriveInfo = activeDoc ? driveCache[activeDoc.id] : undefined;
@@ -74,6 +90,7 @@ export function DocumentShareOverlay() {
   useEffect(() => {
     if (!activeDoc) return;
     setDriveError('');
+    setChooserError('');
     const lines = [
       `Yth. Bapak/Ibu,`,
       ``,
@@ -116,9 +133,40 @@ export function DocumentShareOverlay() {
     }
   }
 
-  async function handleUploadToDrive(doc: ExportedDocumentRecord) {
-    setUploading(true);
+  async function handleSaveToHpOnly(doc: ExportedDocumentRecord) {
+    setSavingToHp(true);
+    setChooserError('');
+    try {
+      const result = await saveToDevice(doc.blob, doc.fileName);
+      setLastSavedLabel(`Tersimpan di ${result.locationLabel}`);
+      showSavedToast();
+    } catch {
+      saveAs(doc.blob, doc.fileName);
+      setLastSavedLabel('Tersimpan di HP Anda');
+      showSavedToast();
+    } finally {
+      setSavingToHp(false);
+    }
+  }
+
+  async function handleUploadToDrive(doc: ExportedDocumentRecord, options?: { fromChooser?: boolean }) {
+    setChooserError('');
     setDriveError('');
+
+    // Hanya minta hubungkan Drive saat pengguna benar-benar memilih simpan ke Google Drive
+    if (!isDriveConnected) {
+      const ok = await connectDrive();
+      if (!ok) {
+        if (options?.fromChooser) {
+          setChooserError(
+            'Google Drive belum terhubung. Anda tetap bisa memilih "Simpan di HP Saya Saja".',
+          );
+        }
+        return;
+      }
+    }
+
+    setUploading(true);
     try {
       const lower = doc.title.toLowerCase();
       const category = lower.includes('notulen')
@@ -139,11 +187,20 @@ export function DocumentShareOverlay() {
         ...prev,
         [doc.id]: { fileId: uploaded.id, url, isPublic: makePublicLink },
       }));
+      if (options?.fromChooser) {
+        setLastSavedLabel('Tersimpan di Google Drive Saya');
+        showSavedToast();
+      }
     } catch (err) {
       if (isDriveUnauthorizedError(err)) {
         markUnauthorized();
       }
-      setDriveError(err instanceof Error ? err.message : 'Gagal mengunggah dokumen ke Google Drive.');
+      const message = err instanceof Error ? err.message : 'Gagal mengunggah dokumen ke Google Drive.';
+      if (options?.fromChooser) {
+        setChooserError(message);
+      } else {
+        setDriveError(message);
+      }
     } finally {
       setUploading(false);
     }
@@ -174,13 +231,114 @@ export function DocumentShareOverlay() {
 
   return (
     <>
-      {/* Floating Quick Share Toast after any download */}
-      {isToastVisible && !isModalOpen && (
+      {/* Dialog Pilihan Tujuan Simpan: Google Drive vs HP Saja */}
+      {isSaveChooserOpen && !isModalOpen && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="save-destination-title"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="min-w-0">
+                <h3 id="save-destination-title" className="text-base font-bold text-slate-900">
+                  Mau simpan di mana?
+                </h3>
+                <p className="mt-0.5 truncate text-xs text-slate-500">
+                  {getFileFormatBadge(activeDoc.fileName)} · {activeDoc.title} ({formatBytes(activeDoc.blob.size)})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={uploading || savingToHp || isDriveConnecting}
+                onClick={closeSaveChooser}
+                aria-label="Tutup pilihan simpan"
+                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 p-5">
+              <button
+                type="button"
+                disabled={uploading || savingToHp || isDriveConnecting}
+                onClick={() => void handleUploadToDrive(activeDoc, { fromChooser: true })}
+                className="flex w-full items-center gap-3.5 rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-left transition-colors hover:border-sky-400 hover:bg-sky-50 disabled:opacity-60 cursor-pointer"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-700 text-white">
+                  {uploading || isDriveConnecting ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Cloud className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    {uploading
+                      ? 'Menyimpan ke Google Drive...'
+                      : isDriveConnecting
+                        ? 'Menghubungkan Google Drive...'
+                        : '1. Simpan di Google Drive Saya'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {isDriveConnected && driveEmail
+                      ? `Langsung simpan ke ${driveEmail}`
+                      : rememberedEmail
+                        ? `Sambungkan 1 klik (${rememberedEmail}) & simpan`
+                        : 'Hubungkan sekali saja saat memilih ini'}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                disabled={uploading || savingToHp || isDriveConnecting}
+                onClick={() => void handleSaveToHpOnly(activeDoc)}
+                className="flex w-full items-center gap-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-left transition-colors hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-60 cursor-pointer"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white">
+                  {savingToHp ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Smartphone className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    {savingToHp ? 'Menyimpan ke HP...' : '2. Simpan di HP Saya Saja'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Langsung simpan di perangkat tanpa menghubungkan Drive
+                  </p>
+                </div>
+              </button>
+
+              {chooserError && <NoticeBanner variant="warning" message={chooserError} />}
+            </div>
+
+            <div className="flex justify-end border-t border-slate-100 px-5 py-3">
+              <button
+                type="button"
+                disabled={uploading || savingToHp || isDriveConnecting}
+                onClick={closeSaveChooser}
+                className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Quick Share Toast after saving */}
+      {isToastVisible && !isModalOpen && !isSaveChooserOpen && (
         <div className="no-print fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm rounded-lg border border-navy-900/20 bg-white p-3.5 shadow-xl">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                Dokumen Berhasil Diunduh
+                {lastSavedLabel}
               </p>
               <p className="mt-0.5 truncate text-xs font-bold text-navy-900">{activeDoc.title}</p>
               <p className="truncate text-[11px] text-slate-500">
@@ -205,6 +363,16 @@ export function DocumentShareOverlay() {
               <Share2 className="h-3.5 w-3.5" />
               <span>Kirim Email / WA / Drive</span>
             </button>
+            {currentDriveInfo?.url && (
+              <button
+                type="button"
+                onClick={() => saveAs(activeDoc.blob, activeDoc.fileName)}
+                className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Salinan HP</span>
+              </button>
+            )}
             <a
               href={waUrl}
               target="_blank"

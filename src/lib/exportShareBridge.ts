@@ -32,7 +32,7 @@ export function publishExportedDocument(params: {
   mimeType: string;
   blob: Blob;
   summaryText?: string;
-}): ExportedDocumentRecord {
+}): boolean {
   const record: ExportedDocumentRecord = {
     id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     title: params.title,
@@ -44,14 +44,16 @@ export function publishExportedDocument(params: {
     createdAt: new Date().toISOString(),
   };
   recentExports = [record, ...recentExports].slice(0, 10);
+  let handled = false;
   for (const listener of listeners) {
     try {
       listener(record);
+      handled = true;
     } catch {
       // ignore listener error so file download never breaks
     }
   }
-  return record;
+  return handled;
 }
 
 export function formatWhatsAppNumber(raw: string): string {

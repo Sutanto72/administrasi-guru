@@ -24,71 +24,56 @@ import { DeviceStorageProvider } from './contexts/DeviceStorageContext';
 import { AppSessionProvider } from './contexts/AppSessionContext';
 import { DocumentShareProvider } from './contexts/DocumentShareContext';
 import { DocumentShareOverlay } from './components/ui/DocumentShareOverlay';
+import { GoogleDriveFirstLoginModal } from './components/ui/GoogleDriveFirstLoginModal';
 import { StudentPointAlertModal } from './components/ui/StudentPointAlertModal';
 import { GuruAnnouncementAlertModal } from './components/ui/GuruAnnouncementAlertModal';
 import { useDeviceStorage } from './contexts/DeviceStorageContext';
 import { useGoogleDrive } from './contexts/GoogleDriveContext';
 
 function StorageStatusButton({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
-  const { isConnected, isConnecting, rememberedEmail, connect } = useGoogleDrive();
+  const { isConnected, rememberedEmail } = useGoogleDrive();
   const { mode: deviceMode, folderName } = useDeviceStorage();
   const hpLabel = deviceMode === 'folder' && folderName ? `Folder: ${folderName}` : 'HP Aktif';
 
   return (
     <button
       type="button"
-      disabled={isConnecting}
-      onClick={() => {
-        if (isConnected) {
-          onOpenDrivePage();
-        } else {
-          void connect();
-        }
-      }}
+      onClick={onOpenDrivePage}
       title={
         isConnected
           ? `Google Drive & penyimpanan HP terhubung (${hpLabel})`
           : rememberedEmail
-            ? `Klik untuk menyambungkan ulang Google Drive (${rememberedEmail})`
-            : 'Klik untuk menghubungkan Google Drive pribadi Anda'
+            ? `Akun Google Drive diingat (${rememberedEmail}) — buka pengaturan penyimpanan`
+            : 'Pengaturan penyimpanan HP & Google Drive (opsional)'
       }
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
         isConnected
           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-          : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+          : rememberedEmail
+            ? 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
       }`}
     >
       <Cloud className="h-3.5 w-3.5 shrink-0" />
       <span>
-        {isConnecting
-          ? 'Menghubungkan Drive...'
-          : isConnected
-            ? `Drive & ${hpLabel}`
-            : rememberedEmail
-              ? `Sambung Drive · ${hpLabel}`
-              : `Hubungkan Drive · ${hpLabel}`}
+        {isConnected
+          ? `Drive & ${hpLabel}`
+          : rememberedEmail
+            ? `Drive Diingat · ${hpLabel}`
+            : `Penyimpanan ${hpLabel}`}
       </span>
     </button>
   );
 }
 
 function AutoStorageConnectStrip({ onOpenDrivePage }: { onOpenDrivePage: () => void }) {
-  const {
-    isConnected,
-    isChecking,
-    isConnecting,
-    rememberedEmail,
-    connect,
-    switchAccount,
-    authNotice,
-    clearNotice,
-  } = useGoogleDrive();
+  const { authNotice, clearNotice } = useGoogleDrive();
   const { folderName, pendingFolderPermission, activateSavedFolder, isConnecting: folderConnecting } =
     useDeviceStorage();
   const [dismissed, setDismissed] = useState(false);
 
-  if (isChecking || dismissed) return null;
-  if (isConnected && !pendingFolderPermission && !authNotice) return null;
+  if (dismissed) return null;
+  if (!pendingFolderPermission && !authNotice) return null;
 
   return (
     <div className="no-print border-b border-sky-200 bg-sky-50/80">
@@ -100,22 +85,8 @@ function AutoStorageConnectStrip({ onOpenDrivePage }: { onOpenDrivePage: () => v
               Folder perangkat <strong className="text-navy-900">{folderName}</strong> terdeteksi kembali.
             </span>
           ) : null}
-          {!isConnected && (
-            <span>
-              {authNotice ? (
-                <span className="text-amber-900 font-medium">{authNotice}</span>
-              ) : rememberedEmail ? (
-                <>
-                  Penyimpanan HP <strong>otomatis aktif</strong>. Sambungkan kembali Google Drive (
-                  <strong className="text-navy-900">{rememberedEmail}</strong>) dengan 1 klik.
-                </>
-              ) : (
-                <>
-                  Penyimpanan HP <strong>otomatis aktif</strong>. Hubungkan Google Drive pribadi agar dokumen &amp;
-                  laporan ikut tersimpan otomatis di akun Anda.
-                </>
-              )}
-            </span>
+          {authNotice && (
+            <span className="text-amber-900 font-medium">{authNotice}</span>
           )}
         </div>
 
@@ -129,32 +100,6 @@ function AutoStorageConnectStrip({ onOpenDrivePage }: { onOpenDrivePage: () => v
             >
               {folderConnecting ? 'Mengaktifkan...' : 'Aktifkan Folder HP'}
             </button>
-          )}
-          {!isConnected && (
-            <>
-              <button
-                type="button"
-                disabled={isConnecting}
-                onClick={() => void connect()}
-                className="rounded-md bg-navy-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-navy-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
-              >
-                {isConnecting
-                  ? 'Menghubungkan...'
-                  : rememberedEmail
-                    ? 'Sambung Lagi (1 Klik)'
-                    : 'Hubungkan Google Drive'}
-              </button>
-              {rememberedEmail && (
-                <button
-                  type="button"
-                  disabled={isConnecting}
-                  onClick={() => void switchAccount()}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
-                >
-                  Ganti Akun
-                </button>
-              )}
-            </>
           )}
           <button
             type="button"
@@ -171,7 +116,7 @@ function AutoStorageConnectStrip({ onOpenDrivePage }: { onOpenDrivePage: () => v
             }}
             className="rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
           >
-            Nanti
+            Tutup
           </button>
         </div>
       </div>
@@ -559,6 +504,7 @@ export default function App() {
           navigate('ruang-guru');
         }}
       />
+      <GoogleDriveFirstLoginModal user={user} />
       <DocumentShareOverlay />
     </div>
     </DocumentShareProvider>

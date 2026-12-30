@@ -9,6 +9,8 @@ import {
   saveDriveUserHint,
 } from '../lib/googleDrive';
 
+type DrivePromptPref = 'unset' | 'later' | 'connected';
+
 type GoogleDriveContextValue = {
   isConnected: boolean;
   isChecking: boolean;
@@ -19,6 +21,8 @@ type GoogleDriveContextValue = {
   rememberedEmail: string | null;
   rememberedName: string | null;
   hasRememberedAccount: boolean;
+  promptPref: DrivePromptPref;
+  chooseConnectLater: () => void;
   autoSaveEnabled: boolean;
   setAutoSaveEnabled: (value: boolean) => void;
   authNotice: string | null;
@@ -31,6 +35,27 @@ type GoogleDriveContextValue = {
 };
 
 const AUTO_SAVE_PREF_KEY = 'sman2bb_drive_autosave_pref';
+const DRIVE_PROMPT_PREF_KEY = 'sman2bb_drive_prompt_pref_v1';
+
+function loadDrivePromptPref(hasHint: boolean): DrivePromptPref {
+  try {
+    const saved = window.localStorage.getItem(DRIVE_PROMPT_PREF_KEY);
+    if (saved === 'later' || saved === 'connected' || saved === 'unset') {
+      return hasHint ? 'connected' : saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return hasHint ? 'connected' : 'unset';
+}
+
+function saveDrivePromptPref(pref: DrivePromptPref): void {
+  try {
+    window.localStorage.setItem(DRIVE_PROMPT_PREF_KEY, pref);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const GoogleDriveContext = createContext<GoogleDriveContextValue | null>(null);
 
@@ -44,6 +69,9 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [rememberedEmail, setRememberedEmail] = useState<string | null>(initialHint?.email || null);
   const [rememberedName, setRememberedName] = useState<string | null>(initialHint?.displayName || null);
+  const [promptPref, setPromptPref] = useState<DrivePromptPref>(() =>
+    loadDrivePromptPref(Boolean(initialHint?.email)),
+  );
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [autoSaveEnabled, setAutoSaveEnabledState] = useState<boolean>(() => {
     try {
@@ -70,6 +98,8 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
             photoURL: user.photoURL || null,
           });
         }
+        setPromptPref('connected');
+        saveDrivePromptPref('connected');
         setIsChecking(false);
       },
       () => {
@@ -80,10 +110,19 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
         setUserPhoto(null);
         setRememberedEmail(hint?.email || null);
         setRememberedName(hint?.displayName || null);
+        if (hint?.email) {
+          setPromptPref('connected');
+        }
         setIsChecking(false);
       },
     );
     return unsubscribe;
+  }, []);
+
+  const chooseConnectLater = useCallback(() => {
+    setPromptPref('later');
+    saveDrivePromptPref('later');
+    setAuthNotice(null);
   }, []);
 
   const setAutoSaveEnabled = useCallback((value: boolean) => {
@@ -114,6 +153,8 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
           setRememberedEmail(user.email);
           setRememberedName(user.displayName || null);
         }
+        setPromptPref('connected');
+        saveDrivePromptPref('connected');
         return true;
       } catch (err) {
         if (!options?.silent) {
@@ -157,6 +198,8 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
       setUserPhoto(null);
       setRememberedEmail(null);
       setRememberedName(null);
+      setPromptPref('later');
+      saveDrivePromptPref('later');
       setAuthNotice(null);
     }
   }, []);
@@ -183,6 +226,8 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
         rememberedEmail,
         rememberedName,
         hasRememberedAccount: Boolean(rememberedEmail),
+        promptPref,
+        chooseConnectLater,
         autoSaveEnabled,
         setAutoSaveEnabled,
         authNotice,

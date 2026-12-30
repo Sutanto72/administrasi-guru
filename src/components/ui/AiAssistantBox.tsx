@@ -17,7 +17,6 @@ import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { apiFetch } from '../../lib/api';
 import { exportDocumentToPdf, exportDocumentToWord } from '../../lib/exports';
 import { isDriveUnauthorizedError, uploadBlobToUserDrive } from '../../lib/googleDrive';
-import { GoogleDriveButton } from './GoogleDriveButton';
 import { NoticeBanner } from './NoticeBanner';
 
 interface AiSourceLink {
@@ -271,7 +270,12 @@ export function AiAssistantBox({
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState('');
   const [sources, setSources] = useState<AiSourceLink[]>([]);
-  const { isConnected: isDriveConnected, autoSaveEnabled: driveAutoSave, markUnauthorized } = useGoogleDrive();
+  const {
+    isConnected: isDriveConnected,
+    autoSaveEnabled: driveAutoSave,
+    connect: connectDrive,
+    markUnauthorized,
+  } = useGoogleDrive();
   const { isReady: isDeviceReady, saveToDevice } = useDeviceStorage();
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -281,6 +285,10 @@ export function AiAssistantBox({
   const [driveError, setDriveError] = useState('');
 
   async function uploadDraftToDrive(content: string, promptText: string) {
+    if (!isDriveConnected) {
+      const ok = await connectDrive();
+      if (!ok) return;
+    }
     setDriveStatus('uploading');
     setDriveError('');
     try {
@@ -524,7 +532,7 @@ export function AiAssistantBox({
                 <ExternalLink className="h-3 w-3 shrink-0" />
               </a>
             )}
-            {isDriveConnected && driveStatus !== 'saved' && driveStatus !== 'uploading' && (
+            {driveStatus !== 'saved' && driveStatus !== 'uploading' && (
               <button
                 type="button"
                 onClick={() => void uploadDraftToDrive(result, prompt.trim())}
@@ -534,7 +542,6 @@ export function AiAssistantBox({
                 <span>Simpan ke Google Drive Saya</span>
               </button>
             )}
-            {!isDriveConnected && <GoogleDriveButton label="Hubungkan Google Drive" compact />}
           </div>
           {driveStatus === 'error' && driveError && (
             <NoticeBanner variant="warning" message={driveError} />

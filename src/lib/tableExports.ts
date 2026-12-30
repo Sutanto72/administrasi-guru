@@ -18,14 +18,16 @@ export function exportRowsToExcel(
   const blob = new Blob([arrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: sheetName,
     subtitle: `${rows.length} baris data`,
     fileName: outName,
     mimeType: blob.type,
     blob,
   });
-  XLSX.writeFile(wb, outName);
+  if (!handled) {
+    XLSX.writeFile(wb, outName);
+  }
 }
 
 export function exportTableToPdf(options: {
@@ -64,12 +66,14 @@ export function exportTableToPdf(options: {
   }
 
   const outName = options.filename.endsWith('.pdf') ? options.filename : `${options.filename}.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: options.title,
     subtitle: options.subtitle,
     fileName: outName,
     mimeType: 'application/pdf',
     blob: doc.output('blob'),
   });
-  doc.save(outName);
+  if (!handled) {
+    doc.save(outName);
+  }
 }

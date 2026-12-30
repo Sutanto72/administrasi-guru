@@ -261,14 +261,16 @@ export function buildJadwalMasterPdfBlob(state: PembagianTugasState): {
 
 export function exportJadwalMasterPdf(state: PembagianTugasState) {
   const { blob, fileName } = buildJadwalMasterPdfBlob(state);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Jadwal Pelajaran ${state.semesterLabel} TP ${state.academicYear} (Revisi ${state.revisionCode})`,
     subtitle: `Mode: ${state.activeScheduleMode === 'ramadhan' ? 'Ramadhan' : 'Reguler'} · ${state.teachers.length} guru · ${JADWAL_CLASSES.length} kelas`,
     fileName,
     mimeType: 'application/pdf',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export function exportJadwalMasterExcel(state: PembagianTugasState) {
@@ -318,14 +320,16 @@ export function exportJadwalMasterExcel(state: PembagianTugasState) {
   const blob = new Blob([ab], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Excel Pembagian Tugas & Jadwal (${state.revisionCode})`,
     subtitle: `${state.teachers.length} guru · ${state.activeScheduleMode === 'ramadhan' ? 'Ramadhan' : 'Reguler'}`,
     fileName,
     mimeType: blob.type,
     blob,
   });
-  XLSX.writeFile(wb, fileName);
+  if (!handled) {
+    XLSX.writeFile(wb, fileName);
+  }
 }
 
 export async function exportTugasTambahanPdf(state: PembagianTugasState) {
@@ -409,14 +413,16 @@ export async function exportTugasTambahanPdf(state: PembagianTugasState) {
   });
 
   const fileName = `Pembagian_Tugas_Tambahan_SMAN2BB_${state.revisionCode}.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Pembagian Tugas Tambahan Guru (${state.revisionCode})`,
     subtitle: `Waka, Wali Kelas, & Guru Piket · ${SCHOOL_IDENTITY.schoolName}`,
     fileName,
     mimeType: 'application/pdf',
     blob: doc.output('blob'),
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }
 
 export async function exportTugasTambahanWord(state: PembagianTugasState) {
@@ -520,14 +526,16 @@ export async function exportTugasTambahanWord(state: PembagianTugasState) {
 
   const blob = await Packer.toBlob(doc);
   const fileName = `Pembagian_Tugas_Tambahan_SMAN2BB_${state.revisionCode}.docx`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Pembagian Tugas Tambahan Guru (${state.revisionCode})`,
     subtitle: 'Dokumen Microsoft Word',
     fileName,
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export function buildJadwalWhatsAppMessage(state: PembagianTugasState): string {

@@ -209,7 +209,7 @@ export function buildPerjanjianPdfBlob(
 
 export function exportPerjanjianPdf(data: SuratPerjanjianData, options?: { includePhotos?: boolean }) {
   const { blob, fileName } = buildPerjanjianPdfBlob(data, options);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Surat Perjanjian Bermaterai — ${data.studentName}`,
     subtitle: `Kelas ${data.className} · ${data.agreementDate}`,
     fileName,
@@ -217,7 +217,9 @@ export function exportPerjanjianPdf(data: SuratPerjanjianData, options?: { inclu
     blob,
     summaryText: (data.violationSummary || data.statementPoints || '').slice(0, 180),
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export async function buildPerjanjianWordBlob(data: SuratPerjanjianData): Promise<{ blob: Blob; fileName: string }> {
@@ -375,7 +377,7 @@ export async function buildPerjanjianWordBlob(data: SuratPerjanjianData): Promis
 
 export async function exportPerjanjianWord(data: SuratPerjanjianData) {
   const { blob, fileName } = await buildPerjanjianWordBlob(data);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Surat Perjanjian Bermaterai — ${data.studentName}`,
     subtitle: `Kelas ${data.className} · ${data.agreementDate}`,
     fileName,
@@ -383,5 +385,7 @@ export async function exportPerjanjianWord(data: SuratPerjanjianData) {
     blob,
     summaryText: (data.violationSummary || data.statementPoints || '').slice(0, 180),
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }

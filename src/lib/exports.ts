@@ -531,14 +531,16 @@ export function exportDocumentToPdf(
   const safeName = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 48);
   const fileName = `${safeName}_sman2_buay_bahuga.pdf`;
   const pdfBlob = doc.output('blob');
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title,
     subtitle,
     fileName,
     mimeType: 'application/pdf',
     blob: pdfBlob,
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }
 
 export async function exportDocumentToWord(
@@ -620,14 +622,16 @@ export async function exportDocumentToWord(
   const blob = await Packer.toBlob(doc);
   const safeName = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 48);
   const fileName = `${safeName}_sman2_buay_bahuga.docx`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title,
     subtitle,
     fileName,
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     blob,
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export function exportParentSummonsPdf(summons: {
@@ -696,7 +700,7 @@ export function exportParentSummonsPdf(summons: {
   doc.text(`NIP. ${summons.signatoryNip || '____________________'}`, pageWidth - 75, finalY + 66);
 
   const fileName = `Surat_Panggilan_${summons.studentName.replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Surat Panggilan Orang Tua — ${summons.studentName}`,
     subtitle: `Kelas ${summons.className}`,
     fileName,
@@ -704,7 +708,9 @@ export function exportParentSummonsPdf(summons: {
     blob: doc.output('blob'),
     summaryText: summons.reason,
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }
 
 export function exportLeavePermissionPdf(permit: {
@@ -792,7 +798,7 @@ export function exportLeavePermissionPdf(permit: {
 
   const safeName = permit.studentName.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 40);
   const fileName = `Surat_Izin_Pulang_${safeName}_${permit.leaveDate}.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Surat Izin Pulang — ${permit.studentName}`,
     subtitle: `Kelas ${permit.className} · ${permit.leaveDate}`,
     fileName,
@@ -800,7 +806,9 @@ export function exportLeavePermissionPdf(permit: {
     blob: doc.output('blob'),
     summaryText: `Keperluan: ${permit.purpose} (${permit.destination})`,
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }
 
 export function exportAgreementOrMinutesPdf(docData: {
@@ -877,12 +885,14 @@ export function exportAgreementOrMinutesPdf(docData: {
 
   const safeName = docData.studentName.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 40);
   const fileName = `${docData.docTitle.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 28)}_${safeName}.pdf`;
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `${docData.docTitle} — ${docData.studentName}`,
     subtitle: `Kelas ${docData.className} · ${docData.dateText}`,
     fileName,
     mimeType: 'application/pdf',
     blob: doc.output('blob'),
   });
-  doc.save(fileName);
+  if (!handled) {
+    doc.save(fileName);
+  }
 }

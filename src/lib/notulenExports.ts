@@ -175,7 +175,7 @@ export function buildNotulenPdfBlob(
 
 export function exportNotulenPdf(data: NotulenRapatData, options?: { includePhotos?: boolean }) {
   const { blob, fileName } = buildNotulenPdfBlob(data, options);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Notulen: ${data.title}`,
     subtitle: `${data.meetingType} · ${data.meetingDate}`,
     fileName,
@@ -183,7 +183,9 @@ export function exportNotulenPdf(data: NotulenRapatData, options?: { includePhot
     blob,
     summaryText: (data.keputusan || data.pembahasan || '').slice(0, 180),
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }
 
 export async function buildNotulenWordBlob(data: NotulenRapatData): Promise<{ blob: Blob; fileName: string }> {
@@ -327,7 +329,7 @@ export async function buildNotulenWordBlob(data: NotulenRapatData): Promise<{ bl
 
 export async function exportNotulenWord(data: NotulenRapatData) {
   const { blob, fileName } = await buildNotulenWordBlob(data);
-  publishExportedDocument({
+  const handled = publishExportedDocument({
     title: `Notulen: ${data.title}`,
     subtitle: `${data.meetingType} · ${data.meetingDate}`,
     fileName,
@@ -335,5 +337,7 @@ export async function exportNotulenWord(data: NotulenRapatData) {
     blob,
     summaryText: (data.keputusan || data.pembahasan || '').slice(0, 180),
   });
-  saveAs(blob, fileName);
+  if (!handled) {
+    saveAs(blob, fileName);
+  }
 }

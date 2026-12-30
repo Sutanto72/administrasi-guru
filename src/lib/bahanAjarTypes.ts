@@ -8,7 +8,15 @@ export type PkwuCoverKey =
   | 'kerajinan_genap'
   | 'rekayasa_genap'
   | 'budidaya_genap'
-  | 'pengolahan_genap';
+  | 'pengolahan_genap'
+  | 'kerajinan_xi_ganjil'
+  | 'rekayasa_xi_ganjil'
+  | 'budidaya_xi_ganjil'
+  | 'pengolahan_xi_ganjil'
+  | 'kerajinan_xi_genap'
+  | 'rekayasa_xi_genap'
+  | 'budidaya_xi_genap'
+  | 'pengolahan_xi_genap';
 
 export interface BahanAjarSection {
   heading: string;
@@ -58,6 +66,13 @@ export interface BahanAjarMarketingData {
   }>;
 }
 
+export interface BahanAjarSwotData {
+  strength: string[];
+  weakness: string[];
+  opportunity: string[];
+  threat: string[];
+}
+
 export interface BahanAjarModule {
   id: string;
   subjectName: string;
@@ -77,6 +92,7 @@ export interface BahanAjarModule {
   sourceLabel?: string;
   isAiGenerated?: boolean;
   bookField?: PkwuBookField;
+  bookGrade?: 'X' | 'XI' | 'XII';
   bookTheme?: string;
   bookSubtitle?: string;
   coverKey?: PkwuCoverKey;
@@ -85,6 +101,8 @@ export interface BahanAjarModule {
   productionSteps?: BahanAjarProductionStep[];
   hppData?: BahanAjarHppData;
   marketingData?: BahanAjarMarketingData;
+  swotData?: BahanAjarSwotData;
+  reportChecklist?: string[];
 }
 
 export interface BahanAjarSeedEntry {

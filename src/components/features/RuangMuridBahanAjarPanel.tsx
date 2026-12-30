@@ -32,6 +32,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
   const [loading, setLoading] = useState(true);
   const [showAcuan, setShowAcuan] = useState(true);
   const [activeFieldFilter, setActiveFieldFilter] = useState<'Semua' | PkwuBookField>('Semua');
+  const [activeGradeFilter, setActiveGradeFilter] = useState<'Semua' | 'X' | 'XI'>('Semua');
   const [activeSemesterFilter, setActiveSemesterFilter] = useState<'Semua' | 'Ganjil' | 'Genap'>('Semua');
   const [activeModule, setActiveModule] = useState<BahanAjarModule | null>(null);
 
@@ -66,6 +67,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
   useEffect(() => {
     setActiveModule(null);
     setActiveFieldFilter('Semua');
+    setActiveGradeFilter('Semua');
     setActiveSemesterFilter('Semua');
     setNotice(null);
     void loadPublished();
@@ -96,11 +98,12 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         return combined.filter((m) => {
           const fieldMatch = activeFieldFilter === 'Semua' || m.bookField === activeFieldFilter;
           const semMatch = activeSemesterFilter === 'Semua' || m.semester === activeSemesterFilter;
-          return fieldMatch && semMatch;
+          const gradeMatch = activeGradeFilter === 'Semua' || (m.bookGrade || 'X') === activeGradeFilter;
+          return fieldMatch && semMatch && gradeMatch;
         });
       }
       return combined;
-    }, [published, acuanModules, showAcuan, selectedSubject, activeFieldFilter, activeSemesterFilter]);
+    }, [published, acuanModules, showAcuan, selectedSubject, activeFieldFilter, activeSemesterFilter, activeGradeFilter]);
 
   function openReader(mod: BahanAjarModule) {
     setActiveModule(mod);
@@ -398,6 +401,24 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
       {selectedSubject === 'Prakarya dan Kewirausahaan' && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
+            {(['Semua', 'X', 'XI'] as const).map((grd) => {
+              const active = activeGradeFilter === grd;
+              return (
+                <button
+                  key={grd}
+                  type="button"
+                  onClick={() => setActiveGradeFilter(grd)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {grd === 'Semua' ? 'Semua Kelas' : `Kelas ${grd}`}
+                </button>
+              );
+            })}
+            <span className="mx-0.5 h-4 w-px bg-slate-300" />
             {(['Semua', 'Ganjil', 'Genap'] as const).map((sem) => {
               const active = activeSemesterFilter === sem;
               return (

@@ -67,6 +67,9 @@ export function BahanAjarLibraryPanel({
   user,
 }: BahanAjarLibraryPanelProps) {
   const [panelMode, setPanelMode] = useState<PanelMode>('kelola');
+  const [pkwuShelfGrade, setPkwuShelfGrade] = useState<'X' | 'XI'>(
+    selectedGrade === 'XI' ? 'XI' : 'X',
+  );
   const [pkwuShelfSemester, setPkwuShelfSemester] = useState<'Ganjil' | 'Genap'>(selectedSemester);
   const [modules, setModules] = useState<BahanAjarModule[]>(() =>
     loadDraftBahanAjar(selectedSubject),
@@ -106,18 +109,27 @@ export function BahanAjarLibraryPanel({
   const stats = useMemo(() => getBahanAjarSummaryStats(), []);
 
   useEffect(() => {
+    if (selectedGrade === 'X' || selectedGrade === 'XI') {
+      setPkwuShelfGrade(selectedGrade);
+    }
     setPkwuShelfSemester(selectedSemester);
-  }, [selectedSemester]);
+  }, [selectedGrade, selectedSemester]);
 
   useEffect(() => {
     const next = loadDraftBahanAjar(selectedSubject);
     setModules(next);
-    const matchingSemester = next.find((m) => m.bookField && m.semester === selectedSemester);
-    setActiveId(matchingSemester?.id || next[0]?.id || null);
+    const desiredGrade = selectedGrade === 'XI' ? 'XI' : 'X';
+    const matchingBook = next.find(
+      (m) =>
+        m.bookField &&
+        (m.bookGrade || 'X') === desiredGrade &&
+        m.semester === selectedSemester,
+    );
+    setActiveId(matchingBook?.id || next[0]?.id || null);
     setShowForm(false);
     setImportChannel(null);
     setEditingId(null);
-  }, [selectedSubject, selectedSemester]);
+  }, [selectedSubject, selectedGrade, selectedSemester]);
 
   const loadPublished = useCallback(async () => {
     const res = await fetchPublishedBahanAjar();
@@ -238,6 +250,7 @@ export function BahanAjarLibraryPanel({
       practiceTask: draftTask.trim() || 'Buat ringkasan singkat dari bacaan di atas.',
       sourceLabel: existingMod?.sourceLabel || 'Disusun Guru',
       bookField: existingMod?.bookField,
+      bookGrade: existingMod?.bookGrade,
       bookTheme: existingMod?.bookTheme,
       bookSubtitle: existingMod?.bookSubtitle,
       coverKey: existingMod?.coverKey,
@@ -246,6 +259,8 @@ export function BahanAjarLibraryPanel({
       productionSteps: existingMod?.productionSteps,
       hppData: existingMod?.hppData,
       marketingData: existingMod?.marketingData,
+      swotData: existingMod?.swotData,
+      reportChecklist: existingMod?.reportChecklist,
     };
 
     const next = editingId
@@ -469,7 +484,7 @@ export function BahanAjarLibraryPanel({
                     <p className="truncate text-xs font-bold">{idx + 1}. {subject}</p>
                     <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-white/90' : 'opacity-80'}`}>
                       {subject === 'Prakarya dan Kewirausahaan'
-                        ? '8 buku bergambar Kelas X + modul'
+                        ? '16 buku bergambar (Kelas X & XI)'
                         : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
@@ -801,36 +816,66 @@ export function BahanAjarLibraryPanel({
             </form>
           )}
 
-          {/* Rak Buku Bacaan Bergambar PKWU Kelas X (Ganjil & Genap) */}
+          {/* Rak Buku Bacaan Bergambar PKWU (Kelas X & XI · Ganjil & Genap) */}
           {selectedSubject === 'Prakarya dan Kewirausahaan' &&
             modules.some((m) => Boolean(m.bookField)) && (() => {
               const allBooks = modules.filter((m) => Boolean(m.bookField));
-              const ganjilCount = allBooks.filter((b) => b.semester === 'Ganjil').length;
-              const genapCount = allBooks.filter((b) => b.semester === 'Genap').length;
-              const visibleBooks = allBooks.filter((b) => b.semester === pkwuShelfSemester);
+              const gradeBooks = allBooks.filter((b) => (b.bookGrade || 'X') === pkwuShelfGrade);
+              const ganjilCount = gradeBooks.filter((b) => b.semester === 'Ganjil').length;
+              const genapCount = gradeBooks.filter((b) => b.semester === 'Genap').length;
+              const visibleBooks = gradeBooks.filter((b) => b.semester === pkwuShelfSemester);
               return (
                 <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">
                         <Sparkles className="h-3 w-3" />
-                        <span>Seri Buku Bacaan Bergambar Kelas X · Semester {pkwuShelfSemester}</span>
+                        <span>Seri Buku Bacaan Bergambar · Kelas {pkwuShelfGrade} · Semester {pkwuShelfSemester}</span>
                       </p>
                       <h4 className="mt-1 text-sm font-bold text-slate-900">
                         Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)
                       </h4>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {(['X', 'XI'] as const).map((grd) => {
+                        const isActiveGrd = pkwuShelfGrade === grd;
+                        const totalInGrd = allBooks.filter((b) => (b.bookGrade || 'X') === grd).length;
+                        return (
+                          <button
+                            key={grd}
+                            type="button"
+                            onClick={() => {
+                              setPkwuShelfGrade(grd);
+                              const firstInGrd = allBooks.filter((b) => (b.bookGrade || 'X') === grd);
+                              const preferred =
+                                firstInGrd.find((b) => b.semester === pkwuShelfSemester) || firstInGrd[0];
+                              if (preferred) {
+                                setPkwuShelfSemester(preferred.semester);
+                                setActiveId(preferred.id);
+                              }
+                            }}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                              isActiveGrd
+                                ? 'border-slate-900 bg-slate-900 text-white'
+                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            Kelas {grd} ({totalInGrd})
+                          </button>
+                        );
+                      })}
+                      <span className="mx-0.5 h-5 w-px bg-slate-300" />
                       {(['Ganjil', 'Genap'] as const).map((sem) => {
                         const isActiveSem = pkwuShelfSemester === sem;
                         const count = sem === 'Ganjil' ? ganjilCount : genapCount;
+                        if (count === 0) return null;
                         return (
                           <button
                             key={sem}
                             type="button"
                             onClick={() => {
                               setPkwuShelfSemester(sem);
-                              const firstInSem = allBooks.find((b) => b.semester === sem);
+                              const firstInSem = gradeBooks.find((b) => b.semester === sem);
                               if (firstInSem) setActiveId(firstInSem.id);
                             }}
                             className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
@@ -865,11 +910,11 @@ export function BahanAjarLibraryPanel({
                               coverKey={book.coverKey}
                               coverImage={book.coverImage}
                               field={book.bookField}
-                              alt={`Sampul buku ${book.bookField} Semester ${book.semester}: ${book.title}`}
+                              alt={`Sampul buku ${book.bookField} Kelas ${book.bookGrade || 'X'} Semester ${book.semester}: ${book.title}`}
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <span className="absolute left-2 top-2 rounded bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
-                              {book.bookField}
+                              {book.bookField} · {book.bookGrade || 'X'}
                             </span>
                             {pub && (
                               <span className="absolute right-2 top-2 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
@@ -887,7 +932,7 @@ export function BahanAjarLibraryPanel({
                               </p>
                             </div>
                             <p className="text-[10px] font-medium text-slate-500">
-                              Semester {book.semester} · ±{book.estimatedMinutes} mnt · 5 Bab
+                              Kelas {book.bookGrade || 'X'} · {book.semester} · ±{book.estimatedMinutes} mnt
                             </p>
                           </div>
                         </button>

@@ -4,6 +4,7 @@ import {
   BookOpen,
   Calculator,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Cog,
   Compass,
@@ -21,12 +22,21 @@ import kerajinanGenapCover from '../../assets/images/pkwu_genap_kerajinan_objek_
 import rekayasaGenapCover from '../../assets/images/pkwu_genap_rekayasa_grafika_1798637428136.jpg';
 import budidayaGenapCover from '../../assets/images/pkwu_genap_budidaya_hias_1798637427892.jpg';
 import pengolahanGenapCover from '../../assets/images/pkwu_genap_pengolahan_hewani_1798637429198.jpg';
+import kerajinanXiGanjilCover from '../../assets/images/pkwu_xi_ganjil_kerajinan_limbah_1798638086232.jpg';
+import rekayasaXiGanjilCover from '../../assets/images/pkwu_xi_ganjil_rekayasa_teknik_1798638087722.jpg';
+import budidayaXiGanjilCover from '../../assets/images/pkwu_xi_ganjil_budidaya_ikan_1798638088103.jpg';
+import pengolahanXiGanjilCover from '../../assets/images/pkwu_xi_ganjil_pengolahan_daerah_1798638087779.jpg';
+import kerajinanXiGenapCover from '../../assets/images/pkwu_xi_genap_kerajinan_ruang_1798638519433.jpg';
+import rekayasaXiGenapCover from '../../assets/images/pkwu_xi_genap_rekayasa_energi_1798638521781.jpg';
+import budidayaXiGenapCover from '../../assets/images/pkwu_xi_genap_budidaya_ikanhias_1798638522024.jpg';
+import pengolahanXiGenapCover from '../../assets/images/pkwu_xi_genap_pengolahan_internasional_1798638521945.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
   BahanAjarModule,
   BahanAjarProductionStep,
   BahanAjarSixMItem,
+  BahanAjarSwotData,
   PkwuBookField,
   PkwuCoverKey,
 } from '../../lib/bahanAjarTypes';
@@ -40,6 +50,14 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   rekayasa_genap: rekayasaGenapCover,
   budidaya_genap: budidayaGenapCover,
   pengolahan_genap: pengolahanGenapCover,
+  kerajinan_xi_ganjil: kerajinanXiGanjilCover,
+  rekayasa_xi_ganjil: rekayasaXiGanjilCover,
+  budidaya_xi_ganjil: budidayaXiGanjilCover,
+  pengolahan_xi_ganjil: pengolahanXiGanjilCover,
+  kerajinan_xi_genap: kerajinanXiGenapCover,
+  rekayasa_xi_genap: rekayasaXiGenapCover,
+  budidaya_xi_genap: budidayaXiGenapCover,
+  pengolahan_xi_genap: pengolahanXiGenapCover,
 };
 
 export function getPkwuCoverSrc(
@@ -383,9 +401,22 @@ function HppInteractiveVisual({
     const sellingPrice = hppPerUnit + marginPerUnit;
     const revenue = sellingPrice * batchSize;
     const profit = revenue - totalCost;
-    const bepUnits = sellingPrice > 0 ? Math.ceil(totalCost / sellingPrice) : 0;
+    const contributionMargin = Math.max(1, sellingPrice - hppData.variableCostPerUnit);
+    const bepUnits = Math.ceil(hppData.fixedCost / contributionMargin);
+    const bepRupiah = bepUnits * sellingPrice;
     const fixedPct = totalCost > 0 ? Math.round((hppData.fixedCost / totalCost) * 100) : 0;
-    return { totalVar, totalCost, hppPerUnit, sellingPrice, revenue, profit, bepUnits, fixedPct };
+    return {
+      totalVar,
+      totalCost,
+      hppPerUnit,
+      sellingPrice,
+      revenue,
+      profit,
+      bepUnits,
+      bepRupiah,
+      contributionMargin,
+      fixedPct,
+    };
   }, [hppData, batchSize, marginPerUnit]);
 
   if (!hppData || !calc) return null;
@@ -464,9 +495,12 @@ function HppInteractiveVisual({
           </p>
         </div>
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-          <p className="text-[10px] font-semibold uppercase text-amber-700">Titik Impas (BEP)</p>
+          <p className="text-[10px] font-semibold uppercase text-amber-700">BEP (Titik Impas)</p>
           <p className="mt-0.5 font-mono text-sm font-extrabold text-amber-900 tabular-nums">
             {calc.bepUnits} unit
+          </p>
+          <p className="text-[9.5px] font-medium text-amber-800 tabular-nums">
+            ≈ {formatRupiah(calc.bepRupiah)}
           </p>
         </div>
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5">
@@ -475,6 +509,18 @@ function HppInteractiveVisual({
             {formatRupiah(calc.profit)}
           </p>
         </div>
+      </div>
+
+      {/* Exact BEP Formula Callout */}
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+        <span className="font-bold text-slate-900">Rumus BEP Unit: </span>
+        <span className="font-mono">
+          Biaya Tetap ÷ (Harga Jual − Biaya Variabel/unit)
+        </span>{' '}
+        ={' '}
+        <span className="font-mono font-semibold text-amber-900">
+          {formatRupiah(hppData.fixedCost)} ÷ {formatRupiah(calc.contributionMargin)} = {calc.bepUnits} unit
+        </span>
       </div>
 
       {/* Visual Cost Proportion Bar */}
@@ -604,6 +650,104 @@ function MarketingEvalVisual({
   );
 }
 
+function SwotMatrixVisual({ swotData }: { swotData?: BahanAjarSwotData }) {
+  if (!swotData) return null;
+  const quadrants: Array<{
+    code: string;
+    label: string;
+    items: string[];
+    boxClass: string;
+    badgeClass: string;
+  }> = [
+    {
+      code: 'S',
+      label: 'Strength (Kekuatan)',
+      items: swotData.strength,
+      boxClass: 'border-emerald-200 bg-emerald-50/60',
+      badgeClass: 'bg-emerald-700 text-white',
+    },
+    {
+      code: 'W',
+      label: 'Weakness (Kelemahan)',
+      items: swotData.weakness,
+      boxClass: 'border-amber-200 bg-amber-50/60',
+      badgeClass: 'bg-amber-600 text-white',
+    },
+    {
+      code: 'O',
+      label: 'Opportunity (Peluang)',
+      items: swotData.opportunity,
+      boxClass: 'border-sky-200 bg-sky-50/60',
+      badgeClass: 'bg-sky-700 text-white',
+    },
+    {
+      code: 'T',
+      label: 'Threat (Ancaman)',
+      items: swotData.threat,
+      boxClass: 'border-rose-200 bg-rose-50/60',
+      badgeClass: 'bg-rose-600 text-white',
+    },
+  ];
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+      <p className="text-xs font-bold uppercase tracking-wide text-slate-800">
+        Matriks Analisis SWOT Usaha
+      </p>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {quadrants.map((q) => (
+          <div key={q.code} className={`rounded-lg border p-3 space-y-1.5 ${q.boxClass}`}>
+            <div className="flex items-center gap-2">
+              <span className={`flex h-5 w-5 items-center justify-center rounded text-[11px] font-extrabold ${q.badgeClass}`}>
+                {q.code}
+              </span>
+              <span className="text-xs font-bold text-slate-900">{q.label}</span>
+            </div>
+            <ul className="list-disc space-y-0.5 pl-4 text-[11.5px] leading-relaxed text-slate-800">
+              {q.items.map((pt, i) => (
+                <li key={i}>{pt}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReportChecklistVisual({
+  checklist,
+  theme,
+}: {
+  checklist?: string[];
+  theme: FieldTheme;
+}) {
+  if (!checklist || checklist.length === 0) return null;
+  return (
+    <div className={`rounded-xl border ${theme.softBorder} ${theme.softBg} p-4 space-y-2.5`}>
+      <div className="flex items-center gap-2">
+        <ClipboardList className={`h-4 w-4 ${theme.accentText}`} />
+        <p className={`text-xs font-bold uppercase tracking-wide ${theme.accentText}`}>
+          Panduan Struktur Laporan Kegiatan Usaha
+        </p>
+      </div>
+      <div className="space-y-1.5">
+        {checklist.map((item, idx) => (
+          <div
+            key={idx}
+            className="flex items-start gap-2 rounded-lg border border-white bg-white px-3 py-2 text-xs text-slate-800"
+          >
+            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${theme.accentBg}`}>
+              {idx + 1}
+            </span>
+            <span>{item}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface PkwuBookReaderViewProps {
   module: BahanAjarModule;
   hideFooterReflection?: boolean;
@@ -647,7 +791,7 @@ export function PkwuBookReaderView({
                   Bidang {field}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                  Kelas X · {module.fase} · Semester {module.semester}
+                  Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                   <Clock className="h-3 w-3" />
@@ -763,7 +907,10 @@ export function PkwuBookReaderView({
             </div>
 
             {sec.visualKey === 'wirausaha' && (
-              <WirausahaVisual highlights={sec.highlights} theme={theme} />
+              <div className="space-y-4">
+                <WirausahaVisual highlights={sec.highlights} theme={theme} />
+                <SwotMatrixVisual swotData={module.swotData} />
+              </div>
             )}
             {sec.visualKey === '6m' && (
               <SixMVisual sixMData={module.sixMData} theme={theme} />
@@ -775,7 +922,10 @@ export function PkwuBookReaderView({
               <HppInteractiveVisual hppData={module.hppData} theme={theme} />
             )}
             {sec.visualKey === 'pemasaran' && (
-              <MarketingEvalVisual marketingData={module.marketingData} theme={theme} />
+              <div className="space-y-4">
+                <MarketingEvalVisual marketingData={module.marketingData} theme={theme} />
+                <ReportChecklistVisual checklist={module.reportChecklist} theme={theme} />
+              </div>
             )}
 
             {sec.imageCaption && (

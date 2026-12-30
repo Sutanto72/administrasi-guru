@@ -4,6 +4,8 @@ import { BAHAN_AJAR_PART_2 } from './bahanAjarDataPart2';
 import { BAHAN_AJAR_PART_3 } from './bahanAjarDataPart3';
 import { PKWU_KELAS_X_GANJIL_BOOKS } from './pkwuBooksData';
 import { PKWU_KELAS_X_GENAP_BOOKS } from './pkwuGenapBooksData';
+import { PKWU_KELAS_XI_GANJIL_BOOKS } from './pkwuXiGanjilBooksData';
+import { PKWU_KELAS_XI_GENAP_BOOKS } from './pkwuXiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -41,7 +43,12 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     : [];
 
   if (subjectName === 'Prakarya dan Kewirausahaan') {
-    const pkwuBooks = [...PKWU_KELAS_X_GANJIL_BOOKS, ...PKWU_KELAS_X_GENAP_BOOKS];
+    const pkwuBooks = [
+      ...PKWU_KELAS_X_GANJIL_BOOKS,
+      ...PKWU_KELAS_X_GENAP_BOOKS,
+      ...PKWU_KELAS_XI_GANJIL_BOOKS,
+      ...PKWU_KELAS_XI_GENAP_BOOKS,
+    ];
     const pkwuIds = new Set(pkwuBooks.map((b) => b.id));
     return [
       ...pkwuBooks,
@@ -128,6 +135,19 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
     module.marketingData.evaluation.forEach((ev) =>
       lines.push(`- Evaluasi ${ev.aspect}: ${ev.indicator} (Target: ${ev.target})`),
     );
+    lines.push('');
+  }
+  if (module.swotData) {
+    lines.push('C.5. ANALISIS SWOT USAHA');
+    lines.push(`- Strength (Kekuatan): ${module.swotData.strength.join('; ')}`);
+    lines.push(`- Weakness (Kelemahan): ${module.swotData.weakness.join('; ')}`);
+    lines.push(`- Opportunity (Peluang): ${module.swotData.opportunity.join('; ')}`);
+    lines.push(`- Threat (Ancaman): ${module.swotData.threat.join('; ')}`);
+    lines.push('');
+  }
+  if (module.reportChecklist && module.reportChecklist.length > 0) {
+    lines.push('C.6. STRUKTUR LAPORAN KEGIATAN USAHA');
+    module.reportChecklist.forEach((item, i) => lines.push(`${i + 1}. ${item}`));
     lines.push('');
   }
   if (module.keyConcepts.length > 0) {

@@ -10080,6 +10080,7 @@ interface ServerBahanAjarItem {
   sourceLabel?: string;
   isAiGenerated?: boolean;
   bookField?: 'Kerajinan' | 'Rekayasa' | 'Budidaya' | 'Pengolahan';
+  bookGrade?: 'X' | 'XI' | 'XII';
   bookTheme?: string;
   bookSubtitle?: string;
   coverKey?:
@@ -10090,7 +10091,15 @@ interface ServerBahanAjarItem {
     | 'kerajinan_genap'
     | 'rekayasa_genap'
     | 'budidaya_genap'
-    | 'pengolahan_genap';
+    | 'pengolahan_genap'
+    | 'kerajinan_xi_ganjil'
+    | 'rekayasa_xi_ganjil'
+    | 'budidaya_xi_ganjil'
+    | 'pengolahan_xi_ganjil'
+    | 'kerajinan_xi_genap'
+    | 'rekayasa_xi_genap'
+    | 'budidaya_xi_genap'
+    | 'pengolahan_xi_genap';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10119,6 +10128,13 @@ interface ServerBahanAjarItem {
       target: string;
     }>;
   };
+  swotData?: {
+    strength: string[];
+    weakness: string[];
+    opportunity: string[];
+    threat: string[];
+  };
+  reportChecklist?: string[];
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10242,6 +10258,7 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
       sourceLabel: z.string().max(120).optional(),
       isAiGenerated: z.boolean().optional(),
       bookField: z.enum(['Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan']).optional(),
+      bookGrade: z.enum(['X', 'XI', 'XII']).optional(),
       bookTheme: z.string().max(200).optional(),
       bookSubtitle: z.string().max(600).optional(),
       coverKey: z
@@ -10254,6 +10271,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'rekayasa_genap',
           'budidaya_genap',
           'pengolahan_genap',
+          'kerajinan_xi_ganjil',
+          'rekayasa_xi_ganjil',
+          'budidaya_xi_ganjil',
+          'pengolahan_xi_ganjil',
+          'kerajinan_xi_genap',
+          'rekayasa_xi_genap',
+          'budidaya_xi_genap',
+          'pengolahan_xi_genap',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10310,6 +10335,15 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
             .max(6),
         })
         .optional(),
+      swotData: z
+        .object({
+          strength: z.array(z.string().max(400)).max(8),
+          weakness: z.array(z.string().max(400)).max(8),
+          opportunity: z.array(z.string().max(400)).max(8),
+          threat: z.array(z.string().max(400)).max(8),
+        })
+        .optional(),
+      reportChecklist: z.array(z.string().max(400)).max(12).optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),
       targetClass: z.string().min(1).max(40).default('Semua Kelas'),
       academicYear: z.string().min(4).max(30),

@@ -10066,13 +10066,59 @@ interface ServerBahanAjarItem {
   estimatedMinutes: number;
   learningObjectives: string[];
   summary: string;
-  sections: Array<{ heading: string; body: string }>;
+  sections: Array<{
+    heading: string;
+    body: string;
+    visualKey?: 'wirausaha' | '6m' | 'produksi_k3' | 'hpp' | 'pemasaran';
+    highlights?: string[];
+    imageCaption?: string;
+  }>;
   keyConcepts: Array<{ term: string; definition: string }>;
   workedExample?: string;
   reflectionQuestions: string[];
   practiceTask: string;
   sourceLabel?: string;
   isAiGenerated?: boolean;
+  bookField?: 'Kerajinan' | 'Rekayasa' | 'Budidaya' | 'Pengolahan';
+  bookTheme?: string;
+  bookSubtitle?: string;
+  coverKey?:
+    | 'kerajinan'
+    | 'rekayasa'
+    | 'budidaya'
+    | 'pengolahan'
+    | 'kerajinan_genap'
+    | 'rekayasa_genap'
+    | 'budidaya_genap'
+    | 'pengolahan_genap';
+  coverImage?: string;
+  sixMData?: Array<{
+    key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
+    label: string;
+    detail: string;
+  }>;
+  productionSteps?: Array<{
+    step: number;
+    title: string;
+    detail: string;
+    k3Note: string;
+  }>;
+  hppData?: {
+    unitLabel: string;
+    batchSize: number;
+    fixedCost: number;
+    variableCostPerUnit: number;
+    marginPerUnit: number;
+    breakdown: Array<{ item: string; amount: number; category: 'Tetap' | 'Variabel' }>;
+  };
+  marketingData?: {
+    channels: string[];
+    evaluation: Array<{
+      aspect: 'Pasar' | 'Teknis' | 'Keuangan';
+      indicator: string;
+      target: string;
+    }>;
+  };
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10177,13 +10223,93 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
       estimatedMinutes: z.number().int().min(5).max(240).default(30),
       learningObjectives: z.array(z.string().min(2).max(500)).min(1).max(10),
       summary: z.string().min(5).max(2500),
-      sections: z.array(z.object({ heading: z.string().min(2).max(200), body: z.string().min(5).max(5000) })).min(1).max(15),
+      sections: z
+        .array(
+          z.object({
+            heading: z.string().min(2).max(200),
+            body: z.string().min(5).max(8000),
+            visualKey: z.enum(['wirausaha', '6m', 'produksi_k3', 'hpp', 'pemasaran']).optional(),
+            highlights: z.array(z.string().max(200)).max(12).optional(),
+            imageCaption: z.string().max(300).optional(),
+          }),
+        )
+        .min(1)
+        .max(15),
       keyConcepts: z.array(z.object({ term: z.string().min(1).max(120), definition: z.string().min(2).max(600) })).max(20).default([]),
-      workedExample: z.string().max(3000).optional(),
+      workedExample: z.string().max(5000).optional(),
       reflectionQuestions: z.array(z.string().min(3).max(500)).max(10).default([]),
       practiceTask: z.string().min(3).max(2000),
       sourceLabel: z.string().max(120).optional(),
       isAiGenerated: z.boolean().optional(),
+      bookField: z.enum(['Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan']).optional(),
+      bookTheme: z.string().max(200).optional(),
+      bookSubtitle: z.string().max(600).optional(),
+      coverKey: z
+        .enum([
+          'kerajinan',
+          'rekayasa',
+          'budidaya',
+          'pengolahan',
+          'kerajinan_genap',
+          'rekayasa_genap',
+          'budidaya_genap',
+          'pengolahan_genap',
+        ])
+        .optional(),
+      coverImage: z.string().max(500).optional(),
+      sixMData: z
+        .array(
+          z.object({
+            key: z.enum(['Man', 'Money', 'Material', 'Machine', 'Method', 'Market']),
+            label: z.string().max(80),
+            detail: z.string().max(600),
+          }),
+        )
+        .max(6)
+        .optional(),
+      productionSteps: z
+        .array(
+          z.object({
+            step: z.number().int().min(1).max(20),
+            title: z.string().max(160),
+            detail: z.string().max(600),
+            k3Note: z.string().max(400),
+          }),
+        )
+        .max(12)
+        .optional(),
+      hppData: z
+        .object({
+          unitLabel: z.string().max(80),
+          batchSize: z.number().int().min(1).max(10000),
+          fixedCost: z.number().min(0).max(1_000_000_000),
+          variableCostPerUnit: z.number().min(0).max(100_000_000),
+          marginPerUnit: z.number().min(0).max(100_000_000),
+          breakdown: z
+            .array(
+              z.object({
+                item: z.string().max(200),
+                amount: z.number().min(0).max(1_000_000_000),
+                category: z.enum(['Tetap', 'Variabel']),
+              }),
+            )
+            .max(20),
+        })
+        .optional(),
+      marketingData: z
+        .object({
+          channels: z.array(z.string().max(400)).max(10),
+          evaluation: z
+            .array(
+              z.object({
+                aspect: z.enum(['Pasar', 'Teknis', 'Keuangan']),
+                indicator: z.string().max(200),
+                target: z.string().max(400),
+              }),
+            )
+            .max(6),
+        })
+        .optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),
       targetClass: z.string().min(1).max(40).default('Semua Kelas'),
       academicYear: z.string().min(4).max(30),

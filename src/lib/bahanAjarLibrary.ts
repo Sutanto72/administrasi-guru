@@ -2,6 +2,8 @@ import { SUBJECT_NAMES } from './constants';
 import { BAHAN_AJAR_PART_1 } from './bahanAjarDataPart1';
 import { BAHAN_AJAR_PART_2 } from './bahanAjarDataPart2';
 import { BAHAN_AJAR_PART_3 } from './bahanAjarDataPart3';
+import { PKWU_KELAS_X_GANJIL_BOOKS } from './pkwuBooksData';
+import { PKWU_KELAS_X_GENAP_BOOKS } from './pkwuGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -16,26 +18,38 @@ function slugify(value: string): string {
 
 export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule[] {
   const entry = ALL_SEED_DATA[subjectName];
-  if (!entry) return [];
   const slug = slugify(subjectName);
-  return entry.modules.map((m) => ({
-    id: `ba-${slug}-bab-${m.chapterNumber}`,
-    subjectName,
-    chapterNumber: m.chapterNumber,
-    chapterLabel: m.chapterLabel,
-    title: m.title,
-    fase: entry.fase,
-    semester: m.semester,
-    estimatedMinutes: m.estimatedMinutes,
-    learningObjectives: m.learningObjectives,
-    summary: m.summary,
-    sections: m.sections,
-    keyConcepts: m.keyConcepts,
-    workedExample: m.workedExample,
-    reflectionQuestions: m.reflectionQuestions,
-    practiceTask: m.practiceTask,
-    sourceLabel: 'Acuan Standar Sekolah',
-  }));
+  const seeded: BahanAjarModule[] = entry
+    ? entry.modules.map((m) => ({
+        id: `ba-${slug}-bab-${m.chapterNumber}`,
+        subjectName,
+        chapterNumber: m.chapterNumber,
+        chapterLabel: m.chapterLabel,
+        title: m.title,
+        fase: entry.fase,
+        semester: m.semester,
+        estimatedMinutes: m.estimatedMinutes,
+        learningObjectives: m.learningObjectives,
+        summary: m.summary,
+        sections: m.sections,
+        keyConcepts: m.keyConcepts,
+        workedExample: m.workedExample,
+        reflectionQuestions: m.reflectionQuestions,
+        practiceTask: m.practiceTask,
+        sourceLabel: 'Acuan Standar Sekolah',
+      }))
+    : [];
+
+  if (subjectName === 'Prakarya dan Kewirausahaan') {
+    const pkwuBooks = [...PKWU_KELAS_X_GANJIL_BOOKS, ...PKWU_KELAS_X_GENAP_BOOKS];
+    const pkwuIds = new Set(pkwuBooks.map((b) => b.id));
+    return [
+      ...pkwuBooks,
+      ...seeded.filter((m) => !pkwuIds.has(m.id)),
+    ];
+  }
+
+  return seeded;
 }
 
 export function getAllCuratedBahanAjarModules(): BahanAjarModule[] {
@@ -43,15 +57,12 @@ export function getAllCuratedBahanAjarModules(): BahanAjarModule[] {
 }
 
 export function getBahanAjarSummaryStats() {
-  const coveredSubjects = SUBJECT_NAMES.filter((s) => Boolean(ALL_SEED_DATA[s]));
-  const totalModules = coveredSubjects.reduce(
-    (sum, s) => sum + (ALL_SEED_DATA[s]?.modules.length || 0),
-    0,
+  const coveredSubjects = SUBJECT_NAMES.filter(
+    (s) => Boolean(ALL_SEED_DATA[s]) || s === 'Prakarya dan Kewirausahaan',
   );
-  const ganjilCount = coveredSubjects.reduce(
-    (sum, s) => sum + (ALL_SEED_DATA[s]?.modules.filter((m) => m.semester === 'Ganjil').length || 0),
-    0,
-  );
+  const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
+  const totalModules = allModules.length;
+  const ganjilCount = allModules.filter((m) => m.semester === 'Ganjil').length;
   const genapCount = totalModules - ganjilCount;
   return {
     subjectCount: coveredSubjects.length,
@@ -68,8 +79,10 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
   teacherNip?: string;
 }): string {
   const lines: string[] = [];
-  lines.push(`BAHAN AJAR / BAHAN BACAAN SISWA`);
+  lines.push(module.bookField ? `BUKU BACAAN SISWA — PRAKARYA (${module.bookField.toUpperCase()})` : 'BAHAN AJAR / BAHAN BACAAN SISWA');
   lines.push(`${module.title}`);
+  if (module.bookTheme) lines.push(`Tema: ${module.bookTheme}`);
+  if (module.bookSubtitle) lines.push(module.bookSubtitle);
   lines.push(`Mata Pelajaran: ${module.subjectName}`);
   lines.push(`Semester / Fase: ${module.semester} (${module.fase})${options?.gradeLevel ? ` · Kelas ${options.gradeLevel}` : ''}`);
   if (options?.academicYear) lines.push(`Tahun Ajaran: ${options.academicYear}`);
@@ -90,6 +103,33 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
     lines.push(sec.body);
     lines.push('');
   });
+  if (module.sixMData && module.sixMData.length > 0) {
+    lines.push('C.1. PETA ANALISIS SUMBER DAYA 6M');
+    module.sixMData.forEach((m) => lines.push(`- ${m.key} (${m.label}): ${m.detail}`));
+    lines.push('');
+  }
+  if (module.productionSteps && module.productionSteps.length > 0) {
+    lines.push('C.2. ALUR PRODUKSI & KESELAMATAN KERJA (K3)');
+    module.productionSteps.forEach((s) =>
+      lines.push(`${s.step}. ${s.title}: ${s.detail} | K3: ${s.k3Note}`),
+    );
+    lines.push('');
+  }
+  if (module.hppData && module.hppData.breakdown.length > 0) {
+    lines.push(`C.3. RINCIAN BIAYA CONTOH (${module.hppData.batchSize} ${module.hppData.unitLabel})`);
+    module.hppData.breakdown.forEach((b) =>
+      lines.push(`- ${b.item} [${b.category}]: Rp${b.amount.toLocaleString('id-ID')}`),
+    );
+    lines.push('');
+  }
+  if (module.marketingData) {
+    lines.push('C.4. SALURAN PEMASARAN LANGSUNG & EVALUASI');
+    module.marketingData.channels.forEach((ch) => lines.push(`- ${ch}`));
+    module.marketingData.evaluation.forEach((ev) =>
+      lines.push(`- Evaluasi ${ev.aspect}: ${ev.indicator} (Target: ${ev.target})`),
+    );
+    lines.push('');
+  }
   if (module.keyConcepts.length > 0) {
     lines.push('D. ISTILAH & KONSEP KUNCI');
     module.keyConcepts.forEach((kc) => lines.push(`- ${kc.term}: ${kc.definition}`));

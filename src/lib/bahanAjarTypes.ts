@@ -1,11 +1,61 @@
+export type BahanAjarVisualKey = 'wirausaha' | '6m' | 'produksi_k3' | 'hpp' | 'pemasaran';
+export type PkwuBookField = 'Kerajinan' | 'Rekayasa' | 'Budidaya' | 'Pengolahan';
+export type PkwuCoverKey =
+  | 'kerajinan'
+  | 'rekayasa'
+  | 'budidaya'
+  | 'pengolahan'
+  | 'kerajinan_genap'
+  | 'rekayasa_genap'
+  | 'budidaya_genap'
+  | 'pengolahan_genap';
+
 export interface BahanAjarSection {
   heading: string;
   body: string;
+  visualKey?: BahanAjarVisualKey;
+  highlights?: string[];
+  imageCaption?: string;
 }
 
 export interface BahanAjarKeyConcept {
   term: string;
   definition: string;
+}
+
+export interface BahanAjarSixMItem {
+  key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
+  label: string;
+  detail: string;
+}
+
+export interface BahanAjarProductionStep {
+  step: number;
+  title: string;
+  detail: string;
+  k3Note: string;
+}
+
+export interface BahanAjarHppData {
+  unitLabel: string;
+  batchSize: number;
+  fixedCost: number;
+  variableCostPerUnit: number;
+  marginPerUnit: number;
+  breakdown: Array<{
+    item: string;
+    amount: number;
+    category: 'Tetap' | 'Variabel';
+  }>;
+}
+
+export interface BahanAjarMarketingData {
+  channels: string[];
+  evaluation: Array<{
+    aspect: 'Pasar' | 'Teknis' | 'Keuangan';
+    indicator: string;
+    target: string;
+  }>;
 }
 
 export interface BahanAjarModule {
@@ -26,6 +76,15 @@ export interface BahanAjarModule {
   practiceTask: string;
   sourceLabel?: string;
   isAiGenerated?: boolean;
+  bookField?: PkwuBookField;
+  bookTheme?: string;
+  bookSubtitle?: string;
+  coverKey?: PkwuCoverKey;
+  coverImage?: string;
+  sixMData?: BahanAjarSixMItem[];
+  productionSteps?: BahanAjarProductionStep[];
+  hppData?: BahanAjarHppData;
+  marketingData?: BahanAjarMarketingData;
 }
 
 export interface BahanAjarSeedEntry {

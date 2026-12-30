@@ -13,19 +13,30 @@ const LOCAL_READINGS_KEY = 'sman2bb_bahan_ajar_readings_v1';
 type DraftMap = Record<string, BahanAjarModule[]>;
 
 export function loadDraftBahanAjar(subjectName: string): BahanAjarModule[] {
+  const defaults = getDefaultBahanAjarModules(subjectName);
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (raw) {
       const map = JSON.parse(raw) as DraftMap;
       const saved = map[subjectName];
       if (Array.isArray(saved) && saved.length > 0) {
+        if (subjectName === 'Prakarya dan Kewirausahaan') {
+          const savedIds = new Set(saved.map((m) => m.id));
+          const missingBooks = defaults.filter((d) => d.bookField && !savedIds.has(d.id));
+          if (missingBooks.length > 0) {
+            const merged = [...missingBooks, ...saved];
+            map[subjectName] = merged;
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
+            return merged;
+          }
+        }
         return saved;
       }
     }
   } catch {
     // ignore storage errors
   }
-  return getDefaultBahanAjarModules(subjectName);
+  return defaults;
 }
 
 export function saveDraftBahanAjar(subjectName: string, modules: BahanAjarModule[]): void {

@@ -44,6 +44,7 @@ import type {
 } from '../../lib/bahanAjarTypes';
 import type { AuthUser } from '../../types/app';
 import { NoticeBanner } from '../ui/NoticeBanner';
+import { PkwuBookReaderView, PkwuCoverImage } from '../ui/PkwuBookReaderView';
 import { BahanAjarImportPanel, type BahanAjarImportChannel } from './BahanAjarImportPanel';
 
 interface BahanAjarLibraryPanelProps {
@@ -66,6 +67,7 @@ export function BahanAjarLibraryPanel({
   user,
 }: BahanAjarLibraryPanelProps) {
   const [panelMode, setPanelMode] = useState<PanelMode>('kelola');
+  const [pkwuShelfSemester, setPkwuShelfSemester] = useState<'Ganjil' | 'Genap'>(selectedSemester);
   const [modules, setModules] = useState<BahanAjarModule[]>(() =>
     loadDraftBahanAjar(selectedSubject),
   );
@@ -104,13 +106,18 @@ export function BahanAjarLibraryPanel({
   const stats = useMemo(() => getBahanAjarSummaryStats(), []);
 
   useEffect(() => {
+    setPkwuShelfSemester(selectedSemester);
+  }, [selectedSemester]);
+
+  useEffect(() => {
     const next = loadDraftBahanAjar(selectedSubject);
     setModules(next);
-    setActiveId(next[0]?.id || null);
+    const matchingSemester = next.find((m) => m.bookField && m.semester === selectedSemester);
+    setActiveId(matchingSemester?.id || next[0]?.id || null);
     setShowForm(false);
     setImportChannel(null);
     setEditingId(null);
-  }, [selectedSubject]);
+  }, [selectedSubject, selectedSemester]);
 
   const loadPublished = useCallback(async () => {
     const res = await fetchPublishedBahanAjar();
@@ -207,12 +214,11 @@ export function BahanAjarLibraryPanel({
     }
 
     const sections = parseSectionsFromTextarea(draftBody);
+    const existingMod = editingId ? modules.find((m) => m.id === editingId) : undefined;
     const built: BahanAjarModule = {
       id: editingId || `ba-manual-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       subjectName: selectedSubject,
-      chapterNumber: editingId
-        ? modules.find((m) => m.id === editingId)?.chapterNumber || modules.length + 1
-        : modules.length + 1,
+      chapterNumber: existingMod?.chapterNumber || modules.length + 1,
       chapterLabel: draftChapter.trim() || `Bab ${modules.length + 1}`,
       title: draftTitle.trim(),
       fase: selectedGrade === 'X' ? 'Fase E' : 'Fase F',
@@ -220,12 +226,26 @@ export function BahanAjarLibraryPanel({
       estimatedMinutes: Math.max(5, Math.min(180, draftMinutes || 30)),
       learningObjectives: draftObjectives.split('\n').map((s) => s.trim()).filter(Boolean),
       summary: draftSummary.trim() || sections[0]?.body.slice(0, 220) || draftTitle.trim(),
-      sections,
-      keyConcepts: editingId ? modules.find((m) => m.id === editingId)?.keyConcepts || [] : [],
+      sections: sections.map((sec, i) => ({
+        ...sec,
+        visualKey: existingMod?.sections[i]?.visualKey,
+        highlights: existingMod?.sections[i]?.highlights,
+        imageCaption: existingMod?.sections[i]?.imageCaption,
+      })),
+      keyConcepts: existingMod?.keyConcepts || [],
       workedExample: draftExample.trim() || undefined,
       reflectionQuestions: draftReflections.split('\n').map((s) => s.trim()).filter(Boolean),
       practiceTask: draftTask.trim() || 'Buat ringkasan singkat dari bacaan di atas.',
-      sourceLabel: editingId ? modules.find((m) => m.id === editingId)?.sourceLabel || 'Disusun Guru' : 'Disusun Guru',
+      sourceLabel: existingMod?.sourceLabel || 'Disusun Guru',
+      bookField: existingMod?.bookField,
+      bookTheme: existingMod?.bookTheme,
+      bookSubtitle: existingMod?.bookSubtitle,
+      coverKey: existingMod?.coverKey,
+      coverImage: existingMod?.coverImage,
+      sixMData: existingMod?.sixMData,
+      productionSteps: existingMod?.productionSteps,
+      hppData: existingMod?.hppData,
+      marketingData: existingMod?.marketingData,
     };
 
     const next = editingId
@@ -448,7 +468,9 @@ export function BahanAjarLibraryPanel({
                   <div className="min-w-0 pr-2">
                     <p className="truncate text-xs font-bold">{idx + 1}. {subject}</p>
                     <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-white/90' : 'opacity-80'}`}>
-                      2 modul lengkap (Ganjil &amp; Genap)
+                      {subject === 'Prakarya dan Kewirausahaan'
+                        ? '8 buku bergambar Kelas X + modul'
+                        : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -779,6 +801,103 @@ export function BahanAjarLibraryPanel({
             </form>
           )}
 
+          {/* Rak Buku Bacaan Bergambar PKWU Kelas X (Ganjil & Genap) */}
+          {selectedSubject === 'Prakarya dan Kewirausahaan' &&
+            modules.some((m) => Boolean(m.bookField)) && (() => {
+              const allBooks = modules.filter((m) => Boolean(m.bookField));
+              const ganjilCount = allBooks.filter((b) => b.semester === 'Ganjil').length;
+              const genapCount = allBooks.filter((b) => b.semester === 'Genap').length;
+              const visibleBooks = allBooks.filter((b) => b.semester === pkwuShelfSemester);
+              return (
+                <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">
+                        <Sparkles className="h-3 w-3" />
+                        <span>Seri Buku Bacaan Bergambar Kelas X · Semester {pkwuShelfSemester}</span>
+                      </p>
+                      <h4 className="mt-1 text-sm font-bold text-slate-900">
+                        Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)
+                      </h4>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(['Ganjil', 'Genap'] as const).map((sem) => {
+                        const isActiveSem = pkwuShelfSemester === sem;
+                        const count = sem === 'Ganjil' ? ganjilCount : genapCount;
+                        return (
+                          <button
+                            key={sem}
+                            type="button"
+                            onClick={() => {
+                              setPkwuShelfSemester(sem);
+                              const firstInSem = allBooks.find((b) => b.semester === sem);
+                              if (firstInSem) setActiveId(firstInSem.id);
+                            }}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                              isActiveSem
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            Semester {sem} ({count} Buku)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {visibleBooks.map((book) => {
+                      const pub = isModulePublished(book.id);
+                      const isActive = activeModule?.id === book.id;
+                      return (
+                        <button
+                          key={book.id}
+                          type="button"
+                          onClick={() => setActiveId(book.id)}
+                          className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                            isActive
+                              ? 'border-emerald-600 ring-2 ring-emerald-500/30 bg-white shadow-sm'
+                              : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm'
+                          }`}
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                            <PkwuCoverImage
+                              coverKey={book.coverKey}
+                              coverImage={book.coverImage}
+                              field={book.bookField}
+                              alt={`Sampul buku ${book.bookField} Semester ${book.semester}: ${book.title}`}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <span className="absolute left-2 top-2 rounded bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                              {book.bookField}
+                            </span>
+                            {pub && (
+                              <span className="absolute right-2 top-2 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                TERBIT
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-1 flex-col justify-between p-3 space-y-1.5">
+                            <div>
+                              <p className="text-[10px] font-semibold text-amber-800 line-clamp-1">
+                                {book.bookTheme}
+                              </p>
+                              <p className="mt-0.5 text-xs font-bold leading-snug text-slate-900 line-clamp-2">
+                                {book.title}
+                              </p>
+                            </div>
+                            <p className="text-[10px] font-medium text-slate-500">
+                              Semester {book.semester} · ±{book.estimatedMinutes} mnt · 5 Bab
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
           {/* Pilihan Kartu Modul + Pratinjau Lengkap */}
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="lg:col-span-4 space-y-2.5">
@@ -938,55 +1057,59 @@ export function BahanAjarLibraryPanel({
                   </div>
 
                   {/* Isi Pratinjau Bahan Bacaan */}
-                  <div className="space-y-3 text-sm">
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-900">Tujuan Pembelajaran</p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-emerald-950">
-                        {activeModule.learningObjectives.map((obj, i) => (
-                          <li key={i}>{obj}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {activeModule.sections.map((sec, i) => (
-                      <div key={i} className="space-y-1">
-                        <h5 className="text-sm font-bold text-navy-900">{sec.heading}</h5>
-                        <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-line">{sec.body}</p>
-                      </div>
-                    ))}
-
-                    {activeModule.keyConcepts.length > 0 && (
-                      <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3.5 space-y-1.5">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-sky-900">Istilah &amp; Konsep Kunci</p>
-                        <div className="grid gap-1.5 sm:grid-cols-2">
-                          {activeModule.keyConcepts.map((kc, i) => (
-                            <div key={i} className="rounded border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
-                              <strong className="text-sky-900">{kc.term}:</strong> {kc.definition}
-                            </div>
+                  {activeModule.bookField ? (
+                    <PkwuBookReaderView module={activeModule} />
+                  ) : (
+                    <div className="space-y-3 text-sm">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-900">Tujuan Pembelajaran</p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-emerald-950">
+                          {activeModule.learningObjectives.map((obj, i) => (
+                            <li key={i}>{obj}</li>
                           ))}
+                        </ul>
+                      </div>
+
+                      {activeModule.sections.map((sec, i) => (
+                        <div key={i} className="space-y-1">
+                          <h5 className="text-sm font-bold text-navy-900">{sec.heading}</h5>
+                          <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-line">{sec.body}</p>
                         </div>
-                      </div>
-                    )}
+                      ))}
 
-                    {activeModule.workedExample && (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3.5">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900">Contoh Penerapan / Pembahasan</p>
-                        <p className="mt-1 text-xs leading-relaxed text-amber-950 whitespace-pre-line">{activeModule.workedExample}</p>
-                      </div>
-                    )}
+                      {activeModule.keyConcepts.length > 0 && (
+                        <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3.5 space-y-1.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-sky-900">Istilah &amp; Konsep Kunci</p>
+                          <div className="grid gap-1.5 sm:grid-cols-2">
+                            {activeModule.keyConcepts.map((kc, i) => (
+                              <div key={i} className="rounded border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
+                                <strong className="text-sky-900">{kc.term}:</strong> {kc.definition}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                    <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-3.5 space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-violet-900">Refleksi &amp; Tugas Mandiri Siswa</p>
-                      <ol className="list-decimal pl-5 text-xs text-violet-950 space-y-0.5">
-                        {activeModule.reflectionQuestions.map((q, i) => (
-                          <li key={i}>{q}</li>
-                        ))}
-                      </ol>
-                      <p className="pt-1 text-xs text-violet-950">
-                        <strong>Tugas Mandiri:</strong> {activeModule.practiceTask}
-                      </p>
+                      {activeModule.workedExample && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900">Contoh Penerapan / Pembahasan</p>
+                          <p className="mt-1 text-xs leading-relaxed text-amber-950 whitespace-pre-line">{activeModule.workedExample}</p>
+                        </div>
+                      )}
+
+                      <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-3.5 space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-violet-900">Refleksi &amp; Tugas Mandiri Siswa</p>
+                        <ol className="list-decimal pl-5 text-xs text-violet-950 space-y-0.5">
+                          {activeModule.reflectionQuestions.map((q, i) => (
+                            <li key={i}>{q}</li>
+                          ))}
+                        </ol>
+                        <p className="pt-1 text-xs text-violet-950">
+                          <strong>Tugas Mandiri:</strong> {activeModule.practiceTask}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-xs text-slate-500">

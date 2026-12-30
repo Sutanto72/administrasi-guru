@@ -121,11 +121,19 @@ export function GoogleDriveProvider({ children }: { children: ReactNode }) {
             err instanceof Error
               ? err.message
               : 'Koneksi Google Drive dibatalkan atau pop-up diblokir. Izinkan pop-up lalu coba kembali.';
-          setAuthNotice(
-            msg.toLowerCase().includes('popup') || msg.toLowerCase().includes('cancel')
-              ? 'Login Google dibatalkan atau pop-up diblokir browser. Silakan izinkan pop-up dan coba lagi.'
-              : msg,
-          );
+          const lower = msg.toLowerCase();
+          const host = typeof window !== 'undefined' ? window.location.hostname : '';
+          if (lower.includes('unauthorized-domain')) {
+            setAuthNotice(
+              `Domain "${host}" belum didaftarkan di Firebase Authentication → Authorized domains. Tambahkan domain tersebut di Firebase Console lalu coba hubungkan kembali.`,
+            );
+          } else if (lower.includes('popup') || lower.includes('cancel')) {
+            setAuthNotice(
+              'Login Google dibatalkan atau pop-up diblokir browser. Silakan izinkan pop-up dan coba lagi.',
+            );
+          } else {
+            setAuthNotice(msg);
+          }
         }
         return false;
       } finally {

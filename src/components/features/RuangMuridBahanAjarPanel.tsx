@@ -17,9 +17,10 @@ import { fetchPublishedBahanAjar, submitStudentReading } from '../../lib/bahanAj
 import { exportDocumentToPdf } from '../../lib/exports';
 import { formatBahanAjarForExport } from '../../lib/bahanAjarLibrary';
 import { MENU_THEMES } from '../../lib/menuColors';
-import type { BahanAjarModule, BahanAjarPublishedItem } from '../../lib/bahanAjarTypes';
+import type { BahanAjarModule, BahanAjarPublishedItem, PkwuBookField } from '../../lib/bahanAjarTypes';
 import type { AuthUser } from '../../types/app';
 import { NoticeBanner } from '../ui/NoticeBanner';
+import { PkwuBookReaderView, PkwuCoverImage } from '../ui/PkwuBookReaderView';
 
 interface RuangMuridBahanAjarPanelProps {
   user: AuthUser | null;
@@ -30,6 +31,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
   const [published, setPublished] = useState<BahanAjarPublishedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAcuan, setShowAcuan] = useState(true);
+  const [activeFieldFilter, setActiveFieldFilter] = useState<'Semua' | PkwuBookField>('Semua');
+  const [activeSemesterFilter, setActiveSemesterFilter] = useState<'Semua' | 'Ganjil' | 'Genap'>('Semua');
   const [activeModule, setActiveModule] = useState<BahanAjarModule | null>(null);
 
   // Form identitas & refleksi baca siswa
@@ -62,6 +65,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
 
   useEffect(() => {
     setActiveModule(null);
+    setActiveFieldFilter('Semua');
+    setActiveSemesterFilter('Semua');
     setNotice(null);
     void loadPublished();
   }, [loadPublished]);
@@ -79,12 +84,23 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         isPublishedByTeacher: true,
         teacherName: p.publishedByName,
       }));
-      if (!showAcuan && fromTeacher.length > 0) return fromTeacher;
-      const fallback = acuanModules
-        .filter((m) => !pubIds.has(m.id))
-        .map((m) => ({ ...m, isPublishedByTeacher: false }));
-      return [...fromTeacher, ...fallback];
-    }, [published, acuanModules, showAcuan]);
+      const combined = !showAcuan && fromTeacher.length > 0
+        ? fromTeacher
+        : [
+            ...fromTeacher,
+            ...acuanModules
+              .filter((m) => !pubIds.has(m.id))
+              .map((m) => ({ ...m, isPublishedByTeacher: false })),
+          ];
+      if (selectedSubject === 'Prakarya dan Kewirausahaan') {
+        return combined.filter((m) => {
+          const fieldMatch = activeFieldFilter === 'Semua' || m.bookField === activeFieldFilter;
+          const semMatch = activeSemesterFilter === 'Semua' || m.semester === activeSemesterFilter;
+          return fieldMatch && semMatch;
+        });
+      }
+      return combined;
+    }, [published, acuanModules, showAcuan, selectedSubject, activeFieldFilter, activeSemesterFilter]);
 
   function openReader(mod: BahanAjarModule) {
     setActiveModule(mod);
@@ -162,80 +178,86 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
           </button>
         </div>
 
-        <article className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
-          <div className="border-b border-slate-100 pb-4 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-teal-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                {activeModule.subjectName}
-              </span>
-              <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
-                Semester {activeModule.semester}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                <Clock className="h-3 w-3" />
-                <span>±{activeModule.estimatedMinutes} menit baca</span>
-              </span>
-              {activeModule.isAiGenerated && (
-                <span className="inline-flex items-center gap-1 rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
-                  <Sparkles className="h-3 w-3" />
-                  <span>{activeModule.sourceLabel || 'Materi Digital'}</span>
-                </span>
-              )}
-            </div>
-            <h3 className="text-lg font-bold text-navy-900 sm:text-xl">{activeModule.title}</h3>
-            <p className="text-sm leading-relaxed text-slate-600">{activeModule.summary}</p>
-          </div>
+        <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-5">
+          {activeModule.bookField ? (
+            <PkwuBookReaderView module={activeModule} hideFooterReflection />
+          ) : (
+            <>
+              <div className="border-b border-slate-100 pb-4 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-teal-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {activeModule.subjectName}
+                  </span>
+                  <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+                    Semester {activeModule.semester}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    <Clock className="h-3 w-3" />
+                    <span>±{activeModule.estimatedMinutes} menit baca</span>
+                  </span>
+                  {activeModule.isAiGenerated && (
+                    <span className="inline-flex items-center gap-1 rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                      <Sparkles className="h-3 w-3" />
+                      <span>{activeModule.sourceLabel || 'Materi Digital'}</span>
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-lg font-bold text-navy-900 sm:text-xl">{activeModule.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-600">{activeModule.summary}</p>
+              </div>
 
-          {/* Tujuan Pembelajaran */}
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 space-y-1.5">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-emerald-900">
-              Tujuan Pembelajaran
-            </h4>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-emerald-950">
-              {activeModule.learningObjectives.map((obj, idx) => (
-                <li key={idx}>{obj}</li>
-              ))}
-            </ul>
-          </div>
+              {/* Tujuan Pembelajaran */}
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 space-y-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+                  Tujuan Pembelajaran
+                </h4>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-emerald-950">
+                  {activeModule.learningObjectives.map((obj, idx) => (
+                    <li key={idx}>{obj}</li>
+                  ))}
+                </ul>
+              </div>
 
-          {/* Uraian Materi Bacaan */}
-          <div className="space-y-4">
-            {activeModule.sections.map((sec, idx) => (
-              <section key={idx} className="space-y-1.5">
-                <h4 className="text-base font-bold text-navy-900">{sec.heading}</h4>
-                <p className="text-sm leading-relaxed text-slate-800 whitespace-pre-line">{sec.body}</p>
-              </section>
-            ))}
-          </div>
-
-          {/* Istilah & Konsep Kunci */}
-          {activeModule.keyConcepts.length > 0 && (
-            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-4 space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-sky-900">
-                Glosarium &amp; Konsep Kunci
-              </h4>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {activeModule.keyConcepts.map((kc, idx) => (
-                  <div key={idx} className="rounded-md border border-sky-200 bg-white px-3 py-2">
-                    <p className="text-xs font-bold text-sky-900">{kc.term}</p>
-                    <p className="mt-0.5 text-xs text-slate-700">{kc.definition}</p>
-                  </div>
+              {/* Uraian Materi Bacaan */}
+              <div className="space-y-4">
+                {activeModule.sections.map((sec, idx) => (
+                  <section key={idx} className="space-y-1.5">
+                    <h4 className="text-base font-bold text-navy-900">{sec.heading}</h4>
+                    <p className="text-sm leading-relaxed text-slate-800 whitespace-pre-line">{sec.body}</p>
+                  </section>
                 ))}
               </div>
-            </div>
-          )}
 
-          {/* Contoh Penerapan */}
-          {activeModule.workedExample && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 space-y-1">
-              <h4 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-900">
-                <Lightbulb className="h-3.5 w-3.5" />
-                <span>Contoh Penerapan / Pembahasan</span>
-              </h4>
-              <p className="text-sm leading-relaxed text-amber-950 whitespace-pre-line">
-                {activeModule.workedExample}
-              </p>
-            </div>
+              {/* Istilah & Konsep Kunci */}
+              {activeModule.keyConcepts.length > 0 && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-4 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-sky-900">
+                    Glosarium &amp; Konsep Kunci
+                  </h4>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {activeModule.keyConcepts.map((kc, idx) => (
+                      <div key={idx} className="rounded-md border border-sky-200 bg-white px-3 py-2">
+                        <p className="text-xs font-bold text-sky-900">{kc.term}</p>
+                        <p className="mt-0.5 text-xs text-slate-700">{kc.definition}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Contoh Penerapan */}
+              {activeModule.workedExample && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 space-y-1">
+                  <h4 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-900">
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    <span>Contoh Penerapan / Pembahasan</span>
+                  </h4>
+                  <p className="text-sm leading-relaxed text-amber-950 whitespace-pre-line">
+                    {activeModule.workedExample}
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
           {/* Form Refleksi & Latihan Mandiri */}
@@ -373,6 +395,49 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         </div>
       </div>
 
+      {selectedSubject === 'Prakarya dan Kewirausahaan' && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['Semua', 'Ganjil', 'Genap'] as const).map((sem) => {
+              const active = activeSemesterFilter === sem;
+              return (
+                <button
+                  key={sem}
+                  type="button"
+                  onClick={() => setActiveSemesterFilter(sem)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {sem === 'Semua' ? 'Semua Semester' : `Semester ${sem}`}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const).map((field) => {
+              const active = activeFieldFilter === field;
+              return (
+                <button
+                  key={field}
+                  type="button"
+                  onClick={() => setActiveFieldFilter(field)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-amber-600 bg-amber-600 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {field === 'Semua' ? 'Semua Bidang' : `Bidang ${field}`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {displayedModules.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-xs text-slate-600">
           Belum ada bahan ajar yang diterbitkan guru untuk mata pelajaran ini. Aktifkan tombol &ldquo;Tampilkan Semua&rdquo; untuk membaca modul acuan siap pakai.
@@ -382,44 +447,65 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
           {displayedModules.map((mod, idx) => (
             <div
               key={mod.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4 space-y-3 hover:border-teal-300 transition-colors"
+              className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:border-teal-300 hover:shadow-sm"
             >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`rounded px-2 py-0.5 text-[10px] font-bold text-white ${
-                      mod.isPublishedByTeacher ? 'bg-emerald-600' : idx % 2 === 0 ? 'bg-teal-600' : 'bg-indigo-600'
-                    }`}
-                  >
-                    {mod.isPublishedByTeacher ? 'Diterbitkan Guru' : 'Acuan Siap Baca'}
-                  </span>
-                  <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
-                    Semester {mod.semester}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                    <Clock className="h-3 w-3" />
-                    ±{mod.estimatedMinutes} mnt
-                  </span>
+              {(mod.coverKey || mod.coverImage) && (
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+                  <PkwuCoverImage
+                    coverKey={mod.coverKey}
+                    coverImage={mod.coverImage}
+                    field={mod.bookField}
+                    alt={`Sampul buku ${mod.title}`}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  {mod.bookField && (
+                    <span className="absolute left-3 top-3 rounded bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                      Buku Bergambar · {mod.bookField}
+                    </span>
+                  )}
                 </div>
-                <h4 className="text-sm font-bold text-navy-900 leading-snug">{mod.title}</h4>
-                <p className="text-xs text-slate-600 line-clamp-2">{mod.summary}</p>
-                {mod.teacherName && (
-                  <p className="text-[11px] font-medium text-emerald-700">Oleh: {mod.teacherName}</p>
-                )}
-              </div>
+              )}
+              <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-bold text-white ${
+                        mod.isPublishedByTeacher ? 'bg-emerald-600' : idx % 2 === 0 ? 'bg-teal-600' : 'bg-indigo-600'
+                      }`}
+                    >
+                      {mod.isPublishedByTeacher ? 'Diterbitkan Guru' : 'Siap Baca'}
+                    </span>
+                    <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                      Semester {mod.semester}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                      <Clock className="h-3 w-3" />
+                      ±{mod.estimatedMinutes} mnt
+                    </span>
+                  </div>
+                  {mod.bookTheme && (
+                    <p className="text-[11px] font-semibold text-amber-800">{mod.bookTheme}</p>
+                  )}
+                  <h4 className="text-sm font-bold text-navy-900 leading-snug">{mod.title}</h4>
+                  <p className="text-xs text-slate-600 line-clamp-2">{mod.summary}</p>
+                  {mod.teacherName && (
+                    <p className="text-[11px] font-medium text-emerald-700">Oleh: {mod.teacherName}</p>
+                  )}
+                </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                <span className="text-[11px] text-slate-500">
-                  {mod.sections.length} sub-bab · {mod.reflectionQuestions.length} refleksi
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openReader(mod)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Mulai Membaca</span>
-                </button>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                  <span className="text-[11px] text-slate-500">
+                    {mod.sections.length} sub-bab · {mod.reflectionQuestions.length} refleksi
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openReader(mod)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>{mod.bookField ? 'Baca Buku' : 'Mulai Membaca'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           ))}

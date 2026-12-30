@@ -39,6 +39,14 @@ import kerajinanXiiGenapCover from '../../assets/images/pkwu_xii_genap_kerajinan
 import rekayasaXiiGenapCover from '../../assets/images/pkwu_xii_genap_rekayasa_terapan_1798639346853.jpg';
 import budidayaXiiGenapCover from '../../assets/images/pkwu_xii_genap_budidaya_unggul_1798639343350.jpg';
 import pengolahanXiiGenapCover from '../../assets/images/pkwu_xii_genap_pengolahan_fungsional_1798639343183.jpg';
+import seniRupaXiiGanjilCover from '../../assets/images/seni_xii_ganjil_rupa_1798640038923.jpg';
+import seniMusikXiiGanjilCover from '../../assets/images/seni_xii_ganjil_musik_1798640039969.jpg';
+import seniTariXiiGanjilCover from '../../assets/images/seni_xii_ganjil_tari_1798640039414.jpg';
+import seniTeaterXiiGanjilCover from '../../assets/images/seni_xii_ganjil_teater_1798640040623.jpg';
+import seniRupaXiiGenapCover from '../../assets/images/seni_xii_genap_rupa_pameran_1798640378862.jpg';
+import seniMusikXiiGenapCover from '../../assets/images/seni_xii_genap_musik_konser_1798640379938.jpg';
+import seniTariXiiGenapCover from '../../assets/images/seni_xii_genap_tari_kritik_1798640380859.jpg';
+import seniTeaterXiiGenapCover from '../../assets/images/seni_xii_genap_teater_pentas_1798640378711.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -76,6 +84,14 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   rekayasa_xii_genap: rekayasaXiiGenapCover,
   budidaya_xii_genap: budidayaXiiGenapCover,
   pengolahan_xii_genap: pengolahanXiiGenapCover,
+  seni_rupa_xii_ganjil: seniRupaXiiGanjilCover,
+  seni_musik_xii_ganjil: seniMusikXiiGanjilCover,
+  seni_tari_xii_ganjil: seniTariXiiGanjilCover,
+  seni_teater_xii_ganjil: seniTeaterXiiGanjilCover,
+  seni_rupa_xii_genap: seniRupaXiiGenapCover,
+  seni_musik_xii_genap: seniMusikXiiGenapCover,
+  seni_tari_xii_genap: seniTariXiiGenapCover,
+  seni_teater_xii_genap: seniTeaterXiiGenapCover,
 };
 
 export function getPkwuCoverSrc(
@@ -138,6 +154,46 @@ const FIELD_THEMES: Record<PkwuBookField, FieldTheme> = {
     gradientFallback: 'from-orange-700 via-amber-600 to-emerald-700',
     hexPrimary: '#C2410C',
     hexSecondary: '#059669',
+  },
+  'Seni Rupa': {
+    accentBg: 'bg-blue-700',
+    accentText: 'text-blue-900',
+    softBg: 'bg-blue-50/70',
+    softBorder: 'border-blue-200',
+    badgeClass: 'bg-blue-700 text-white',
+    gradientFallback: 'from-blue-800 via-indigo-600 to-amber-600',
+    hexPrimary: '#1D4ED8',
+    hexSecondary: '#D97706',
+  },
+  'Seni Musik': {
+    accentBg: 'bg-indigo-700',
+    accentText: 'text-indigo-900',
+    softBg: 'bg-indigo-50/70',
+    softBorder: 'border-indigo-200',
+    badgeClass: 'bg-indigo-700 text-white',
+    gradientFallback: 'from-indigo-900 via-violet-700 to-amber-600',
+    hexPrimary: '#4338CA',
+    hexSecondary: '#D97706',
+  },
+  'Seni Tari': {
+    accentBg: 'bg-rose-700',
+    accentText: 'text-rose-900',
+    softBg: 'bg-rose-50/70',
+    softBorder: 'border-rose-200',
+    badgeClass: 'bg-rose-700 text-white',
+    gradientFallback: 'from-rose-800 via-amber-600 to-emerald-700',
+    hexPrimary: '#BE123C',
+    hexSecondary: '#047857',
+  },
+  'Seni Teater': {
+    accentBg: 'bg-slate-800',
+    accentText: 'text-slate-900',
+    softBg: 'bg-slate-50/80',
+    softBorder: 'border-slate-300',
+    badgeClass: 'bg-slate-800 text-white',
+    gradientFallback: 'from-slate-900 via-rose-800 to-amber-600',
+    hexPrimary: '#1E293B',
+    hexSecondary: '#B45309',
   },
 };
 
@@ -843,6 +899,7 @@ export function PkwuBookReaderView({
   hideFooterReflection = false,
 }: PkwuBookReaderViewProps) {
   const field = module.bookField || 'Kerajinan';
+  const isArtBook = module.subjectName === 'Seni Budaya';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -865,7 +922,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan Prakarya ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -873,7 +930,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  Bidang {field}
+                  {isArtBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -901,11 +958,19 @@ export function PkwuBookReaderView({
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-600">
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-emerald-800 border border-emerald-200">
                 <Sparkles className="h-3 w-3" />
-                <span>Buku Bacaan Bergambar + Simulasi HPP</span>
+                <span>
+                  {isArtBook
+                    ? 'Buku Bacaan Bergambar + Analisis Estetika'
+                    : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
                 <Award className="h-3 w-3" />
-                <span>5 Bab Inti Kewirausahaan</span>
+                <span>
+                  {isArtBook
+                    ? `${module.sections.length} Bab Apresiasi & Kreasi`
+                    : '5 Bab Inti Kewirausahaan'}
+                </span>
               </span>
             </div>
           </div>
@@ -1016,6 +1081,24 @@ export function PkwuBookReaderView({
               </div>
             )}
 
+            {!sec.visualKey && sec.highlights && sec.highlights.length > 0 && (
+              <div className={`grid gap-2 sm:grid-cols-2 ${sec.highlights.length >= 3 ? 'lg:grid-cols-3' : ''}`}>
+                {sec.highlights.map((pt, hIdx) => (
+                  <div
+                    key={hIdx}
+                    className={`flex items-start gap-2 rounded-lg border ${theme.softBorder} ${theme.softBg} px-3 py-2 text-xs font-medium text-slate-800`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${theme.accentBg}`}
+                    >
+                      {hIdx + 1}
+                    </span>
+                    <span>{pt}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {sec.imageCaption && (
               <p className="text-[11px] italic text-slate-500">
                 Gambar {idx + 1}: {sec.imageCaption}
@@ -1024,6 +1107,29 @@ export function PkwuBookReaderView({
           </section>
         ))}
       </div>
+
+      {/* Ringkasan Tahapan & Analisis Estetika (Khusus Buku Seni Budaya) */}
+      {module.artCards && module.artCards.length > 0 && (
+        <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
+          <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
+            Peta Konsep Inti &amp; Pendekatan Analisis Karya
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {module.artCards.map((card, cIdx) => (
+              <div
+                key={cIdx}
+                className={`rounded-lg border ${theme.softBorder} ${theme.softBg} p-3 space-y-1.5`}
+              >
+                <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white ${theme.accentBg}`}>
+                  {card.badge}
+                </span>
+                <p className="text-xs font-bold text-slate-900">{card.title}</p>
+                <p className="text-xs leading-relaxed text-slate-700">{card.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Glosarium & Konsep Kunci */}
       {module.keyConcepts.length > 0 && (
@@ -1050,7 +1156,11 @@ export function PkwuBookReaderView({
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1.5">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-amber-900">
             <Lightbulb className="h-3.5 w-3.5" />
-            <span>Contoh Studi Kasus Perhitungan Nyata</span>
+            <span>
+              {isArtBook
+                ? 'Contoh Apresiasi & Analisis Karya Nyata'
+                : 'Contoh Studi Kasus Perhitungan Nyata'}
+            </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">
             {module.workedExample}

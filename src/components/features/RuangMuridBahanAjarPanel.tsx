@@ -94,7 +94,10 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
               .filter((m) => !pubIds.has(m.id))
               .map((m) => ({ ...m, isPublishedByTeacher: false })),
           ];
-      if (selectedSubject === 'Prakarya dan Kewirausahaan') {
+      if (
+        selectedSubject === 'Prakarya dan Kewirausahaan' ||
+        selectedSubject === 'Seni Budaya'
+      ) {
         return combined.filter((m) => {
           const fieldMatch = activeFieldFilter === 'Semua' || m.bookField === activeFieldFilter;
           const semMatch = activeSemesterFilter === 'Semua' || m.semester === activeSemesterFilter;
@@ -398,7 +401,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         </div>
       </div>
 
-      {selectedSubject === 'Prakarya dan Kewirausahaan' && (
+      {(selectedSubject === 'Prakarya dan Kewirausahaan' || selectedSubject === 'Seni Budaya') && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {(['Semua', 'X', 'XI', 'XII'] as const).map((grd) => {
@@ -438,7 +441,10 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
             })}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const).map((field) => {
+            {(selectedSubject === 'Seni Budaya'
+              ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
+              : (['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const)
+            ).map((field) => {
               const active = activeFieldFilter === field;
               return (
                 <button
@@ -451,7 +457,13 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  {field === 'Semua' ? 'Semua Bidang' : `Bidang ${field}`}
+                  {field === 'Semua'
+                    ? selectedSubject === 'Seni Budaya'
+                      ? 'Semua Cabang'
+                      : 'Semua Bidang'
+                    : selectedSubject === 'Seni Budaya'
+                      ? field
+                      : `Bidang ${field}`}
                 </button>
               );
             })}

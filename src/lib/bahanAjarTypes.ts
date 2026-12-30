@@ -1,5 +1,13 @@
 export type BahanAjarVisualKey = 'wirausaha' | '6m' | 'produksi_k3' | 'hpp' | 'pemasaran';
-export type PkwuBookField = 'Kerajinan' | 'Rekayasa' | 'Budidaya' | 'Pengolahan';
+export type PkwuBookField =
+  | 'Kerajinan'
+  | 'Rekayasa'
+  | 'Budidaya'
+  | 'Pengolahan'
+  | 'Seni Rupa'
+  | 'Seni Musik'
+  | 'Seni Tari'
+  | 'Seni Teater';
 export type PkwuCoverKey =
   | 'kerajinan'
   | 'rekayasa'
@@ -24,7 +32,15 @@ export type PkwuCoverKey =
   | 'kerajinan_xii_genap'
   | 'rekayasa_xii_genap'
   | 'budidaya_xii_genap'
-  | 'pengolahan_xii_genap';
+  | 'pengolahan_xii_genap'
+  | 'seni_rupa_xii_ganjil'
+  | 'seni_musik_xii_ganjil'
+  | 'seni_tari_xii_ganjil'
+  | 'seni_teater_xii_ganjil'
+  | 'seni_rupa_xii_genap'
+  | 'seni_musik_xii_genap'
+  | 'seni_tari_xii_genap'
+  | 'seni_teater_xii_genap';
 
 export interface BahanAjarSection {
   heading: string;
@@ -119,6 +135,11 @@ export interface BahanAjarModule {
   marketingData?: BahanAjarMarketingData;
   swotData?: BahanAjarSwotData;
   reportChecklist?: string[];
+  artCards?: Array<{
+    badge: string;
+    title: string;
+    detail: string;
+  }>;
 }
 
 export interface BahanAjarSeedEntry {

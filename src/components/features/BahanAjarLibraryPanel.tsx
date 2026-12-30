@@ -260,6 +260,7 @@ export function BahanAjarLibraryPanel({
       marketingData: existingMod?.marketingData,
       swotData: existingMod?.swotData,
       reportChecklist: existingMod?.reportChecklist,
+      artCards: existingMod?.artCards,
     };
 
     const next = editingId
@@ -484,7 +485,9 @@ export function BahanAjarLibraryPanel({
                     <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-white/90' : 'opacity-80'}`}>
                       {subject === 'Prakarya dan Kewirausahaan'
                         ? '24 buku bergambar (Kelas X–XII)'
-                        : '2 modul lengkap (Ganjil & Genap)'}
+                        : subject === 'Seni Budaya'
+                          ? '8 buku bergambar (Kelas XII)'
+                          : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -815,11 +818,16 @@ export function BahanAjarLibraryPanel({
             </form>
           )}
 
-          {/* Rak Buku Bacaan Bergambar PKWU (Kelas X–XII · Ganjil & Genap) */}
-          {selectedSubject === 'Prakarya dan Kewirausahaan' &&
-            modules.some((m) => Boolean(m.bookField)) && (() => {
+          {/* Rak Buku Bacaan Bergambar (Prakarya & Seni Budaya) */}
+          {modules.some((m) => Boolean(m.bookField)) && (() => {
               const allBooks = modules.filter((m) => Boolean(m.bookField));
-              const gradeBooks = allBooks.filter((b) => (b.bookGrade || 'X') === pkwuShelfGrade);
+              const availableGrades = (['X', 'XI', 'XII'] as const).filter((g) =>
+                allBooks.some((b) => (b.bookGrade || 'X') === g),
+              );
+              const effectiveGrade = availableGrades.includes(pkwuShelfGrade)
+                ? pkwuShelfGrade
+                : availableGrades[0] || 'XII';
+              const gradeBooks = allBooks.filter((b) => (b.bookGrade || 'X') === effectiveGrade);
               const ganjilCount = gradeBooks.filter((b) => b.semester === 'Ganjil').length;
               const genapCount = gradeBooks.filter((b) => b.semester === 'Genap').length;
               const effectiveSemester: 'Ganjil' | 'Genap' =
@@ -829,21 +837,24 @@ export function BahanAjarLibraryPanel({
                     ? 'Ganjil'
                     : 'Genap';
               const visibleBooks = gradeBooks.filter((b) => b.semester === effectiveSemester);
+              const isArtShelf = selectedSubject === 'Seni Budaya';
               return (
                 <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">
                         <Sparkles className="h-3 w-3" />
-                        <span>Seri Buku Bacaan Bergambar · Kelas {pkwuShelfGrade} · Semester {effectiveSemester}</span>
+                        <span>Seri Buku Bacaan Bergambar · Kelas {effectiveGrade} · Semester {effectiveSemester}</span>
                       </p>
                       <h4 className="mt-1 text-sm font-bold text-slate-900">
-                        Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)
+                        {isArtShelf
+                          ? 'Pilih 1 dari 4 Cabang Seni Budaya (Siap Publikasi)'
+                          : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
                       </h4>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {(['X', 'XI', 'XII'] as const).map((grd) => {
-                        const isActiveGrd = pkwuShelfGrade === grd;
+                      {availableGrades.map((grd) => {
+                        const isActiveGrd = effectiveGrade === grd;
                         const totalInGrd = allBooks.filter((b) => (b.bookGrade || 'X') === grd).length;
                         return (
                           <button

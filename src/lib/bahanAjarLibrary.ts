@@ -8,6 +8,8 @@ import { PKWU_KELAS_XI_GANJIL_BOOKS } from './pkwuXiGanjilBooksData';
 import { PKWU_KELAS_XI_GENAP_BOOKS } from './pkwuXiGenapBooksData';
 import { PKWU_KELAS_XII_GANJIL_BOOKS } from './pkwuXiiGanjilBooksData';
 import { PKWU_KELAS_XII_GENAP_BOOKS } from './pkwuXiiGenapBooksData';
+import { SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS } from './seniBudayaXiiGanjilBooksData';
+import { SENI_BUDAYA_KELAS_XII_GENAP_BOOKS } from './seniBudayaXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -57,6 +59,18 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     return [
       ...pkwuBooks,
       ...seeded.filter((m) => !pkwuIds.has(m.id)),
+    ];
+  }
+
+  if (subjectName === 'Seni Budaya') {
+    const artBooks = [
+      ...SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS,
+      ...SENI_BUDAYA_KELAS_XII_GENAP_BOOKS,
+    ];
+    const artIds = new Set(artBooks.map((b) => b.id));
+    return [
+      ...artBooks,
+      ...seeded.filter((m) => !artIds.has(m.id)),
     ];
   }
 
@@ -160,6 +174,11 @@ export function formatBahanAjarForExport(module: BahanAjarModule, options?: {
   if (module.reportChecklist && module.reportChecklist.length > 0) {
     lines.push('C.6. STRUKTUR LAPORAN KEGIATAN USAHA');
     module.reportChecklist.forEach((item, i) => lines.push(`${i + 1}. ${item}`));
+    lines.push('');
+  }
+  if (module.artCards && module.artCards.length > 0) {
+    lines.push('C.7. RINGKASAN KONSEP & ANALISIS ESTETIKA');
+    module.artCards.forEach((c) => lines.push(`- [${c.badge}] ${c.title}: ${c.detail}`));
     lines.push('');
   }
   if (module.keyConcepts.length > 0) {

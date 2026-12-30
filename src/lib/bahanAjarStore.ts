@@ -20,7 +20,10 @@ export function loadDraftBahanAjar(subjectName: string): BahanAjarModule[] {
       const map = JSON.parse(raw) as DraftMap;
       const saved = map[subjectName];
       if (Array.isArray(saved) && saved.length > 0) {
-        if (subjectName === 'Prakarya dan Kewirausahaan') {
+        if (
+          subjectName === 'Prakarya dan Kewirausahaan' ||
+          subjectName === 'Seni Budaya'
+        ) {
           const savedIds = new Set(saved.map((m) => m.id));
           const missingBooks = defaults.filter((d) => d.bookField && !savedIds.has(d.id));
           if (missingBooks.length > 0) {

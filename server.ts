@@ -10079,7 +10079,15 @@ interface ServerBahanAjarItem {
   practiceTask: string;
   sourceLabel?: string;
   isAiGenerated?: boolean;
-  bookField?: 'Kerajinan' | 'Rekayasa' | 'Budidaya' | 'Pengolahan';
+  bookField?:
+    | 'Kerajinan'
+    | 'Rekayasa'
+    | 'Budidaya'
+    | 'Pengolahan'
+    | 'Seni Rupa'
+    | 'Seni Musik'
+    | 'Seni Tari'
+    | 'Seni Teater';
   bookGrade?: 'X' | 'XI' | 'XII';
   bookTheme?: string;
   bookSubtitle?: string;
@@ -10107,7 +10115,15 @@ interface ServerBahanAjarItem {
     | 'kerajinan_xii_genap'
     | 'rekayasa_xii_genap'
     | 'budidaya_xii_genap'
-    | 'pengolahan_xii_genap';
+    | 'pengolahan_xii_genap'
+    | 'seni_rupa_xii_ganjil'
+    | 'seni_musik_xii_ganjil'
+    | 'seni_tari_xii_ganjil'
+    | 'seni_teater_xii_ganjil'
+    | 'seni_rupa_xii_genap'
+    | 'seni_musik_xii_genap'
+    | 'seni_tari_xii_genap'
+    | 'seni_teater_xii_genap';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10149,6 +10165,11 @@ interface ServerBahanAjarItem {
     threat: string[];
   };
   reportChecklist?: string[];
+  artCards?: Array<{
+    badge: string;
+    title: string;
+    detail: string;
+  }>;
   gradeLevel: string;
   targetClass: string;
   academicYear: string;
@@ -10271,7 +10292,18 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
       practiceTask: z.string().min(3).max(2000),
       sourceLabel: z.string().max(120).optional(),
       isAiGenerated: z.boolean().optional(),
-      bookField: z.enum(['Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan']).optional(),
+      bookField: z
+        .enum([
+          'Kerajinan',
+          'Rekayasa',
+          'Budidaya',
+          'Pengolahan',
+          'Seni Rupa',
+          'Seni Musik',
+          'Seni Tari',
+          'Seni Teater',
+        ])
+        .optional(),
       bookGrade: z.enum(['X', 'XI', 'XII']).optional(),
       bookTheme: z.string().max(200).optional(),
       bookSubtitle: z.string().max(600).optional(),
@@ -10301,6 +10333,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'rekayasa_xii_genap',
           'budidaya_xii_genap',
           'pengolahan_xii_genap',
+          'seni_rupa_xii_ganjil',
+          'seni_musik_xii_ganjil',
+          'seni_tari_xii_ganjil',
+          'seni_teater_xii_ganjil',
+          'seni_rupa_xii_genap',
+          'seni_musik_xii_genap',
+          'seni_tari_xii_genap',
+          'seni_teater_xii_genap',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10374,6 +10414,16 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
         })
         .optional(),
       reportChecklist: z.array(z.string().max(400)).max(12).optional(),
+      artCards: z
+        .array(
+          z.object({
+            badge: z.string().max(40),
+            title: z.string().max(120),
+            detail: z.string().max(400),
+          }),
+        )
+        .max(6)
+        .optional(),
       gradeLevel: z.string().min(1).max(20).default('X'),
       targetClass: z.string().min(1).max(40).default('Semua Kelas'),
       academicYear: z.string().min(4).max(30),

@@ -487,7 +487,7 @@ export function BahanAjarLibraryPanel({
                       {subject === 'Prakarya dan Kewirausahaan'
                         ? '24 buku bergambar (Kelas X–XII)'
                         : subject === 'Seni Budaya'
-                          ? '8 buku bergambar (Kelas XII)'
+                          ? '16 buku bergambar (Kelas X & XII)'
                           : subject === 'Ekonomi'
                             ? '20 buku bergambar (Kelas X–XII)'
                             : '2 modul lengkap (Ganjil & Genap)'}

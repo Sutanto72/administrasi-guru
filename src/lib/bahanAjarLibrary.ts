@@ -8,6 +8,8 @@ import { PKWU_KELAS_XI_GANJIL_BOOKS } from './pkwuXiGanjilBooksData';
 import { PKWU_KELAS_XI_GENAP_BOOKS } from './pkwuXiGenapBooksData';
 import { PKWU_KELAS_XII_GANJIL_BOOKS } from './pkwuXiiGanjilBooksData';
 import { PKWU_KELAS_XII_GENAP_BOOKS } from './pkwuXiiGenapBooksData';
+import { SENI_BUDAYA_KELAS_X_GANJIL_BOOKS } from './seniBudayaXGanjilBooksData';
+import { SENI_BUDAYA_KELAS_X_GENAP_BOOKS } from './seniBudayaXGenapBooksData';
 import { SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS } from './seniBudayaXiiGanjilBooksData';
 import { SENI_BUDAYA_KELAS_XII_GENAP_BOOKS } from './seniBudayaXiiGenapBooksData';
 import { EKONOMI_KELAS_X_GANJIL_BOOKS } from './ekonomiXGanjilBooksData';
@@ -70,6 +72,8 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
 
   if (subjectName === 'Seni Budaya') {
     const artBooks = [
+      ...SENI_BUDAYA_KELAS_X_GANJIL_BOOKS,
+      ...SENI_BUDAYA_KELAS_X_GENAP_BOOKS,
       ...SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS,
       ...SENI_BUDAYA_KELAS_XII_GENAP_BOOKS,
     ];

@@ -39,6 +39,12 @@ import kerajinanXiiGenapCover from '../../assets/images/pkwu_xii_genap_kerajinan
 import rekayasaXiiGenapCover from '../../assets/images/pkwu_xii_genap_rekayasa_terapan_1798639346853.jpg';
 import budidayaXiiGenapCover from '../../assets/images/pkwu_xii_genap_budidaya_unggul_1798639343350.jpg';
 import pengolahanXiiGenapCover from '../../assets/images/pkwu_xii_genap_pengolahan_fungsional_1798639343183.jpg';
+import seniRupaXGanjilCover from '../../assets/images/seni_x_ganjil_rupa_1798690415656.jpg';
+import seniMusikXGanjilCover from '../../assets/images/seni_x_ganjil_musik_1798690415608.jpg';
+import seniTariXGanjilCover from '../../assets/images/seni_x_ganjil_tari_1798690416788.jpg';
+import seniTeaterXGanjilCover from '../../assets/images/seni_x_ganjil_teater_1798690416581.jpg';
+import seniRupaXGenapCover from '../../assets/images/seni_x_genap_rupa_1798690418147.jpg';
+import seniMusikXGenapCover from '../../assets/images/seni_x_genap_musik_1798690417397.jpg';
 import seniRupaXiiGanjilCover from '../../assets/images/seni_xii_ganjil_rupa_1798640038923.jpg';
 import seniMusikXiiGanjilCover from '../../assets/images/seni_xii_ganjil_musik_1798640039969.jpg';
 import seniTariXiiGanjilCover from '../../assets/images/seni_xii_ganjil_tari_1798640039414.jpg';
@@ -79,7 +85,7 @@ import type {
   PkwuCoverKey,
 } from '../../lib/bahanAjarTypes';
 
-const COVER_MAP: Record<PkwuCoverKey, string> = {
+const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   kerajinan: kerajinanCover,
   rekayasa: rekayasaCover,
   budidaya: budidayaCover,
@@ -104,6 +110,12 @@ const COVER_MAP: Record<PkwuCoverKey, string> = {
   rekayasa_xii_genap: rekayasaXiiGenapCover,
   budidaya_xii_genap: budidayaXiiGenapCover,
   pengolahan_xii_genap: pengolahanXiiGenapCover,
+  seni_rupa_x_ganjil: seniRupaXGanjilCover,
+  seni_musik_x_ganjil: seniMusikXGanjilCover,
+  seni_tari_x_ganjil: seniTariXGanjilCover,
+  seni_teater_x_ganjil: seniTeaterXGanjilCover,
+  seni_rupa_x_genap: seniRupaXGenapCover,
+  seni_musik_x_genap: seniMusikXGenapCover,
   seni_rupa_xii_ganjil: seniRupaXiiGanjilCover,
   seni_musik_xii_ganjil: seniMusikXiiGanjilCover,
   seni_tari_xii_ganjil: seniTariXiiGanjilCover,
@@ -381,6 +393,149 @@ export function PkwuCoverImage({
   useEffect(() => {
     setErrored(false);
   }, [src]);
+
+  if (coverKey === 'seni_tari_x_genap') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-rose-900 via-amber-800 to-emerald-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="tariBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#881337" />
+              <stop offset="55%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#065f46" />
+            </linearGradient>
+            <radialGradient id="tariSpot" cx="50%" cy="32%" r="55%">
+              <stop offset="0%" stopColor="#fde68a" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#tariBg)" />
+          <rect width="400" height="300" fill="url(#tariSpot)" />
+          {/* Lantai panggung & pola lantai lengkung */}
+          <ellipse cx="200" cy="245" rx="170" ry="38" fill="#451a03" fillOpacity="0.45" />
+          <ellipse cx="200" cy="242" rx="145" ry="26" fill="none" stroke="#fcd34d" strokeWidth="2.5" strokeDasharray="6 6" opacity="0.85" />
+          <ellipse cx="200" cy="242" rx="92" ry="15" fill="none" stroke="#fde68a" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.7" />
+          {/* Pita selendang dinamis */}
+          <path d="M58 175 C100 90, 160 210, 210 112 C252 40, 315 170, 355 110" fill="none" stroke="#fb7185" strokeWidth="10" strokeLinecap="round" opacity="0.7" />
+          <path d="M58 175 C100 90, 160 210, 210 112 C252 40, 315 170, 355 110" fill="none" stroke="#fde68a" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
+          {/* Kipas tradisional kiri */}
+          <g transform="translate(88,150) rotate(-18)">
+            <path d="M0,0 L-42,-36 A55,55 0 0,1 42,-36 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="2" />
+            <path d="M0,0 L-22,-50 M0,0 L0,-54 M0,0 L22,-50" stroke="#b45309" strokeWidth="1.5" />
+          </g>
+          {/* Kipas tradisional kanan */}
+          <g transform="translate(312,150) rotate(18)">
+            <path d="M0,0 L-42,-36 A55,55 0 0,1 42,-36 Z" fill="#ffe4e6" stroke="#be123c" strokeWidth="2" />
+            <path d="M0,0 L-22,-50 M0,0 L0,-54 M0,0 L22,-50" stroke="#9f1239" strokeWidth="1.5" />
+          </g>
+          {/* Siluet penari tengah (pose klasik anggun) */}
+          <g transform="translate(200,152)">
+            <circle cx="0" cy="-58" r="14" fill="#fef3c7" />
+            <path d="M-16,-62 Q0,-86 16,-62 Q8,-72 0,-70 Q-8,-72 -16,-62 Z" fill="#fbbf24" />
+            <path d="M-14,-42 L14,-42 L22,22 L-22,22 Z" fill="#be123c" stroke="#fcd34d" strokeWidth="2" />
+            <path d="M-24,22 L24,22 L38,84 L-38,84 Z" fill="#78350f" stroke="#fbbf24" strokeWidth="1.8" />
+            <path d="M-14,-36 Q-44,-18 -64,-44" fill="none" stroke="#fef3c7" strokeWidth="8" strokeLinecap="round" />
+            <path d="M14,-36 Q46,-54 68,-26" fill="none" stroke="#fef3c7" strokeWidth="8" strokeLinecap="round" />
+          </g>
+          {/* Penari samping kiri & kanan (formasi kelompok) */}
+          <g transform="translate(128,176) scale(0.72)" opacity="0.92">
+            <circle cx="0" cy="-58" r="13" fill="#fde68a" />
+            <path d="M-12,-42 L12,-42 L18,22 L-18,22 Z" fill="#047857" stroke="#fcd34d" strokeWidth="2" />
+            <path d="M-20,22 L20,22 L30,78 L-30,78 Z" fill="#92400e" />
+            <path d="M-12,-34 Q-38,-22 -52,-42" fill="none" stroke="#fde68a" strokeWidth="7" strokeLinecap="round" />
+            <path d="M12,-34 Q36,-16 48,-36" fill="none" stroke="#fde68a" strokeWidth="7" strokeLinecap="round" />
+          </g>
+          <g transform="translate(272,176) scale(0.72)" opacity="0.92">
+            <circle cx="0" cy="-58" r="13" fill="#fde68a" />
+            <path d="M-12,-42 L12,-42 L18,22 L-18,22 Z" fill="#047857" stroke="#fcd34d" strokeWidth="2" />
+            <path d="M-20,22 L20,22 L30,78 L-30,78 Z" fill="#92400e" />
+            <path d="M-12,-34 Q-36,-16 -48,-36" fill="none" stroke="#fde68a" strokeWidth="7" strokeLinecap="round" />
+            <path d="M12,-34 Q38,-22 52,-42" fill="none" stroke="#fde68a" strokeWidth="7" strokeLinecap="round" />
+          </g>
+          {/* Tiga lencana pilar Wiraga · Wirama · Wirasa */}
+          <g fontFamily="sans-serif" fontSize="10" fontWeight="700" textAnchor="middle">
+            <rect x="64" y="256" width="76" height="22" rx="11" fill="#ffffff" fillOpacity="0.92" />
+            <text x="102" y="271" fill="#9f1239">WIRAGA</text>
+            <rect x="162" y="256" width="76" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="271" fill="#92400e">WIRAMA</text>
+            <rect x="260" y="256" width="76" height="22" rx="11" fill="#d1fae5" />
+            <text x="298" y="271" fill="#065f46">WIRASA</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'seni_teater_x_genap') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-amber-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="teaterBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#312e81" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+            <polygon id="beam" points="0,0 -80,260 80,260" />
+          </defs>
+          <rect width="400" height="300" fill="url(#teaterBg)" />
+          {/* Sorot lampu panggung */}
+          <polygon points="120,0 45,250 195,250" fill="#fde68a" opacity="0.16" />
+          <polygon points="280,0 205,250 355,250" fill="#fb7185" opacity="0.14" />
+          <polygon points="200,0 115,255 285,255" fill="#fef3c7" opacity="0.2" />
+          {/* Tirai panggung merah marun kiri & kanan */}
+          <path d="M0,0 L74,0 C54,95 62,180 28,255 L0,255 Z" fill="#9f1239" />
+          <path d="M400,0 L326,0 C346,95 338,180 372,255 L400,255 Z" fill="#9f1239" />
+          <path d="M0,0 Q200,48 400,0 L400,24 Q200,72 0,24 Z" fill="#be123c" />
+          {/* Lantai panggung kayu */}
+          <polygon points="0,246 400,246 400,300 0,300" fill="#451a03" />
+          <line x1="0" y1="246" x2="400" y2="246" stroke="#fbbf24" strokeWidth="2.5" />
+          {/* Ikon 4 cabang seni terpadu di atas panggung */}
+          <g transform="translate(200,126)">
+            {/* Topeng teater tengah */}
+            <path d="M-24,-18 C-24,14 -12,30 0,34 C12,30 24,14 24,-18 Q0,-30 -24,-18 Z" fill="#fef3c7" stroke="#b45309" strokeWidth="2.2" />
+            <circle cx="-8" cy="-4" r="3" fill="#0f172a" />
+            <circle cx="8" cy="-4" r="3" fill="#0f172a" />
+            <path d="M-9,11 Q0,20 9,11" fill="none" stroke="#9f1239" strokeWidth="2.5" strokeLinecap="round" />
+            {/* Palet rupa kiri */}
+            <ellipse cx="-82" cy="-2" rx="28" ry="20" fill="#1d4ed8" stroke="#bfdbfe" strokeWidth="2" />
+            <circle cx="-94" cy="-8" r="4" fill="#fbbf24" />
+            <circle cx="-80" cy="-12" r="4" fill="#fb7185" />
+            <circle cx="-68" cy="-4" r="4" fill="#34d399" />
+            <circle cx="-78" cy="8" r="5" fill="#0f172a" opacity="0.55" />
+            {/* Not musik kanan */}
+            <circle cx="80" cy="6" r="9" fill="#a78bfa" />
+            <circle cx="104" cy="-2" r="9" fill="#fbbf24" />
+            <path d="M88,6 L88,-28 L112,-35 L112,-2" fill="none" stroke="#fef3c7" strokeWidth="3.5" strokeLinecap="round" />
+            {/* Lingkaran penghubung kolaborasi */}
+            <circle cx="0" cy="-4" r="52" fill="none" stroke="#fde68a" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.7" />
+          </g>
+          {/* Siluet 3 pemeran di panggung */}
+          <g fill="#0f172a" opacity="0.88">
+            <circle cx="135" cy="196" r="10" />
+            <path d="M122,208 L148,208 L153,246 L117,246 Z" />
+            <circle cx="200" cy="188" r="11" />
+            <path d="M185,202 L215,202 L222,246 L178,246 Z" />
+            <circle cx="265" cy="196" r="10" />
+            <path d="M252,208 L278,208 L283,246 L247,246 Z" />
+          </g>
+          {/* Label kolaborasi */}
+          <g fontFamily="sans-serif" fontSize="10" fontWeight="700" textAnchor="middle">
+            <rect x="78" y="260" width="244" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="275" fill="#1e293b">TEATER · RUPA · MUSIK · TARI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
 
   if (!src || errored) {
     return (

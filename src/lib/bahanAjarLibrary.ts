@@ -22,6 +22,8 @@ import { EKONOMI_KELAS_XII_GANJIL_BOOKS } from './ekonomiXiiGanjilBooksData';
 import { EKONOMI_KELAS_XII_GENAP_BOOKS } from './ekonomiXiiGenapBooksData';
 import { BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS } from './bahasaIndonesiaXGanjilBooksData';
 import { BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS } from './bahasaIndonesiaXGenapBooksData';
+import { BAHASA_INDONESIA_KELAS_XI_GANJIL_BOOKS } from './bahasaIndonesiaXiGanjilBooksData';
+import { BAHASA_INDONESIA_KELAS_XI_GENAP_BOOKS } from './bahasaIndonesiaXiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -110,6 +112,8 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     const bindoBooks = [
       ...BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS,
       ...BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS,
+      ...BAHASA_INDONESIA_KELAS_XI_GANJIL_BOOKS,
+      ...BAHASA_INDONESIA_KELAS_XI_GENAP_BOOKS,
     ];
     const bindoIds = new Set(bindoBooks.map((b) => b.id));
     return [

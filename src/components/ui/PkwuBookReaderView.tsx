@@ -85,6 +85,12 @@ import bindoBab3Cover from '../../assets/images/bindo_x_ganjil_bab3_hikayat_1798
 import bindoBab4Cover from '../../assets/images/bindo_x_genap_bab4_negosiasi_1798706364846.jpg';
 import bindoBab5Cover from '../../assets/images/bindo_x_genap_bab5_biografi_1798706365827.jpg';
 import bindoBab6Cover from '../../assets/images/bindo_x_genap_bab6_puisi_1798706366146.jpg';
+import bindoXiBab1Cover from '../../assets/images/bindo_xi_ganjil_bab1_pangan_1798706837608.jpg';
+import bindoXiBab2Cover from '../../assets/images/bindo_xi_ganjil_bab2_berita_1798706838399.jpg';
+import bindoXiBab3Cover from '../../assets/images/bindo_xi_ganjil_bab3_cerpen_1798706838871.jpg';
+import bindoXiBab4Cover from '../../assets/images/bindo_xi_genap_bab4_puisi_1798706838437.jpg';
+import bindoXiBab5Cover from '../../assets/images/bindo_xi_genap_bab5_drama_1798706839489.jpg';
+import bindoXiBab6Cover from '../../assets/images/bindo_xi_genap_bab6_ilmiah_1798706840438.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -168,6 +174,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   bindo_x_genap_bab4: bindoBab4Cover,
   bindo_x_genap_bab5: bindoBab5Cover,
   bindo_x_genap_bab6: bindoBab6Cover,
+  bindo_xi_ganjil_bab1: bindoXiBab1Cover,
+  bindo_xi_ganjil_bab2: bindoXiBab2Cover,
+  bindo_xi_ganjil_bab3: bindoXiBab3Cover,
+  bindo_xi_genap_bab4: bindoXiBab4Cover,
+  bindo_xi_genap_bab5: bindoXiBab5Cover,
+  bindo_xi_genap_bab6: bindoXiBab6Cover,
 };
 
 export function getPkwuCoverSrc(

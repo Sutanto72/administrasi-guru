@@ -98,7 +98,13 @@ export type PkwuCoverKey =
   | 'bindo_x_genap_bab4'
   | 'bindo_x_genap_bab5'
   | 'bindo_x_genap_bab6'
-  | 'bindo_x_genap_bab7';
+  | 'bindo_x_genap_bab7'
+  | 'bindo_xi_ganjil_bab1'
+  | 'bindo_xi_ganjil_bab2'
+  | 'bindo_xi_ganjil_bab3'
+  | 'bindo_xi_genap_bab4'
+  | 'bindo_xi_genap_bab5'
+  | 'bindo_xi_genap_bab6';
 
 export interface BahanAjarSection {
   heading: string;

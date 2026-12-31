@@ -491,7 +491,7 @@ export function BahanAjarLibraryPanel({
                           : subject === 'Ekonomi'
                             ? '20 buku bergambar (Kelas X–XII)'
                             : subject === 'Bahasa Indonesia'
-                              ? '7 buku bergambar (Kelas X)'
+                              ? '13 buku bergambar (Kelas X & XI)'
                               : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>

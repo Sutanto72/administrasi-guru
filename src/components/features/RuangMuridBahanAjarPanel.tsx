@@ -459,11 +459,17 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
             {(selectedSubject === 'Seni Budaya'
               ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
               : selectedSubject === 'Bahasa Indonesia'
-                ? activeSemesterFilter === 'Ganjil'
-                  ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
-                  : activeSemesterFilter === 'Genap'
-                    ? (['Semua', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
-                    : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
+                ? activeGradeFilter === 'XI'
+                  ? activeSemesterFilter === 'Ganjil'
+                    ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
+                    : activeSemesterFilter === 'Genap'
+                      ? (['Semua', 'Bab 4', 'Bab 5', 'Bab 6'] as const)
+                      : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6'] as const)
+                  : activeSemesterFilter === 'Ganjil'
+                    ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
+                    : activeSemesterFilter === 'Genap'
+                      ? (['Semua', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
+                      : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
                 : selectedSubject === 'Ekonomi'
                   ? activeGradeFilter === 'XII'
                     ? activeSemesterFilter === 'Genap'

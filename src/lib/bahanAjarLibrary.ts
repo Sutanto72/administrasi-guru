@@ -26,6 +26,8 @@ import { BAHASA_INDONESIA_KELAS_XI_GANJIL_BOOKS } from './bahasaIndonesiaXiGanji
 import { BAHASA_INDONESIA_KELAS_XI_GENAP_BOOKS } from './bahasaIndonesiaXiGenapBooksData';
 import { BAHASA_INDONESIA_KELAS_XII_GANJIL_BOOKS } from './bahasaIndonesiaXiiGanjilBooksData';
 import { BAHASA_INDONESIA_KELAS_XII_GENAP_BOOKS } from './bahasaIndonesiaXiiGenapBooksData';
+import { PAI_KELAS_X_GANJIL_BOOKS } from './paiXGanjilBooksData';
+import { PAI_KELAS_X_GENAP_BOOKS } from './paiXGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -126,6 +128,18 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Pendidikan Agama Islam') {
+    const paiBooks = [
+      ...PAI_KELAS_X_GANJIL_BOOKS,
+      ...PAI_KELAS_X_GENAP_BOOKS,
+    ];
+    const paiIds = new Set(paiBooks.map((b) => b.id));
+    return [
+      ...paiBooks,
+      ...seeded.filter((m) => !paiIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -140,7 +154,8 @@ export function getBahanAjarSummaryStats() {
       s === 'Prakarya dan Kewirausahaan' ||
       s === 'Seni Budaya' ||
       s === 'Ekonomi' ||
-      s === 'Bahasa Indonesia',
+      s === 'Bahasa Indonesia' ||
+      s === 'Pendidikan Agama Islam',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

@@ -15,6 +15,9 @@ export type PkwuBookField =
   | 'Bab 5'
   | 'Bab 6'
   | 'Bab 7'
+  | 'Bab 8'
+  | 'Bab 9'
+  | 'Bab 10'
   | 'Tema 1'
   | 'Tema 2'
   | 'Tema 3'
@@ -112,7 +115,17 @@ export type PkwuCoverKey =
   | 'bindo_xii_ganjil_rev2'
   | 'bindo_xii_genap_bab4'
   | 'bindo_xii_genap_bab5'
-  | 'bindo_xii_genap_bab6';
+  | 'bindo_xii_genap_bab6'
+  | 'pai_x_ganjil_bab1'
+  | 'pai_x_ganjil_bab2'
+  | 'pai_x_ganjil_bab3'
+  | 'pai_x_ganjil_bab4'
+  | 'pai_x_ganjil_bab5'
+  | 'pai_x_genap_bab6'
+  | 'pai_x_genap_bab7'
+  | 'pai_x_genap_bab8'
+  | 'pai_x_genap_bab9'
+  | 'pai_x_genap_bab10';
 
 export interface BahanAjarSection {
   heading: string;

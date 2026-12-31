@@ -492,7 +492,9 @@ export function BahanAjarLibraryPanel({
                             ? '20 buku bergambar (Kelas X–XII)'
                             : subject === 'Bahasa Indonesia'
                               ? '21 buku bergambar (Kelas X–XII)'
-                              : '2 modul lengkap (Ganjil & Genap)'}
+                              : subject === 'Pendidikan Agama Islam'
+                                ? '10 buku bergambar (Kelas X)'
+                                : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -845,6 +847,7 @@ export function BahanAjarLibraryPanel({
               const isArtShelf = selectedSubject === 'Seni Budaya';
               const isEconShelf = selectedSubject === 'Ekonomi';
               const isBindoShelf = selectedSubject === 'Bahasa Indonesia';
+              const isPaiShelf = selectedSubject === 'Pendidikan Agama Islam';
               return (
                 <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -858,17 +861,19 @@ export function BahanAjarLibraryPanel({
                           ? 'Pilih 1 dari 4 Cabang Seni Budaya (Siap Publikasi)'
                           : isBindoShelf
                             ? `Pilih 1 Buku per BAB — Bahasa Indonesia Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
-                            : isEconShelf
-                              ? effectiveGrade === 'XI'
-                                ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`
-                                : effectiveGrade === 'XII'
-                                  ? effectiveSemester === 'Genap'
-                                    ? 'Pilih 1 Buku per Topik — Ekonomi Kelas XII Semester Genap (Siap Publikasi)'
-                                    : 'Pilih 1 Buku per BAB — Ekonomi Kelas XII Semester Ganjil (Siap Publikasi)'
-                                  : effectiveSemester === 'Genap'
-                                    ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
-                                    : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
-                              : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
+                            : isPaiShelf
+                              ? `Pilih 1 Buku per BAB — Pendidikan Agama Islam Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
+                              : isEconShelf
+                                ? effectiveGrade === 'XI'
+                                  ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`
+                                  : effectiveGrade === 'XII'
+                                    ? effectiveSemester === 'Genap'
+                                      ? 'Pilih 1 Buku per Topik — Ekonomi Kelas XII Semester Genap (Siap Publikasi)'
+                                      : 'Pilih 1 Buku per BAB — Ekonomi Kelas XII Semester Ganjil (Siap Publikasi)'
+                                    : effectiveSemester === 'Genap'
+                                      ? 'Pilih 1 Buku per Tema — Ekonomi Kelas X Semester Genap (Siap Publikasi)'
+                                      : 'Pilih 1 Buku per BAB — Ekonomi Kelas X Semester Ganjil (Siap Publikasi)'
+                                : 'Pilih 1 dari 4 Bidang Prakarya dan Kewirausahaan (Siap Publikasi)'}
                       </h4>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">

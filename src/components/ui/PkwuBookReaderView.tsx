@@ -97,6 +97,12 @@ import bindoXiiBab3Cover from '../../assets/images/bindo_xii_ganjil_bab3_ai_1798
 import bindoXiiBab4Cover from '../../assets/images/bindo_xii_genap_bab4_perundungan_1798707574664.jpg';
 import bindoXiiBab5Cover from '../../assets/images/bindo_xii_genap_bab5_kearifan_1798707574355.jpg';
 import bindoXiiBab6Cover from '../../assets/images/bindo_xii_genap_bab6_lingkungan_1798707575559.jpg';
+import paiXBab1Cover from '../../assets/images/pai_x_ganjil_bab1_etos_1798708247658.jpg';
+import paiXBab2Cover from '../../assets/images/pai_x_ganjil_bab2_iman_1798708248553.jpg';
+import paiXBab4Cover from '../../assets/images/pai_x_ganjil_bab4_syariah_1798708249246.jpg';
+import paiXBab7Cover from '../../assets/images/pai_x_genap_bab7_mahabbah_1798708249419.jpg';
+import paiXBab9Cover from '../../assets/images/pai_x_genap_bab9_maqashid_1798708250049.jpg';
+import paiXBab10Cover from '../../assets/images/pai_x_genap_bab10_walisongo_1798708249574.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -192,6 +198,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   bindo_xii_genap_bab4: bindoXiiBab4Cover,
   bindo_xii_genap_bab5: bindoXiiBab5Cover,
   bindo_xii_genap_bab6: bindoXiiBab6Cover,
+  pai_x_ganjil_bab1: paiXBab1Cover,
+  pai_x_ganjil_bab2: paiXBab2Cover,
+  pai_x_ganjil_bab4: paiXBab4Cover,
+  pai_x_genap_bab7: paiXBab7Cover,
+  pai_x_genap_bab9: paiXBab9Cover,
+  pai_x_genap_bab10: paiXBab10Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -364,6 +376,36 @@ const FIELD_THEMES: Record<PkwuBookField, FieldTheme> = {
     gradientFallback: 'from-slate-900 via-sky-800 to-rose-800',
     hexPrimary: '#1E293B',
     hexSecondary: '#0284C7',
+  },
+  'Bab 8': {
+    accentBg: 'bg-teal-700',
+    accentText: 'text-teal-900',
+    softBg: 'bg-teal-50/80',
+    softBorder: 'border-teal-200',
+    badgeClass: 'bg-teal-700 text-white',
+    gradientFallback: 'from-teal-800 via-emerald-700 to-amber-600',
+    hexPrimary: '#0F766E',
+    hexSecondary: '#D97706',
+  },
+  'Bab 9': {
+    accentBg: 'bg-emerald-700',
+    accentText: 'text-emerald-900',
+    softBg: 'bg-emerald-50/80',
+    softBorder: 'border-emerald-200',
+    badgeClass: 'bg-emerald-700 text-white',
+    gradientFallback: 'from-emerald-800 via-teal-700 to-amber-500',
+    hexPrimary: '#047857',
+    hexSecondary: '#F59E0B',
+  },
+  'Bab 10': {
+    accentBg: 'bg-amber-700',
+    accentText: 'text-amber-900',
+    softBg: 'bg-amber-50/80',
+    softBorder: 'border-amber-200',
+    badgeClass: 'bg-amber-700 text-white',
+    gradientFallback: 'from-amber-800 via-orange-700 to-slate-800',
+    hexPrimary: '#B45309',
+    hexSecondary: '#0F766E',
   },
   'Tema 1': {
     accentBg: 'bg-teal-700',
@@ -969,6 +1011,235 @@ export function PkwuCoverImage({
             <text x="200" y="273" fill="#0369a1">PENELITIAN</text>
             <rect x="268" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
             <text x="320" y="273" fill="#92400e">ARTIKEL ILMIAH</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_x_ganjil_bab3') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-900 to-amber-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiBab3Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="55%" stopColor="#115e59" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiBab3Bg)" />
+          <circle cx="200" cy="118" r="102" fill="#fcd34d" opacity="0.13" />
+          {/* Lengkung gerbang geometris */}
+          <path d="M90,236 L90,126 Q200,12 310,126 L310,236" fill="none" stroke="#fbbf24" strokeWidth="2.5" opacity="0.5" />
+          {/* Lentera keikhlasan di tengah */}
+          <line x1="200" y1="0" x2="200" y2="52" stroke="#fde68a" strokeWidth="2.5" />
+          <g transform="translate(200,98)">
+            <polygon points="0,-44 26,-16 20,30 -20,30 -26,-16" fill="#0f766e" stroke="#fbbf24" strokeWidth="2.5" />
+            <ellipse cx="0" cy="-2" rx="11" ry="18" fill="#fef3c7" opacity="0.95" />
+            <circle cx="0" cy="2" r="6" fill="#f59e0b" />
+            <path d="M-24,32 L24,32 L14,42 L-14,42 Z" fill="#d97706" />
+          </g>
+          {/* Timbangan keseimbangan hati */}
+          <g transform="translate(200,168)">
+            <line x1="-88" y1="0" x2="88" y2="0" stroke="#fde68a" strokeWidth="3.5" strokeLinecap="round" />
+            <line x1="0" y1="0" x2="0" y2="68" stroke="#fde68a" strokeWidth="3.5" />
+            <rect x="-32" y="64" width="64" height="8" rx="4" fill="#fbbf24" />
+            <path d="M-88,0 L-108,34 L-68,34 Z" fill="#10b981" opacity="0.8" stroke="#fef3c7" strokeWidth="1.5" />
+            <path d="M88,0 L68,34 L108,34 Z" fill="#f59e0b" opacity="0.8" stroke="#fef3c7" strokeWidth="1.5" />
+          </g>
+          {/* Aksen bintang delapan sudut */}
+          <circle cx="76" cy="70" r="3" fill="#fde68a" />
+          <circle cx="324" cy="76" r="3" fill="#fde68a" />
+          <circle cx="102" cy="112" r="2" fill="#a7f3d0" />
+          <circle cx="298" cy="116" r="2" fill="#a7f3d0" />
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="80" y="273" fill="#065f46">SEDERHANA</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="273" fill="#92400e">IKHLAS</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#ccfbf1" />
+            <text x="320" y="273" fill="#115e59">TAWADHU</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_x_ganjil_bab5') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-amber-900 to-emerald-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiBab5Sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1e293b" />
+              <stop offset="52%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#fde68a" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiBab5Sky)" />
+          {/* Matahari senja & bulan sabit tipis */}
+          <circle cx="290" cy="116" r="38" fill="#fef3c7" opacity="0.88" />
+          <path d="M84,48 A20,20 0 1,0 108,74 A15,15 0 1,1 84,48 Z" fill="#fef3c7" opacity="0.9" />
+          {/* Awan batik lembut */}
+          <path d="M24,90 Q60,64 98,86 Q128,70 156,90" fill="none" stroke="#fde68a" strokeWidth="3" opacity="0.45" />
+          {/* Laut Nusantara */}
+          <rect x="0" y="176" width="400" height="66" fill="#0f766e" />
+          <path d="M0,192 Q60,184 120,192 T240,192 T360,192 T400,192" fill="none" stroke="#99f6e4" strokeWidth="2" opacity="0.55" />
+          <path d="M0,214 Q50,206 100,214 T200,214 T300,214 T400,214" fill="none" stroke="#fde68a" strokeWidth="1.5" opacity="0.45" />
+          {/* Siluet Pulau & Masjid Atap Tumpang */}
+          <path d="M196,178 Q290,148 400,168 L400,182 L196,182 Z" fill="#064e3b" />
+          <g transform="translate(274,116)">
+            <rect x="-44" y="34" width="88" height="28" fill="#78350f" />
+            <polygon points="-58,34 0,12 58,34" fill="#92400e" />
+            <polygon points="-40,18 0,-4 40,18" fill="#b45309" />
+            <polygon points="-22,2 0,-18 22,2" fill="#d97706" />
+            <circle cx="0" cy="-22" r="4" fill="#fde68a" />
+            <rect x="-10" y="42" width="20" height="20" fill="#fde68a" opacity="0.85" />
+          </g>
+          {/* Perahu Pinisi niaga */}
+          <g transform="translate(106,154)">
+            <path d="M-54,26 L54,26 L40,42 L-38,42 Z" fill="#451a03" />
+            <line x1="-14" y1="26" x2="-14" y2="-36" stroke="#fde68a" strokeWidth="3" />
+            <line x1="18" y1="26" x2="18" y2="-24" stroke="#fde68a" strokeWidth="3" />
+            <polygon points="-14,-34 -50,20 -14,20" fill="#fffbeb" opacity="0.92" />
+            <polygon points="-12,-30 14,18 -12,18" fill="#fef3c7" opacity="0.88" />
+            <polygon points="18,-22 50,20 18,20" fill="#fde68a" opacity="0.85" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="80" y="273" fill="#92400e">NIAGA</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="200" y="273" fill="#065f46">PESANTREN</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#ccfbf1" />
+            <text x="320" y="273" fill="#115e59">BUDAYA</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_x_genap_bab6') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-sky-950 to-emerald-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiBab6Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#0c4a6e" />
+              <stop offset="100%" stopColor="#065f46" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiBab6Bg)" />
+          <circle cx="200" cy="116" r="106" fill="#38bdf8" opacity="0.14" />
+          {/* Perisai pelindung kehormatan */}
+          <g transform="translate(200,118)">
+            <path
+              d="M0,-76 L68,-48 L60,22 C54,60 28,82 0,94 C-28,82 -54,60 -60,22 L-68,-48 Z"
+              fill="#0f766e"
+              stroke="#fbbf24"
+              strokeWidth="4"
+            />
+            <path
+              d="M0,-58 L50,-36 L44,18 C40,46 20,64 0,74 C-20,64 -40,46 -44,18 L-50,-36 Z"
+              fill="#064e3b"
+              stroke="#5eead4"
+              strokeWidth="2"
+            />
+            {/* Bulan & bintang keteguhan */}
+            <path d="M-4,-28 A26,26 0 1,0 24,18 A20,20 0 1,1 -4,-28 Z" fill="#fef3c7" />
+            <circle cx="14" cy="-8" r="5" fill="#fbbf24" />
+            {/* Buku & tunas positif */}
+            <rect x="-26" y="28" width="52" height="10" rx="5" fill="#e0f2fe" />
+          </g>
+          {/* Daun zaitun kanan kiri */}
+          <path d="M104,174 Q74,142 82,92" fill="none" stroke="#6ee7b7" strokeWidth="3" opacity="0.7" />
+          <path d="M296,174 Q326,142 318,92" fill="none" stroke="#6ee7b7" strokeWidth="3" opacity="0.7" />
+          <circle cx="80" cy="112" r="6" fill="#34d399" opacity="0.85" />
+          <circle cx="78" cy="136" r="6" fill="#34d399" opacity="0.85" />
+          <circle cx="320" cy="112" r="6" fill="#34d399" opacity="0.85" />
+          <circle cx="322" cy="136" r="6" fill="#34d399" opacity="0.85" />
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#e0f2fe" />
+            <text x="80" y="273" fill="#0369a1">KEHORMATAN</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="200" y="273" fill="#065f46">PERISAI DIRI</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="320" y="273" fill="#92400e">PRESTASI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_x_genap_bab8') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-teal-950 via-emerald-900 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiBab8Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#134e4a" />
+              <stop offset="55%" stopColor="#065f46" />
+              <stop offset="100%" stopColor="#1e293b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiBab8Bg)" />
+          {/* Cakram kompas akhlak mahmudah */}
+          <g transform="translate(200,122)">
+            <circle cx="0" cy="0" r="82" fill="#0f766e" opacity="0.55" stroke="#fcd34d" strokeWidth="3" />
+            <circle cx="0" cy="0" r="64" fill="none" stroke="#99f6e4" strokeWidth="1.5" strokeDasharray="6 4" />
+            {/* Bintang kompas 4 arah */}
+            <polygon points="0,-56 12,-12 56,0 12,12 0,56 -12,12 -56,0 -12,-12" fill="#fbbf24" />
+            <polygon points="0,-38 8,-8 38,0 8,8 0,38 -8,8 -38,0 -8,-8" fill="#fef3c7" />
+            <circle cx="0" cy="0" r="14" fill="#064e3b" stroke="#fbbf24" strokeWidth="2.5" />
+            <circle cx="0" cy="0" r="5" fill="#34d399" />
+          </g>
+          {/* Bunga kebaikan di kanan kiri */}
+          <g transform="translate(76,162)">
+            <circle cx="0" cy="0" r="18" fill="#5eead4" opacity="0.25" />
+            <path d="M0,18 C-16,4 -14,-18 0,-22 C14,-18 16,4 0,18 Z" fill="#6ee7b7" />
+            <circle cx="0" cy="-2" r="5" fill="#fef3c7" />
+          </g>
+          <g transform="translate(324,162)">
+            <circle cx="0" cy="0" r="18" fill="#fcd34d" opacity="0.25" />
+            <path d="M0,18 C-16,4 -14,-18 0,-22 C14,-18 16,4 0,18 Z" fill="#fbbf24" />
+            <circle cx="0" cy="-2" r="5" fill="#fffbeb" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#ccfbf1" />
+            <text x="80" y="273" fill="#115e59">KONTROL DIRI</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="273" fill="#92400e">SYAJA&apos;AH</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="320" y="273" fill="#065f46">ADIL</text>
           </g>
         </svg>
       </div>
@@ -3761,6 +4032,7 @@ export function PkwuBookReaderView({
   const isArtBook = module.subjectName === 'Seni Budaya';
   const isEconBook = module.subjectName === 'Ekonomi';
   const isBindoBook = module.subjectName === 'Bahasa Indonesia';
+  const isPaiBook = module.subjectName === 'Pendidikan Agama Islam';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -3783,7 +4055,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -3791,7 +4063,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook || isBindoBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook || isBindoBook || isPaiBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -3826,7 +4098,9 @@ export function PkwuBookReaderView({
                       ? 'Buku Bacaan Bergambar + Konsep & Diagram Interaktif'
                       : isBindoBook
                         ? 'Buku Bacaan Bergambar + Bedah Teks & Sastra'
-                        : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                        : isPaiBook
+                          ? 'Buku Bacaan Bergambar + Dalil, Akhlak & Refleksi'
+                          : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -3838,7 +4112,9 @@ export function PkwuBookReaderView({
                       ? `${module.sections.length} Sub-Bab Inti Ekonomi`
                       : isBindoBook
                         ? `${module.sections.length} Bagian Teks & Analisis`
-                        : '5 Bab Inti Kewirausahaan'}
+                        : isPaiBook
+                          ? `${module.sections.length} Bagian Kajian & Hikmah`
+                          : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -4000,7 +4276,7 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook || isBindoBook
+            {isEconBook || isBindoBook || isPaiBook
               ? 'Ringkasan Konsep Kunci Bab Ini'
               : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
@@ -4053,7 +4329,9 @@ export function PkwuBookReaderView({
                   ? 'Contoh Kasus & Latihan Perhitungan Ekonomi'
                   : isBindoBook
                     ? 'Contoh Bedah Teks & Kaidah Kebahasaan'
-                    : 'Contoh Studi Kasus Perhitungan Nyata'}
+                    : isPaiBook
+                      ? 'Contoh Penerapan & Teladan Kehidupan'
+                      : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

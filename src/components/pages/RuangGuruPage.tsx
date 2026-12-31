@@ -330,7 +330,7 @@ export function RuangGuruPage({
               );
             })}
           </div>
-          {(docType === 'Bahan Ajar Siswa' || docType === 'Modul Ajar/RPP') && (
+          {docType === 'Bahan Ajar Siswa' && (
             <BahanAjarLibraryPanel
               selectedSubject={selectedSubject}
               onChangeSubject={setSelectedSubject}

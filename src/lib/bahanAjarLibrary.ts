@@ -32,6 +32,12 @@ import { PAI_KELAS_XI_GANJIL_BOOKS } from './paiXiGanjilBooksData';
 import { PAI_KELAS_XI_GENAP_BOOKS } from './paiXiGenapBooksData';
 import { PAI_KELAS_XII_GANJIL_BOOKS } from './paiXiiGanjilBooksData';
 import { PAI_KELAS_XII_GENAP_BOOKS } from './paiXiiGenapBooksData';
+import { PKN_KELAS_X_GANJIL_BOOKS } from './pknXGanjilBooksData';
+import { PKN_KELAS_X_GENAP_BOOKS } from './pknXGenapBooksData';
+import { PKN_KELAS_XI_GANJIL_BOOKS } from './pknXiGanjilBooksData';
+import { PKN_KELAS_XI_GENAP_BOOKS } from './pknXiGenapBooksData';
+import { PKN_KELAS_XII_GANJIL_BOOKS } from './pknXiiGanjilBooksData';
+import { PKN_KELAS_XII_GENAP_BOOKS } from './pknXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -148,6 +154,22 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Pendidikan Pancasila/PKn') {
+    const pknBooks = [
+      ...PKN_KELAS_X_GANJIL_BOOKS,
+      ...PKN_KELAS_X_GENAP_BOOKS,
+      ...PKN_KELAS_XI_GANJIL_BOOKS,
+      ...PKN_KELAS_XI_GENAP_BOOKS,
+      ...PKN_KELAS_XII_GANJIL_BOOKS,
+      ...PKN_KELAS_XII_GENAP_BOOKS,
+    ];
+    const pknIds = new Set(pknBooks.map((b) => b.id));
+    return [
+      ...pknBooks,
+      ...seeded.filter((m) => !pknIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -163,7 +185,8 @@ export function getBahanAjarSummaryStats() {
       s === 'Seni Budaya' ||
       s === 'Ekonomi' ||
       s === 'Bahasa Indonesia' ||
-      s === 'Pendidikan Agama Islam',
+      s === 'Pendidikan Agama Islam' ||
+      s === 'Pendidikan Pancasila/PKn',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

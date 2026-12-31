@@ -115,6 +115,23 @@ import paiXiiBab5Cover from '../../assets/images/pai_xii_ganjil_bab5_peradaban_1
 import paiXiiBab6Cover from '../../assets/images/pai_xii_genap_bab6_moderasi_1798710115281.jpg';
 import paiXiiBab8Cover from '../../assets/images/pai_xii_genap_bab8_inovatif_1798710113745.jpg';
 import paiXiiBab10Cover from '../../assets/images/pai_xii_genap_bab10_organisasi_1798710115797.jpg';
+import pknXBab1Cover from '../../assets/images/pkn_x_ganjil_bab1_pancasila_1798715002237.jpg';
+import pknXBab3Cover from '../../assets/images/pkn_x_ganjil_bab3_konstitusi_1798715001985.jpg';
+import pknXBab4Cover from '../../assets/images/pkn_x_ganjil_bab4_nkri_1798715001896.jpg';
+import pknXGenapBab1Cover from '../../assets/images/pkn_x_genap_bab1_kebinekaan_1798715002899.jpg';
+import pknXGenapBab2Cover from '../../assets/images/pkn_x_genap_bab2_hakwajib_1798715001865.jpg';
+import pknXGenapBab3Cover from '../../assets/images/pkn_x_genap_bab3_digital_1798715002150.jpg';
+import pknXiBab1Cover from '../../assets/images/pkn_xi_ganjil_bab1_menjiwai_1798715429847.jpg';
+import pknXiBab2Cover from '../../assets/images/pkn_xi_ganjil_bab2_demokrasi_1798715432008.jpg';
+import pknXiGenapBab1Cover from '../../assets/images/pkn_xi_genap_bab1_harmoni_1798715431506.jpg';
+import pknXiGenapBab2Cover from '../../assets/images/pkn_xi_genap_bab2_belanegara_1798715432771.jpg';
+import pknXiGenapBab3Cover from '../../assets/images/pkn_xi_genap_bab3_diplomasi_1798715431708.jpg';
+import pknXiiBab1Cover from '../../assets/images/pkn_xii_ganjil_bab1_pengamalan_1798715723194.jpg';
+import pknXiiBab2Cover from '../../assets/images/pkn_xii_ganjil_bab2_huquq_1798715723965.jpg';
+import pknXiiBab3Cover from '../../assets/images/pkn_xii_ganjil_bab3_hukum_1798715724481.jpg';
+import pknXiiBab4Cover from '../../assets/images/pkn_xii_ganjil_bab4_iptek_1798715725845.jpg';
+import pknXiiGenapBab1Cover from '../../assets/images/pkn_xii_genap_bab1_persatuan_1798715724988.jpg';
+import pknXiiGenapBab2Cover from '../../assets/images/pkn_xii_genap_bab2_emas2045_1798715726561.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -228,6 +245,23 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   pai_xii_genap_bab6: paiXiiBab6Cover,
   pai_xii_genap_bab8: paiXiiBab8Cover,
   pai_xii_genap_bab10: paiXiiBab10Cover,
+  pkn_x_ganjil_bab1: pknXBab1Cover,
+  pkn_x_ganjil_bab3: pknXBab3Cover,
+  pkn_x_ganjil_bab4: pknXBab4Cover,
+  pkn_x_genap_bab1: pknXGenapBab1Cover,
+  pkn_x_genap_bab2: pknXGenapBab2Cover,
+  pkn_x_genap_bab3: pknXGenapBab3Cover,
+  pkn_xi_ganjil_bab1: pknXiBab1Cover,
+  pkn_xi_ganjil_bab2: pknXiBab2Cover,
+  pkn_xi_genap_bab1: pknXiGenapBab1Cover,
+  pkn_xi_genap_bab2: pknXiGenapBab2Cover,
+  pkn_xi_genap_bab3: pknXiGenapBab3Cover,
+  pkn_xii_ganjil_bab1: pknXiiBab1Cover,
+  pkn_xii_ganjil_bab2: pknXiiBab2Cover,
+  pkn_xii_ganjil_bab3: pknXiiBab3Cover,
+  pkn_xii_ganjil_bab4: pknXiiBab4Cover,
+  pkn_xii_genap_bab1: pknXiiGenapBab1Cover,
+  pkn_xii_genap_bab2: pknXiiGenapBab2Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -1711,6 +1745,57 @@ export function PkwuCoverImage({
             <text x="200" y="273" fill="#115e59">QIYAS</text>
             <rect x="274" y="258" width="106" height="22" rx="11" fill="#d1fae5" />
             <text x="327" y="273" fill="#065f46">MASLAHAH</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pkn_x_ganjil_bab2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-rose-950 via-slate-900 to-emerald-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="pknXBab2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#881337" />
+              <stop offset="52%" stopColor="#0f172a" />
+              <stop offset="100%" stopColor="#065f46" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#pknXBab2Bg)" />
+          {/* Perisai lima sila & bintang keemasan */}
+          <g transform="translate(200,124)">
+            <circle cx="0" cy="0" r="88" fill="#fbbf24" opacity="0.14" />
+            <circle cx="0" cy="0" r="72" fill="none" stroke="#fde68a" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.65" />
+            {/* Lima pilar melingkar kecil */}
+            <circle cx="0" cy="-70" r="7" fill="#fbbf24" />
+            <circle cx="67" cy="-22" r="7" fill="#fda4af" />
+            <circle cx="41" cy="57" r="7" fill="#6ee7b7" />
+            <circle cx="-41" cy="57" r="7" fill="#93c5fd" />
+            <circle cx="-67" cy="-22" r="7" fill="#fef3c7" />
+            {/* Perisai merah putih bernuansa emas */}
+            <path d="M0,-54 L46,-34 L38,24 L0,56 L-38,24 L-46,-34 Z" fill="#9f1239" stroke="#fbbf24" strokeWidth="3.2" />
+            <path d="M0,-54 L46,-34 L38,24 L0,56 L0,-54 Z" fill="#065f46" opacity="0.88" />
+            <line x1="0" y1="-54" x2="0" y2="56" stroke="#fbbf24" strokeWidth="1.8" />
+            {/* Bintang lima sudut di tengah */}
+            <polygon points="0,-28 7,-9 27,-9 11,3 17,22 0,10 -17,22 -11,3 -27,-9 -7,-9" fill="#fbbf24" stroke="#fef3c7" strokeWidth="1.2" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.4" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="58" y="273" fill="#92400e">TAUHID</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="153" y="273" fill="#9f1239">KARAMAH</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">UKHUWAH</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="343" y="273" fill="#075985">ADIL &amp; SYURA</text>
           </g>
         </svg>
       </div>
@@ -4504,6 +4589,7 @@ export function PkwuBookReaderView({
   const isEconBook = module.subjectName === 'Ekonomi';
   const isBindoBook = module.subjectName === 'Bahasa Indonesia';
   const isPaiBook = module.subjectName === 'Pendidikan Agama Islam';
+  const isPknBook = module.subjectName === 'Pendidikan Pancasila/PKn';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -4526,7 +4612,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -4534,7 +4620,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook || isBindoBook || isPaiBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -4571,7 +4657,9 @@ export function PkwuBookReaderView({
                         ? 'Buku Bacaan Bergambar + Bedah Teks & Sastra'
                         : isPaiBook
                           ? 'Buku Bacaan Bergambar + Dalil, Akhlak & Refleksi'
-                          : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                          : isPknBook
+                            ? 'Buku Bacaan Bergambar + Pancasila & Akhlak Bernegara'
+                            : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -4585,7 +4673,9 @@ export function PkwuBookReaderView({
                         ? `${module.sections.length} Bagian Teks & Analisis`
                         : isPaiBook
                           ? `${module.sections.length} Bagian Kajian & Hikmah`
-                          : '5 Bab Inti Kewirausahaan'}
+                          : isPknBook
+                            ? `${module.sections.length} Bagian Wawasan & Nilai`
+                            : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -4747,7 +4837,7 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook || isBindoBook || isPaiBook
+            {isEconBook || isBindoBook || isPaiBook || isPknBook
               ? 'Ringkasan Konsep Kunci Bab Ini'
               : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
@@ -4802,7 +4892,9 @@ export function PkwuBookReaderView({
                     ? 'Contoh Bedah Teks & Kaidah Kebahasaan'
                     : isPaiBook
                       ? 'Contoh Penerapan & Teladan Kehidupan'
-                      : 'Contoh Studi Kasus Perhitungan Nyata'}
+                      : isPknBook
+                        ? 'Contoh Pengamalan & Teladan Warga Negara'
+                        : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

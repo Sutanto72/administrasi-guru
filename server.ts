@@ -10092,6 +10092,9 @@ interface ServerBahanAjarItem {
     | 'Bab 2'
     | 'Bab 3'
     | 'Bab 4'
+    | 'Bab 5'
+    | 'Bab 6'
+    | 'Bab 7'
     | 'Tema 1'
     | 'Tema 2'
     | 'Tema 3'
@@ -10171,7 +10174,14 @@ interface ServerBahanAjarItem {
     | 'ekonomi_xii_ganjil_bab2'
     | 'ekonomi_xii_genap_topik1'
     | 'ekonomi_xii_genap_topik2'
-    | 'ekonomi_xii_genap_topik3';
+    | 'ekonomi_xii_genap_topik3'
+    | 'bindo_x_ganjil_bab1'
+    | 'bindo_x_ganjil_bab2'
+    | 'bindo_x_ganjil_bab3'
+    | 'bindo_x_genap_bab4'
+    | 'bindo_x_genap_bab5'
+    | 'bindo_x_genap_bab6'
+    | 'bindo_x_genap_bab7';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10372,6 +10382,9 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'Bab 2',
           'Bab 3',
           'Bab 4',
+          'Bab 5',
+          'Bab 6',
+          'Bab 7',
           'Tema 1',
           'Tema 2',
           'Tema 3',
@@ -10455,6 +10468,13 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'ekonomi_xii_genap_topik1',
           'ekonomi_xii_genap_topik2',
           'ekonomi_xii_genap_topik3',
+          'bindo_x_ganjil_bab1',
+          'bindo_x_ganjil_bab2',
+          'bindo_x_ganjil_bab3',
+          'bindo_x_genap_bab4',
+          'bindo_x_genap_bab5',
+          'bindo_x_genap_bab6',
+          'bindo_x_genap_bab7',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),

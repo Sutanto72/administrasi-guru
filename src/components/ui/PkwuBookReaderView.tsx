@@ -79,6 +79,12 @@ import ekonomiXiiBab2Cover from '../../assets/images/ekonomi_xii_ganjil_bab2_int
 import ekonomiXiiGenapTopik1Cover from '../../assets/images/ekonomi_xii_genap_topik1_akuntansi_1798643294060.jpg';
 import ekonomiXiiGenapTopik2Cover from '../../assets/images/ekonomi_xii_genap_topik2_apbn_apbd_1798643293587.jpg';
 import ekonomiXiiGenapTopik3Cover from '../../assets/images/ekonomi_xii_genap_topik3_kerjasama_1798643293546.jpg';
+import bindoBab1Cover from '../../assets/images/bindo_x_ganjil_bab1_lho_1798706362344.jpg';
+import bindoBab2Cover from '../../assets/images/bindo_x_ganjil_bab2_anekdot_1798706363698.jpg';
+import bindoBab3Cover from '../../assets/images/bindo_x_ganjil_bab3_hikayat_1798706364434.jpg';
+import bindoBab4Cover from '../../assets/images/bindo_x_genap_bab4_negosiasi_1798706364846.jpg';
+import bindoBab5Cover from '../../assets/images/bindo_x_genap_bab5_biografi_1798706365827.jpg';
+import bindoBab6Cover from '../../assets/images/bindo_x_genap_bab6_puisi_1798706366146.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -156,6 +162,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   ekonomi_xii_genap_topik1: ekonomiXiiGenapTopik1Cover,
   ekonomi_xii_genap_topik2: ekonomiXiiGenapTopik2Cover,
   ekonomi_xii_genap_topik3: ekonomiXiiGenapTopik3Cover,
+  bindo_x_ganjil_bab1: bindoBab1Cover,
+  bindo_x_ganjil_bab2: bindoBab2Cover,
+  bindo_x_ganjil_bab3: bindoBab3Cover,
+  bindo_x_genap_bab4: bindoBab4Cover,
+  bindo_x_genap_bab5: bindoBab5Cover,
+  bindo_x_genap_bab6: bindoBab6Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -298,6 +310,36 @@ const FIELD_THEMES: Record<PkwuBookField, FieldTheme> = {
     gradientFallback: 'from-amber-700 via-emerald-700 to-sky-700',
     hexPrimary: '#B45309',
     hexSecondary: '#047857',
+  },
+  'Bab 5': {
+    accentBg: 'bg-indigo-700',
+    accentText: 'text-indigo-900',
+    softBg: 'bg-indigo-50/70',
+    softBorder: 'border-indigo-200',
+    badgeClass: 'bg-indigo-700 text-white',
+    gradientFallback: 'from-indigo-800 via-amber-700 to-emerald-800',
+    hexPrimary: '#4338CA',
+    hexSecondary: '#B45309',
+  },
+  'Bab 6': {
+    accentBg: 'bg-violet-700',
+    accentText: 'text-violet-900',
+    softBg: 'bg-violet-50/70',
+    softBorder: 'border-violet-200',
+    badgeClass: 'bg-violet-700 text-white',
+    gradientFallback: 'from-violet-900 via-indigo-700 to-amber-500',
+    hexPrimary: '#6D28D9',
+    hexSecondary: '#D97706',
+  },
+  'Bab 7': {
+    accentBg: 'bg-slate-800',
+    accentText: 'text-slate-900',
+    softBg: 'bg-slate-50/80',
+    softBorder: 'border-slate-300',
+    badgeClass: 'bg-slate-800 text-white',
+    gradientFallback: 'from-slate-900 via-sky-800 to-rose-800',
+    hexPrimary: '#1E293B',
+    hexSecondary: '#0284C7',
   },
   'Tema 1': {
     accentBg: 'bg-teal-700',
@@ -686,6 +728,83 @@ export function PkwuCoverImage({
             <text x="200" y="271" fill="#9f1239">MUSIKAL</text>
             <rect x="270" y="256" width="96" height="22" rx="11" fill="#dbeafe" />
             <text x="318" y="271" fill="#1e3a8a">DRAMATIK</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'bindo_x_genap_bab7') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-sky-900 to-rose-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="debatBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="50%" stopColor="#0c4a6e" />
+              <stop offset="100%" stopColor="#4c0519" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#debatBg)" />
+          {/* Sorot lampu forum debat */}
+          <polygon points="102,0 24,230 180,230" fill="#38bdf8" opacity="0.16" />
+          <polygon points="298,0 220,230 376,230" fill="#fb7185" opacity="0.16" />
+          <polygon points="200,0 132,235 268,235" fill="#fde68a" opacity="0.16" />
+          {/* Balon argumen Afirmasi (kiri) */}
+          <g transform="translate(96,104)">
+            <rect x="-56" y="-34" width="112" height="58" rx="16" fill="#0284c7" stroke="#bae6fd" strokeWidth="2" />
+            <polygon points="-14,24 6,24 -4,40" fill="#0284c7" stroke="#bae6fd" strokeWidth="2" />
+            <rect x="-40" y="-16" width="80" height="7" rx="3.5" fill="#e0f2fe" opacity="0.95" />
+            <rect x="-40" y="-3" width="60" height="6" rx="3" fill="#bae6fd" opacity="0.85" />
+            <rect x="-40" y="9" width="70" height="6" rx="3" fill="#bae6fd" opacity="0.7" />
+          </g>
+          {/* Balon sanggahan Oposisi (kanan) */}
+          <g transform="translate(304,104)">
+            <rect x="-56" y="-34" width="112" height="58" rx="16" fill="#be123c" stroke="#fecdd3" strokeWidth="2" />
+            <polygon points="-6,24 14,24 4,40" fill="#be123c" stroke="#fecdd3" strokeWidth="2" />
+            <rect x="-40" y="-16" width="80" height="7" rx="3.5" fill="#ffe4e6" opacity="0.95" />
+            <rect x="-26" y="-3" width="66" height="6" rx="3" fill="#fecdd3" opacity="0.85" />
+            <rect x="-36" y="9" width="76" height="6" rx="3" fill="#fecdd3" opacity="0.7" />
+          </g>
+          {/* Timbangan logika & ikon ponsel pintar tengah */}
+          <g transform="translate(200,82)">
+            <line x1="-26" y1="0" x2="26" y2="0" stroke="#fde68a" strokeWidth="3" strokeLinecap="round" />
+            <line x1="0" y1="-10" x2="0" y2="28" stroke="#fde68a" strokeWidth="3" />
+            <circle cx="0" cy="-10" r="5" fill="#fbbf24" />
+            <rect x="-11" y="34" width="22" height="36" rx="4" fill="#1e293b" stroke="#fde68a" strokeWidth="2" />
+            <rect x="-8" y="39" width="16" height="24" rx="1.5" fill="#38bdf8" opacity="0.75" />
+            <circle cx="0" cy="66" r="1.5" fill="#fde68a" />
+          </g>
+          {/* Podium kiri, moderator tengah, podium kanan */}
+          <g transform="translate(96,204)">
+            <circle cx="0" cy="-42" r="12" fill="#fde68a" />
+            <path d="M-15,-28 L15,-28 L18,6 L-18,6 Z" fill="#0369a1" />
+            <rect x="-26" y="6" width="52" height="34" rx="3" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.8" />
+          </g>
+          <g transform="translate(200,206)">
+            <circle cx="0" cy="-40" r="11" fill="#fef3c7" />
+            <path d="M-14,-26 L14,-26 L17,6 L-17,6 Z" fill="#475569" />
+            <rect x="-24" y="6" width="48" height="32" rx="3" fill="#0f172a" stroke="#fbbf24" strokeWidth="1.8" />
+          </g>
+          <g transform="translate(304,204)">
+            <circle cx="0" cy="-42" r="12" fill="#fde68a" />
+            <path d="M-15,-28 L15,-28 L18,6 L-18,6 Z" fill="#9f1239" />
+            <rect x="-26" y="6" width="52" height="34" rx="3" fill="#1e293b" stroke="#fb7185" strokeWidth="1.8" />
+          </g>
+          {/* Lantai panggung & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.5" fontWeight="700" textAnchor="middle">
+            <rect x="44" y="258" width="96" height="22" rx="11" fill="#e0f2fe" />
+            <text x="92" y="273" fill="#0369a1">AFIRMASI</text>
+            <rect x="152" y="258" width="96" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="273" fill="#92400e">MODERATOR</text>
+            <rect x="260" y="258" width="96" height="22" rx="11" fill="#ffe4e6" />
+            <text x="308" y="273" fill="#9f1239">OPOSISI</text>
           </g>
         </svg>
       </div>
@@ -3477,6 +3596,7 @@ export function PkwuBookReaderView({
   const field = module.bookField || 'Kerajinan';
   const isArtBook = module.subjectName === 'Seni Budaya';
   const isEconBook = module.subjectName === 'Ekonomi';
+  const isBindoBook = module.subjectName === 'Bahasa Indonesia';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -3499,7 +3619,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -3507,7 +3627,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook || isBindoBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -3540,7 +3660,9 @@ export function PkwuBookReaderView({
                     ? 'Buku Bacaan Bergambar + Analisis Estetika'
                     : isEconBook
                       ? 'Buku Bacaan Bergambar + Konsep & Diagram Interaktif'
-                      : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                      : isBindoBook
+                        ? 'Buku Bacaan Bergambar + Bedah Teks & Sastra'
+                        : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -3550,7 +3672,9 @@ export function PkwuBookReaderView({
                     ? `${module.sections.length} Bab Apresiasi & Kreasi`
                     : isEconBook
                       ? `${module.sections.length} Sub-Bab Inti Ekonomi`
-                      : '5 Bab Inti Kewirausahaan'}
+                      : isBindoBook
+                        ? `${module.sections.length} Bagian Teks & Analisis`
+                        : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -3712,7 +3836,7 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook
+            {isEconBook || isBindoBook
               ? 'Ringkasan Konsep Kunci Bab Ini'
               : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
@@ -3763,7 +3887,9 @@ export function PkwuBookReaderView({
                 ? 'Contoh Apresiasi & Analisis Karya Nyata'
                 : isEconBook
                   ? 'Contoh Kasus & Latihan Perhitungan Ekonomi'
-                  : 'Contoh Studi Kasus Perhitungan Nyata'}
+                  : isBindoBook
+                    ? 'Contoh Bedah Teks & Kaidah Kebahasaan'
+                    : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

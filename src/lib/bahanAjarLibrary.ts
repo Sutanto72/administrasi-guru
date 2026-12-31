@@ -20,6 +20,8 @@ import { EKONOMI_KELAS_XI_GANJIL_BOOKS } from './ekonomiXiGanjilBooksData';
 import { EKONOMI_KELAS_XI_GENAP_BOOKS } from './ekonomiXiGenapBooksData';
 import { EKONOMI_KELAS_XII_GANJIL_BOOKS } from './ekonomiXiiGanjilBooksData';
 import { EKONOMI_KELAS_XII_GENAP_BOOKS } from './ekonomiXiiGenapBooksData';
+import { BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS } from './bahasaIndonesiaXGanjilBooksData';
+import { BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS } from './bahasaIndonesiaXGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -104,6 +106,18 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Bahasa Indonesia') {
+    const bindoBooks = [
+      ...BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS,
+      ...BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS,
+    ];
+    const bindoIds = new Set(bindoBooks.map((b) => b.id));
+    return [
+      ...bindoBooks,
+      ...seeded.filter((m) => !bindoIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -117,7 +131,8 @@ export function getBahanAjarSummaryStats() {
       Boolean(ALL_SEED_DATA[s]) ||
       s === 'Prakarya dan Kewirausahaan' ||
       s === 'Seni Budaya' ||
-      s === 'Ekonomi',
+      s === 'Ekonomi' ||
+      s === 'Bahasa Indonesia',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

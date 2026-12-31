@@ -498,7 +498,9 @@ export function BahanAjarLibraryPanel({
                                   ? '18 buku bergambar (Kelas X–XII)'
                                   : subject === 'Fisika'
                                     ? '24 buku bergambar (Kelas X–XII)'
-                                    : '2 modul lengkap (Ganjil & Genap)'}
+                                    : subject === 'Biologi'
+                                      ? '9 buku bergambar (Kelas X)'
+                                      : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -854,6 +856,7 @@ export function BahanAjarLibraryPanel({
               const isPaiShelf = selectedSubject === 'Pendidikan Agama Islam';
               const isPknShelf = selectedSubject === 'Pendidikan Pancasila/PKn';
               const isFisikaShelf = selectedSubject === 'Fisika';
+              const isBiologiShelf = selectedSubject === 'Biologi';
               return (
                 <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -873,7 +876,9 @@ export function BahanAjarLibraryPanel({
                                 ? `Pilih 1 Buku per BAB — Pendidikan Pancasila/PKn Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
                                 : isFisikaShelf
                                   ? `Pilih 1 Buku per BAB — Fisika Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
-                                  : isEconShelf
+                                  : isBiologiShelf
+                                    ? `Pilih 1 Buku per Topik — Biologi Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
+                                    : isEconShelf
                                 ? effectiveGrade === 'XI'
                                   ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`
                                   : effectiveGrade === 'XII'

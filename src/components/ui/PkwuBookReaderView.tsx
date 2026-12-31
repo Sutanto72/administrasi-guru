@@ -150,6 +150,12 @@ import fisikaXiiBab5Cover from '../../assets/images/fisika_xii_ganjil_bab5_emwav
 import fisikaXiiGenapBab6Cover from '../../assets/images/fisika_xii_genap_bab6_elektronika_1798717567272.jpg';
 import fisikaXiiGenapBab8Cover from '../../assets/images/fisika_xii_genap_bab8_kuantum_1798717569182.jpg';
 import fisikaXiiGenapBab9Cover from '../../assets/images/fisika_xii_genap_bab9_inti_1798717568412.jpg';
+import biologiXBab1Cover from '../../assets/images/biologi_x_ganjil_bab1_ruanglingkup_1798719080009.jpg';
+import biologiXBab2Cover from '../../assets/images/biologi_x_ganjil_bab2_keanekaragaman_1798719081497.jpg';
+import biologiXBab4Cover from '../../assets/images/biologi_x_ganjil_bab4_virus_1798719082267.jpg';
+import biologiXGenapBab6Cover from '../../assets/images/biologi_x_genap_bab6_protistafungi_1798719083118.jpg';
+import biologiXGenapBab7Cover from '../../assets/images/biologi_x_genap_bab7_plantaeanimalia_1798719083664.jpg';
+import biologiXGenapBab8Cover from '../../assets/images/biologi_x_genap_bab8_ekosistem_1798719083584.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -298,6 +304,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   fisika_xii_genap_bab6: fisikaXiiGenapBab6Cover,
   fisika_xii_genap_bab8: fisikaXiiGenapBab8Cover,
   fisika_xii_genap_bab9: fisikaXiiGenapBab9Cover,
+  biologi_x_ganjil_bab1: biologiXBab1Cover,
+  biologi_x_ganjil_bab2: biologiXBab2Cover,
+  biologi_x_ganjil_bab4: biologiXBab4Cover,
+  biologi_x_genap_bab6: biologiXGenapBab6Cover,
+  biologi_x_genap_bab7: biologiXGenapBab7Cover,
+  biologi_x_genap_bab8: biologiXGenapBab8Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -2279,6 +2291,178 @@ export function PkwuCoverImage({
             <text x="248" y="273" fill="#92400e">Δx = ½ NST</text>
             <rect x="299" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
             <text x="343" y="273" fill="#9f1239">KR (%)</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_x_ganjil_bab3') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXBab3Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="55%" stopColor="#134e4a" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXBab3Bg)" />
+          <text x="200" y="22" fill="#a7f3d0" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">PIRAMIDA URUTAN TAKSON</text>
+          {/* Piramida terbalik 7 tingkat */}
+          {[
+            { y: 30, w: 320, l: 'KINGDOM / REGNUM', c: '#047857' },
+            { y: 58, w: 280, l: 'FILUM / DIVISIO', c: '#059669' },
+            { y: 86, w: 240, l: 'KELAS (CLASSIS)', c: '#0d9488' },
+            { y: 114, w: 200, l: 'ORDO (BANGSA)', c: '#0284c7' },
+            { y: 142, w: 160, l: 'FAMILI (SUKU)', c: '#2563eb' },
+            { y: 170, w: 120, l: 'GENUS', c: '#7c3aed' },
+            { y: 198, w: 86, l: 'SPESIES', c: '#d97706' },
+          ].map((t, i) => (
+            <g key={i}>
+              <rect x={200 - t.w / 2} y={t.y} width={t.w} height="24" rx="5" fill={t.c} stroke="#f8fafc" strokeWidth="1" opacity="0.94" />
+              <text x="200" y={t.y + 15.5} fill="#ffffff" fontFamily="sans-serif" fontSize="9.2" fontWeight="800" textAnchor="middle">{t.l}</text>
+            </g>
+          ))}
+          {/* Label contoh binomial di bawah piramida */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="122" height="22" rx="11" fill="#d1fae5" />
+            <text x="75" y="273" fill="#065f46" fontStyle="italic">Oryza sativa</text>
+            <rect x="142" y="258" width="116" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="273" fill="#92400e">BINOMIAL</text>
+            <rect x="264" y="258" width="122" height="22" rx="11" fill="#e0f2fe" />
+            <text x="325" y="273" fill="#075985">5 KINGDOM</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_x_ganjil_bab5') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-cyan-950 to-emerald-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXBab5Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="50%" stopColor="#164e63" />
+              <stop offset="100%" stopColor="#064e3b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXBab5Bg)" />
+          <text x="200" y="26" fill="#67e8f9" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">STRUKTUR SEL PROKARIOTIK (BAKTERI)</text>
+          {/* Flagela */}
+          <path d="M298,128 C326,102 342,154 374,122" fill="none" stroke="#34d399" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M296,144 C324,162 340,122 368,156" fill="none" stroke="#2dd4bf" strokeWidth="3.2" strokeLinecap="round" opacity="0.85" />
+          {/* Kapsul & Dinding Sel */}
+          <rect x="74" y="64" width="232" height="128" rx="64" fill="#065f46" stroke="#34d399" strokeWidth="4" />
+          <rect x="86" y="76" width="208" height="104" rx="52" fill="#0f766e" stroke="#fbbf24" strokeWidth="2.5" />
+          <rect x="96" y="86" width="188" height="84" rx="42" fill="#0c4a6e" stroke="#7dd3fc" strokeWidth="1.5" />
+          {/* Pili */}
+          <g stroke="#a7f3d0" strokeWidth="2" strokeLinecap="round">
+            <line x1="120" y1="64" x2="112" y2="50" />
+            <line x1="168" y1="64" x2="168" y2="48" />
+            <line x1="216" y1="64" x2="220" y2="49" />
+            <line x1="262" y1="64" x2="270" y2="52" />
+            <line x1="120" y1="192" x2="112" y2="206" />
+            <line x1="172" y1="192" x2="170" y2="208" />
+            <line x1="224" y1="192" x2="230" y2="207" />
+          </g>
+          {/* Nukleoid DNA utama */}
+          <path d="M126,126 C140,98 166,154 182,116 C196,86 220,152 238,120" fill="none" stroke="#fde047" strokeWidth="3.5" strokeLinecap="round" />
+          <text x="180" y="160" fill="#fef08a" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">Nukleoid (DNA)</text>
+          {/* Plasmid */}
+          <circle cx="256" cy="126" r="14" fill="none" stroke="#f472b6" strokeWidth="2.8" />
+          <text x="256" y="152" fill="#fbcfe8" fontFamily="sans-serif" fontSize="7.8" fontWeight="700" textAnchor="middle">Plasmid</text>
+          {/* Ribosom */}
+          <g fill="#e0f2fe">
+            <circle cx="116" cy="116" r="3.2" />
+            <circle cx="132" cy="148" r="2.8" />
+            <circle cx="204" cy="102" r="3" />
+            <circle cx="222" cy="146" r="2.8" />
+            <circle cx="152" cy="104" r="2.8" />
+          </g>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#2dd4bf" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="58" y="273" fill="#065f46">PROKARIOTIK</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">EUBACTERIA</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#fce7f3" />
+            <text x="248" y="273" fill="#9d174d">ARCHAEA</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="343" y="273" fill="#075985">FERMENTASI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_x_genap_bab9') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-sky-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXBab9Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="48%" stopColor="#1e293b" />
+              <stop offset="100%" stopColor="#0c4a6e" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXBab9Bg)" />
+          <text x="200" y="26" fill="#a7f3d0" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">BUMI HIJAU &amp; MITIGASI PERUBAHAN IKLIM</text>
+          {/* Bola bumi tengah */}
+          <g transform="translate(200,126)">
+            <circle cx="0" cy="0" r="78" fill="#38bdf8" opacity="0.14" stroke="#6ee7b7" strokeWidth="1.4" strokeDasharray="5 4" />
+            <circle cx="0" cy="0" r="56" fill="#0284c7" stroke="#bae6fd" strokeWidth="2.4" />
+            {/* Benua hijau */}
+            <path d="M-28,-32 Q-6,-42 12,-24 Q24,-10 8,4 Q-4,16 -24,2 Q-38,-14 -28,-32 Z" fill="#10b981" />
+            <path d="M16,10 Q38,14 34,36 Q18,46 8,28 Z" fill="#34d399" />
+            <path d="M-38,18 Q-20,24 -18,44 Q-36,42 -42,26 Z" fill="#059669" />
+          </g>
+          {/* Ikon kiri: pengurangan emisi CO2 */}
+          <g transform="translate(64,126)">
+            <rect x="-42" y="-36" width="84" height="72" rx="12" fill="#0f172a" opacity="0.86" stroke="#fbbf24" strokeWidth="1.8" />
+            <text x="0" y="-10" fill="#fde68a" fontFamily="sans-serif" fontSize="15" fontWeight="800" textAnchor="middle">CO₂ ↓</text>
+            <text x="0" y="10" fill="#cbd5e1" fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">TEKAN EMISI</text>
+            <text x="0" y="23" fill="#6ee7b7" fontFamily="sans-serif" fontSize="7.8" fontWeight="600" textAnchor="middle">Energi Bersih</text>
+          </g>
+          {/* Ikon kanan: 3R & bioremediasi */}
+          <g transform="translate(336,126)">
+            <rect x="-42" y="-36" width="84" height="72" rx="12" fill="#0f172a" opacity="0.86" stroke="#34d399" strokeWidth="1.8" />
+            <text x="0" y="-10" fill="#6ee7b7" fontFamily="sans-serif" fontSize="15" fontWeight="800" textAnchor="middle">3R ♻</text>
+            <text x="0" y="10" fill="#cbd5e1" fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">BIOREMEDIASI</text>
+            <text x="0" y="23" fill="#7dd3fc" fontFamily="sans-serif" fontSize="7.8" fontWeight="600" textAnchor="middle">Bioplastik</text>
+          </g>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="58" y="273" fill="#9f1239">POLUSI</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">GRK &amp; IKLIM</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">3R &amp; KOMPOS</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="343" y="273" fill="#075985">BIOTEK HIJAU</text>
           </g>
         </svg>
       </div>
@@ -5074,6 +5258,7 @@ export function PkwuBookReaderView({
   const isPaiBook = module.subjectName === 'Pendidikan Agama Islam';
   const isPknBook = module.subjectName === 'Pendidikan Pancasila/PKn';
   const isFisikaBook = module.subjectName === 'Fisika';
+  const isBiologiBook = module.subjectName === 'Biologi';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -5096,7 +5281,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : isFisikaBook ? 'Fisika' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : isFisikaBook ? 'Fisika' : isBiologiBook ? 'Biologi' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -5104,7 +5289,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook || isBiologiBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -5145,7 +5330,9 @@ export function PkwuBookReaderView({
                             ? 'Buku Bacaan Bergambar + Pancasila & Akhlak Bernegara'
                             : isFisikaBook
                               ? 'Buku Bacaan Bergambar + Konsep, Rumus & Aplikasi'
-                              : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                              : isBiologiBook
+                                ? 'Buku Bacaan Bergambar + Kehidupan, Alam & Eksperimen'
+                                : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -5163,7 +5350,9 @@ export function PkwuBookReaderView({
                             ? `${module.sections.length} Bagian Wawasan & Nilai`
                             : isFisikaBook
                               ? `${module.sections.length} Bagian Konsep & Eksplorasi`
-                              : '5 Bab Inti Kewirausahaan'}
+                              : isBiologiBook
+                                ? `${module.sections.length} Bagian Konsep & Hayati`
+                                : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -5325,7 +5514,7 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook
+            {isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook || isBiologiBook
               ? 'Ringkasan Konsep Kunci Bab Ini'
               : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
@@ -5384,7 +5573,9 @@ export function PkwuBookReaderView({
                         ? 'Contoh Pengamalan & Teladan Warga Negara'
                         : isFisikaBook
                           ? 'Contoh Soal & Penerapan Teknologi'
-                          : 'Contoh Studi Kasus Perhitungan Nyata'}
+                          : isBiologiBook
+                            ? 'Studi Kasus & Aplikasi Biologi'
+                            : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

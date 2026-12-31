@@ -340,15 +340,17 @@ export function RuangGuruPage({
               user={user}
             />
           )}
-          <PerangkatReferensiPanel
-            selectedGrade={selectedGrade}
-            selectedSubject={selectedSubject}
-            selectedSemester={selectedSemester}
-            chapter={chapter}
-            docType={docType}
-            authorName={user?.fullName}
-            authorNip={user?.nip || undefined}
-          />
+          {docType !== 'Bahan Ajar Siswa' && (
+            <PerangkatReferensiPanel
+              selectedGrade={selectedGrade}
+              selectedSubject={selectedSubject}
+              selectedSemester={selectedSemester}
+              chapter={chapter}
+              docType={docType}
+              authorName={user?.fullName}
+              authorNip={user?.nip || undefined}
+            />
+          )}
           <AiAssistantBox
             taskType="perangkat_ajar"
             title={`Generator ${docType} — ${selectedSubject} (${selectedGrade})`}

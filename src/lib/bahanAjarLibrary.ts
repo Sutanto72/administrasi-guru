@@ -44,6 +44,8 @@ import { FISIKA_KELAS_XI_GANJIL_BOOKS } from './fisikaXiGanjilBooksData';
 import { FISIKA_KELAS_XI_GENAP_BOOKS } from './fisikaXiGenapBooksData';
 import { FISIKA_KELAS_XII_GANJIL_BOOKS } from './fisikaXiiGanjilBooksData';
 import { FISIKA_KELAS_XII_GENAP_BOOKS } from './fisikaXiiGenapBooksData';
+import { BIOLOGI_KELAS_X_GANJIL_BOOKS } from './biologiXGanjilBooksData';
+import { BIOLOGI_KELAS_X_GENAP_BOOKS } from './biologiXGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -192,6 +194,18 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Biologi') {
+    const bioBooks = [
+      ...BIOLOGI_KELAS_X_GANJIL_BOOKS,
+      ...BIOLOGI_KELAS_X_GENAP_BOOKS,
+    ];
+    const bioIds = new Set(bioBooks.map((b) => b.id));
+    return [
+      ...bioBooks,
+      ...seeded.filter((m) => !bioIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -209,7 +223,8 @@ export function getBahanAjarSummaryStats() {
       s === 'Bahasa Indonesia' ||
       s === 'Pendidikan Agama Islam' ||
       s === 'Pendidikan Pancasila/PKn' ||
-      s === 'Fisika',
+      s === 'Fisika' ||
+      s === 'Biologi',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

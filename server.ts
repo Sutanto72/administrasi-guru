@@ -10270,7 +10270,16 @@ interface ServerBahanAjarItem {
     | 'fisika_xii_genap_bab6'
     | 'fisika_xii_genap_bab7'
     | 'fisika_xii_genap_bab8'
-    | 'fisika_xii_genap_bab9';
+    | 'fisika_xii_genap_bab9'
+    | 'biologi_x_ganjil_bab1'
+    | 'biologi_x_ganjil_bab2'
+    | 'biologi_x_ganjil_bab3'
+    | 'biologi_x_ganjil_bab4'
+    | 'biologi_x_ganjil_bab5'
+    | 'biologi_x_genap_bab6'
+    | 'biologi_x_genap_bab7'
+    | 'biologi_x_genap_bab8'
+    | 'biologi_x_genap_bab9';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10653,6 +10662,15 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'fisika_xii_genap_bab7',
           'fisika_xii_genap_bab8',
           'fisika_xii_genap_bab9',
+          'biologi_x_ganjil_bab1',
+          'biologi_x_ganjil_bab2',
+          'biologi_x_ganjil_bab3',
+          'biologi_x_ganjil_bab4',
+          'biologi_x_ganjil_bab5',
+          'biologi_x_genap_bab6',
+          'biologi_x_genap_bab7',
+          'biologi_x_genap_bab8',
+          'biologi_x_genap_bab9',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),

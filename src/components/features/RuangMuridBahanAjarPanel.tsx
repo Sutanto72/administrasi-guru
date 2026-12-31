@@ -101,7 +101,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         selectedSubject === 'Bahasa Indonesia' ||
         selectedSubject === 'Pendidikan Agama Islam' ||
         selectedSubject === 'Pendidikan Pancasila/PKn' ||
-        selectedSubject === 'Fisika'
+        selectedSubject === 'Fisika' ||
+        selectedSubject === 'Biologi'
       ) {
         return combined.filter((m) => {
           const fieldMatch = activeFieldFilter === 'Semua' || m.bookField === activeFieldFilter;
@@ -412,7 +413,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
         selectedSubject === 'Bahasa Indonesia' ||
         selectedSubject === 'Pendidikan Agama Islam' ||
         selectedSubject === 'Pendidikan Pancasila/PKn' ||
-        selectedSubject === 'Fisika') && (
+        selectedSubject === 'Fisika' ||
+        selectedSubject === 'Biologi') && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {(['Semua', 'X', 'XI', 'XII'] as const).map((grd) => {
@@ -428,7 +430,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                       selectedSubject === 'Bahasa Indonesia' ||
                       selectedSubject === 'Pendidikan Agama Islam' ||
                       selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                      selectedSubject === 'Fisika'
+                      selectedSubject === 'Fisika' ||
+                      selectedSubject === 'Biologi'
                     ) {
                       setActiveFieldFilter('Semua');
                     }
@@ -457,7 +460,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                       selectedSubject === 'Bahasa Indonesia' ||
                       selectedSubject === 'Pendidikan Agama Islam' ||
                       selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                      selectedSubject === 'Fisika'
+                      selectedSubject === 'Fisika' ||
+                      selectedSubject === 'Biologi'
                     ) {
                       setActiveFieldFilter('Semua');
                     }
@@ -516,6 +520,12 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                           : activeSemesterFilter === 'Genap'
                             ? (['Semua', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
                             : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
+                : selectedSubject === 'Biologi'
+                  ? activeSemesterFilter === 'Ganjil'
+                    ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5'] as const)
+                    : activeSemesterFilter === 'Genap'
+                      ? (['Semua', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
+                      : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
                 : selectedSubject === 'Bahasa Indonesia'
                   ? activeGradeFilter === 'XI' || activeGradeFilter === 'XII'
                     ? activeSemesterFilter === 'Ganjil'
@@ -568,7 +578,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                       : selectedSubject === 'Bahasa Indonesia' ||
                           selectedSubject === 'Pendidikan Agama Islam' ||
                           selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                          selectedSubject === 'Fisika'
+                          selectedSubject === 'Fisika' ||
+                          selectedSubject === 'Biologi'
                         ? 'Semua Bab'
                         : selectedSubject === 'Ekonomi'
                           ? activeGradeFilter === 'XII'
@@ -592,7 +603,8 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
                         selectedSubject === 'Bahasa Indonesia' ||
                         selectedSubject === 'Pendidikan Agama Islam' ||
                         selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                        selectedSubject === 'Fisika'
+                        selectedSubject === 'Fisika' ||
+                        selectedSubject === 'Biologi'
                       ? field
                       : `Bidang ${field}`}
                 </button>

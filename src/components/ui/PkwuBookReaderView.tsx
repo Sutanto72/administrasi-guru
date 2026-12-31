@@ -103,6 +103,12 @@ import paiXBab4Cover from '../../assets/images/pai_x_ganjil_bab4_syariah_1798708
 import paiXBab7Cover from '../../assets/images/pai_x_genap_bab7_mahabbah_1798708249419.jpg';
 import paiXBab9Cover from '../../assets/images/pai_x_genap_bab9_maqashid_1798708250049.jpg';
 import paiXBab10Cover from '../../assets/images/pai_x_genap_bab10_walisongo_1798708249574.jpg';
+import paiXiBab1Cover from '../../assets/images/pai_xi_ganjil_bab1_iptek_1798709611779.jpg';
+import paiXiBab4Cover from '../../assets/images/pai_xi_ganjil_bab4_dakwah_1798709612920.jpg';
+import paiXiBab5Cover from '../../assets/images/pai_xi_ganjil_bab5_ulama_1798709612697.jpg';
+import paiXiBab6Cover from '../../assets/images/pai_xi_genap_bab6_toleransi_1798709613257.jpg';
+import paiXiBab8Cover from '../../assets/images/pai_xi_genap_bab8_medsos_1798709614067.jpg';
+import paiXiBab10Cover from '../../assets/images/pai_xi_genap_bab10_modern_1798709614917.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -204,6 +210,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   pai_x_genap_bab7: paiXBab7Cover,
   pai_x_genap_bab9: paiXBab9Cover,
   pai_x_genap_bab10: paiXBab10Cover,
+  pai_xi_ganjil_bab1: paiXiBab1Cover,
+  pai_xi_ganjil_bab4: paiXiBab4Cover,
+  pai_xi_ganjil_bab5: paiXiBab5Cover,
+  pai_xi_genap_bab6: paiXiBab6Cover,
+  pai_xi_genap_bab8: paiXiBab8Cover,
+  pai_xi_genap_bab10: paiXiBab10Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -1240,6 +1252,246 @@ export function PkwuCoverImage({
             <text x="200" y="273" fill="#92400e">SYAJA&apos;AH</text>
             <rect x="268" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
             <text x="320" y="273" fill="#065f46">ADIL</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_xi_ganjil_bab2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiXiBab2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="55%" stopColor="#115e59" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </linearGradient>
+            <linearGradient id="paiXiBab2Gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fef3c7" />
+              <stop offset="100%" stopColor="#f59e0b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiXiBab2Bg)" />
+          {/* Lengkungan mihrab geometris */}
+          <path d="M90,242 L90,115 Q90,34 200,22 Q310,34 310,115 L310,242 Z" fill="#065f46" opacity="0.5" stroke="#fbbf24" strokeWidth="2.5" />
+          <path d="M108,242 L108,122 Q108,52 200,40 Q292,52 292,122 L292,242 Z" fill="none" stroke="#99f6e4" strokeWidth="1" strokeDasharray="5 4" opacity="0.65" />
+          {/* 4 Cabang pohon iman bercahaya */}
+          <g transform="translate(200,130)">
+            <circle cx="0" cy="0" r="64" fill="#0d9488" opacity="0.22" />
+            {/* Pusat perisai iman */}
+            <path d="M0,-44 L36,-28 L30,18 L0,44 L-30,18 L-36,-28 Z" fill="#047857" stroke="url(#paiXiBab2Gold)" strokeWidth="3" />
+            <path d="M0,-30 L24,-19 L20,12 L0,30 L-20,12 L-24,-19 Z" fill="#0f766e" stroke="#fef3c7" strokeWidth="1.2" opacity="0.9" />
+            {/* Bintang delapan sudut di tengah */}
+            <polygon points="0,-20 6,-6 20,0 6,6 0,20 -6,6 -20,0 -6,-6" fill="#fbbf24" />
+            <circle cx="0" cy="0" r="6" fill="#fef3c7" />
+          </g>
+          {/* 4 Medali kecil melambangkan Janji, Syukur, Lisan, Aib */}
+          <g>
+            <circle cx="118" cy="94" r="17" fill="#0f766e" stroke="#fbbf24" strokeWidth="2" />
+            <path d="M111,94 L116,99 L126,88" fill="none" stroke="#fef3c7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="282" cy="94" r="17" fill="#0f766e" stroke="#fbbf24" strokeWidth="2" />
+            <path d="M275,98 C275,90 289,90 289,98 M282,85 L282,91" fill="none" stroke="#fef3c7" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="118" cy="176" r="17" fill="#0f766e" stroke="#5eead4" strokeWidth="2" />
+            <rect x="110" y="170" width="16" height="10" rx="5" fill="#fef3c7" />
+            <circle cx="282" cy="176" r="17" fill="#0f766e" stroke="#5eead4" strokeWidth="2" />
+            <path d="M274,176 Q282,166 290,176 Q282,186 274,176 Z" fill="none" stroke="#fef3c7" strokeWidth="2" />
+            <line x1="274" y1="183" x2="290" y2="169" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.8" fontWeight="700" textAnchor="middle">
+            <rect x="18" y="258" width="84" height="22" rx="11" fill="#d1fae5" />
+            <text x="60" y="273" fill="#065f46">JANJI</text>
+            <rect x="111" y="258" width="84" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">SYUKUR</text>
+            <rect x="205" y="258" width="84" height="22" rx="11" fill="#ccfbf1" />
+            <text x="247" y="273" fill="#115e59">LISAN</text>
+            <rect x="298" y="258" width="84" height="22" rx="11" fill="#e0f2fe" />
+            <text x="340" y="273" fill="#075985">TUTUP AIB</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_xi_ganjil_bab3') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-teal-950 to-indigo-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiXiBab3Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="50%" stopColor="#134e4a" />
+              <stop offset="100%" stopColor="#1e1b4b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiXiBab3Bg)" />
+          {/* Cincin pelindung generasi muda */}
+          <circle cx="200" cy="124" r="90" fill="none" stroke="#34d399" strokeWidth="1.5" opacity="0.3" strokeDasharray="7 5" />
+          <circle cx="200" cy="124" r="72" fill="#0f766e" opacity="0.28" stroke="#6ee7b7" strokeWidth="2" />
+          {/* Perisai utama perlindungan diri */}
+          <g transform="translate(200,124)">
+            <path d="M0,-58 L48,-36 L40,22 L0,56 L-40,22 L-48,-36 Z" fill="#064e3b" stroke="#fbbf24" strokeWidth="3.2" />
+            <path d="M0,-44 L36,-27 L30,16 L0,42 L-30,16 L-36,-27 Z" fill="#115e59" stroke="#99f6e4" strokeWidth="1.2" opacity="0.9" />
+            {/* Siluet tangan damai & daun kehidupan */}
+            <path d="M0,22 C-22,12 -22,-18 0,-28 C22,-18 22,12 0,22 Z" fill="#34d399" />
+            <path d="M0,22 L0,-24" stroke="#064e3b" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M0,6 L-11,-4 M0,-4 L11,-14" stroke="#064e3b" strokeWidth="2" strokeLinecap="round" />
+          </g>
+          {/* Lencana peringatan terlarang kanan kiri */}
+          <g transform="translate(76,124)">
+            <circle cx="0" cy="0" r="24" fill="#1e293b" stroke="#f87171" strokeWidth="3" />
+            <line x1="-14" y1="14" x2="14" y2="-14" stroke="#f87171" strokeWidth="3" strokeLinecap="round" />
+            <path d="M-8,-6 L8,6 M8,-6 L-8,6" stroke="#fca5a5" strokeWidth="2" strokeLinecap="round" />
+          </g>
+          <g transform="translate(324,124)">
+            <circle cx="0" cy="0" r="24" fill="#1e293b" stroke="#fb923c" strokeWidth="3" />
+            <line x1="-14" y1="14" x2="14" y2="-14" stroke="#fb923c" strokeWidth="3" strokeLinecap="round" />
+            <rect x="-5" y="-10" width="10" height="20" rx="3" fill="none" stroke="#fed7aa" strokeWidth="2" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.8" fontWeight="700" textAnchor="middle">
+            <rect x="20" y="258" width="110" height="22" rx="11" fill="#d1fae5" />
+            <text x="75" y="273" fill="#065f46">ANTI TAWURAN</text>
+            <rect x="145" y="258" width="110" height="22" rx="11" fill="#fee2e2" />
+            <text x="200" y="273" fill="#991b1b">TOLAK MIRAS</text>
+            <rect x="270" y="258" width="110" height="22" rx="11" fill="#fef3c7" />
+            <text x="325" y="273" fill="#92400e">BEBAS NARKOBA</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_xi_genap_bab7') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-indigo-950 via-teal-900 to-emerald-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiXiBab7Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#1e1b4b" />
+              <stop offset="52%" stopColor="#115e59" />
+              <stop offset="100%" stopColor="#064e3b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiXiBab7Bg)" />
+          {/* Lentera cahaya keikhlasan & kehormatan */}
+          <g transform="translate(200,118)">
+            <circle cx="0" cy="0" r="82" fill="#fbbf24" opacity="0.12" />
+            <circle cx="0" cy="0" r="58" fill="#5eead4" opacity="0.14" />
+            {/* Gantungan lentera */}
+            <line x1="0" y1="-98" x2="0" y2="-62" stroke="#fbbf24" strokeWidth="2.5" />
+            {/* Atap kubah lentera */}
+            <path d="M-24,-40 Q0,-68 24,-40 Z" fill="#f59e0b" stroke="#fef3c7" strokeWidth="1.5" />
+            {/* Badan kaca lentera */}
+            <polygon points="-28,-40 28,-40 20,24 -20,24" fill="#fef3c7" opacity="0.92" stroke="#d97706" strokeWidth="2.5" />
+            <line x1="-10" y1="-40" x2="-7" y2="24" stroke="#b45309" strokeWidth="1.5" />
+            <line x1="10" y1="-40" x2="7" y2="24" stroke="#b45309" strokeWidth="1.5" />
+            {/* Api / sinar hati */}
+            <path d="M0,-22 C10,-8 10,8 0,14 C-10,8 -10,-8 0,-22 Z" fill="#f59e0b" />
+            <circle cx="0" cy="-2" r="4.5" fill="#fffbeb" />
+            {/* Kaki lentera */}
+            <rect x="-24" y="24" width="48" height="8" rx="3" fill="#d97706" />
+          </g>
+          {/* Bulan sabit & bintang lembut */}
+          <g transform="translate(76,78)">
+            <path d="M12,-18 A20,20 0 1,0 12,18 A15,15 0 1,1 12,-18 Z" fill="#fde68a" />
+          </g>
+          <g fill="#fef3c7" opacity="0.85">
+            <circle cx="318" cy="64" r="3" />
+            <circle cx="338" cy="88" r="2" />
+            <circle cx="298" cy="96" r="2.2" />
+            <circle cx="62" cy="142" r="2" />
+          </g>
+          {/* Gelombang ornament geometris */}
+          <path d="M0,214 Q100,196 200,214 T400,214 L400,242 L0,242 Z" fill="#064e3b" opacity="0.7" />
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.8" fontWeight="700" textAnchor="middle">
+            <rect x="18" y="258" width="84" height="22" rx="11" fill="#e0e7ff" />
+            <text x="60" y="273" fill="#3730a3">MURU&apos;AH</text>
+            <rect x="111" y="258" width="84" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">IKHLAS</text>
+            <rect x="205" y="258" width="84" height="22" rx="11" fill="#ccfbf1" />
+            <text x="247" y="273" fill="#115e59">MALU</text>
+            <rect x="298" y="258" width="84" height="22" rx="11" fill="#d1fae5" />
+            <text x="340" y="273" fill="#065f46">ZUHUD</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'pai_xi_genap_bab9') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-rose-950 via-amber-950 to-emerald-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paiXiBab9Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#4c0519" />
+              <stop offset="52%" stopColor="#065f46" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#paiXiBab9Bg)" />
+          {/* Bingkai gerbang sakinah */}
+          <path d="M68,242 L68,108 Q68,28 200,18 Q332,28 332,108 L332,242 Z" fill="none" stroke="#fde68a" strokeWidth="2" opacity="0.55" />
+          {/* Dua cincin bertaut melambangkan mitsaqan ghalizha */}
+          <g transform="translate(200,126)">
+            <circle cx="-30" cy="0" r="46" fill="none" stroke="#fbbf24" strokeWidth="9" />
+            <circle cx="-30" cy="0" r="46" fill="none" stroke="#fef3c7" strokeWidth="2" />
+            <circle cx="30" cy="0" r="46" fill="none" stroke="#34d399" strokeWidth="9" />
+            <circle cx="30" cy="0" r="46" fill="none" stroke="#d1fae5" strokeWidth="2" />
+            {/* Hati di titik pertemuan */}
+            <path d="M0,18 C-16,4 -16,-14 -6,-18 C-1,-20 0,-12 0,-10 C0,-12 1,-20 6,-18 C16,-14 16,4 0,18 Z" fill="#fda4af" stroke="#fff1f2" strokeWidth="1.5" />
+          </g>
+          {/* Ornamen bunga melati kanan kiri */}
+          <g transform="translate(96,178)" fill="#fef3c7" opacity="0.8">
+            <circle cx="0" cy="-7" r="5" />
+            <circle cx="7" cy="0" r="5" />
+            <circle cx="0" cy="7" r="5" />
+            <circle cx="-7" cy="0" r="5" />
+            <circle cx="0" cy="0" r="3.5" fill="#fbbf24" />
+          </g>
+          <g transform="translate(304,178)" fill="#fef3c7" opacity="0.8">
+            <circle cx="0" cy="-7" r="5" />
+            <circle cx="7" cy="0" r="5" />
+            <circle cx="0" cy="7" r="5" />
+            <circle cx="-7" cy="0" r="5" />
+            <circle cx="0" cy="0" r="3.5" fill="#fbbf24" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.8" fontWeight="700" textAnchor="middle">
+            <rect x="20" y="258" width="110" height="22" rx="11" fill="#d1fae5" />
+            <text x="75" y="273" fill="#065f46">SAKINAH</text>
+            <rect x="145" y="258" width="110" height="22" rx="11" fill="#ffe4e6" />
+            <text x="200" y="273" fill="#9f1239">MAWADDAH</text>
+            <rect x="270" y="258" width="110" height="22" rx="11" fill="#fef3c7" />
+            <text x="325" y="273" fill="#92400e">WA RAHMAH</text>
           </g>
         </svg>
       </div>

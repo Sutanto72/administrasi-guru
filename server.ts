@@ -10208,7 +10208,17 @@ interface ServerBahanAjarItem {
     | 'pai_x_genap_bab7'
     | 'pai_x_genap_bab8'
     | 'pai_x_genap_bab9'
-    | 'pai_x_genap_bab10';
+    | 'pai_x_genap_bab10'
+    | 'pai_xi_ganjil_bab1'
+    | 'pai_xi_ganjil_bab2'
+    | 'pai_xi_ganjil_bab3'
+    | 'pai_xi_ganjil_bab4'
+    | 'pai_xi_ganjil_bab5'
+    | 'pai_xi_genap_bab6'
+    | 'pai_xi_genap_bab7'
+    | 'pai_xi_genap_bab8'
+    | 'pai_xi_genap_bab9'
+    | 'pai_xi_genap_bab10';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10529,6 +10539,16 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'pai_x_genap_bab8',
           'pai_x_genap_bab9',
           'pai_x_genap_bab10',
+          'pai_xi_ganjil_bab1',
+          'pai_xi_ganjil_bab2',
+          'pai_xi_ganjil_bab3',
+          'pai_xi_ganjil_bab4',
+          'pai_xi_ganjil_bab5',
+          'pai_xi_genap_bab6',
+          'pai_xi_genap_bab7',
+          'pai_xi_genap_bab8',
+          'pai_xi_genap_bab9',
+          'pai_xi_genap_bab10',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),

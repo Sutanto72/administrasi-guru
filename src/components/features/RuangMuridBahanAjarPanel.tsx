@@ -459,7 +459,7 @@ export function RuangMuridBahanAjarPanel({ user, selectedSubject }: RuangMuridBa
             {(selectedSubject === 'Seni Budaya'
               ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
               : selectedSubject === 'Bahasa Indonesia'
-                ? activeGradeFilter === 'XI'
+                ? activeGradeFilter === 'XI' || activeGradeFilter === 'XII'
                   ? activeSemesterFilter === 'Ganjil'
                     ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
                     : activeSemesterFilter === 'Genap'

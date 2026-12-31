@@ -91,6 +91,12 @@ import bindoXiBab3Cover from '../../assets/images/bindo_xi_ganjil_bab3_cerpen_17
 import bindoXiBab4Cover from '../../assets/images/bindo_xi_genap_bab4_puisi_1798706838437.jpg';
 import bindoXiBab5Cover from '../../assets/images/bindo_xi_genap_bab5_drama_1798706839489.jpg';
 import bindoXiBab6Cover from '../../assets/images/bindo_xi_genap_bab6_ilmiah_1798706840438.jpg';
+import bindoXiiBab1Cover from '../../assets/images/bindo_xii_ganjil_bab1_tokoh_1798707575159.jpg';
+import bindoXiiBab2Cover from '../../assets/images/bindo_xii_ganjil_bab2_wirausaha_1798707574254.jpg';
+import bindoXiiBab3Cover from '../../assets/images/bindo_xii_ganjil_bab3_ai_1798707573654.jpg';
+import bindoXiiBab4Cover from '../../assets/images/bindo_xii_genap_bab4_perundungan_1798707574664.jpg';
+import bindoXiiBab5Cover from '../../assets/images/bindo_xii_genap_bab5_kearifan_1798707574355.jpg';
+import bindoXiiBab6Cover from '../../assets/images/bindo_xii_genap_bab6_lingkungan_1798707575559.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -180,6 +186,12 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   bindo_xi_genap_bab4: bindoXiBab4Cover,
   bindo_xi_genap_bab5: bindoXiBab5Cover,
   bindo_xi_genap_bab6: bindoXiBab6Cover,
+  bindo_xii_ganjil_bab1: bindoXiiBab1Cover,
+  bindo_xii_ganjil_bab2: bindoXiiBab2Cover,
+  bindo_xii_ganjil_bab3: bindoXiiBab3Cover,
+  bindo_xii_genap_bab4: bindoXiiBab4Cover,
+  bindo_xii_genap_bab5: bindoXiiBab5Cover,
+  bindo_xii_genap_bab6: bindoXiiBab6Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -817,6 +829,146 @@ export function PkwuCoverImage({
             <text x="200" y="273" fill="#92400e">MODERATOR</text>
             <rect x="260" y="258" width="96" height="22" rx="11" fill="#ffe4e6" />
             <text x="308" y="273" fill="#9f1239">OPOSISI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'bindo_xii_ganjil_rev1') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-amber-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="rev1Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#1e3a8a" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#rev1Bg)" />
+          {/* Sorot hangat gerbang masa depan */}
+          <circle cx="200" cy="118" r="108" fill="#fbbf24" opacity="0.14" />
+          <circle cx="200" cy="118" r="76" fill="#38bdf8" opacity="0.14" />
+          {/* Lengkungan gerbang kampus / karier */}
+          <path d="M98,236 L98,128 A102,102 0 0,1 302,128 L302,236" fill="none" stroke="#fcd34d" strokeWidth="3" opacity="0.45" />
+          {/* Surat resmi putih */}
+          <g transform="translate(122,52)">
+            <rect x="0" y="0" width="130" height="162" rx="10" fill="#fffbeb" stroke="#f59e0b" strokeWidth="2.5" />
+            <rect x="16" y="16" width="98" height="10" rx="3" fill="#1e3a8a" opacity="0.9" />
+            <line x1="16" y1="34" x2="114" y2="34" stroke="#f59e0b" strokeWidth="2" />
+            <rect x="16" y="48" width="60" height="6" rx="3" fill="#64748b" opacity="0.7" />
+            <rect x="16" y="64" width="96" height="5" rx="2.5" fill="#94a3b8" opacity="0.6" />
+            <rect x="16" y="75" width="92" height="5" rx="2.5" fill="#94a3b8" opacity="0.6" />
+            <rect x="16" y="86" width="76" height="5" rx="2.5" fill="#94a3b8" opacity="0.6" />
+            <rect x="16" y="102" width="96" height="5" rx="2.5" fill="#94a3b8" opacity="0.6" />
+            <rect x="16" y="113" width="68" height="5" rx="2.5" fill="#94a3b8" opacity="0.6" />
+            {/* Segel cek validasi */}
+            <circle cx="98" cy="138" r="14" fill="#059669" />
+            <path d="M91,138 L96,143 L105,133" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          {/* Amplop resmi & toga simbol pendidikan */}
+          <g transform="translate(228,118)">
+            <rect x="0" y="24" width="98" height="64" rx="8" fill="#0284c7" stroke="#e0f2fe" strokeWidth="2" />
+            <path d="M2,26 L49,60 L96,26" fill="none" stroke="#e0f2fe" strokeWidth="2.5" strokeLinejoin="round" />
+            <circle cx="49" cy="59" r="9" fill="#fbbf24" />
+          </g>
+          {/* Toga lulusan */}
+          <g transform="translate(78,108)">
+            <polygon points="0,12 36,-4 72,12 36,28" fill="#1e293b" stroke="#fbbf24" strokeWidth="2" />
+            <path d="M16,20 L16,38 Q36,48 56,38 L56,20" fill="#1e293b" stroke="#fbbf24" strokeWidth="1.5" />
+            <line x1="68" y1="13" x2="68" y2="38" stroke="#fbbf24" strokeWidth="2.2" />
+            <circle cx="68" cy="40" r="3.5" fill="#fbbf24" />
+          </g>
+          {/* Pena tinta */}
+          <g transform="translate(288,52) rotate(28)">
+            <rect x="-5" y="0" width="10" height="58" rx="3" fill="#f59e0b" />
+            <polygon points="-5,58 5,58 0,74" fill="#fef3c7" />
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#dbeafe" />
+            <text x="80" y="273" fill="#1e3a8a">SURAT RESMI</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="200" y="273" fill="#92400e">PENDIDIKAN</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="320" y="273" fill="#065f46">KARIER</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'bindo_xii_ganjil_rev2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="rev2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="55%" stopColor="#115e59" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#rev2Bg)" />
+          <circle cx="88" cy="70" r="82" fill="#34d399" opacity="0.14" />
+          <circle cx="322" cy="96" r="96" fill="#38bdf8" opacity="0.14" />
+          {/* Lembar artikel ilmiah terbuka */}
+          <g transform="translate(64,52)">
+            <rect x="0" y="0" width="132" height="164" rx="8" fill="#f0fdfa" stroke="#2dd4bf" strokeWidth="2.5" />
+            <rect x="132" y="0" width="132" height="164" rx="8" fill="#ffffff" stroke="#2dd4bf" strokeWidth="2.5" />
+            <line x1="132" y1="0" x2="132" y2="164" stroke="#0d9488" strokeWidth="3" />
+            {/* Kolom kiri: Judul, Abstrak, Metodologi */}
+            <rect x="16" y="18" width="100" height="10" rx="3" fill="#0f766e" />
+            <rect x="16" y="36" width="84" height="5" rx="2.5" fill="#99f6e4" />
+            <rect x="16" y="48" width="98" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="16" y="59" width="92" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="16" y="70" width="76" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="16" y="92" width="98" height="44" rx="6" fill="#ccfbf1" />
+            {/* Mini chart di halaman kiri */}
+            <rect x="28" y="116" width="12" height="14" rx="2" fill="#0d9488" />
+            <rect x="46" y="106" width="12" height="24" rx="2" fill="#0284c7" />
+            <rect x="64" y="110" width="12" height="20" rx="2" fill="#f59e0b" />
+            <rect x="82" y="99" width="12" height="31" rx="2" fill="#059669" />
+            {/* Kolom kanan: Grafik garis & teks */}
+            <polyline points="150,74 174,56 198,64 222,38 246,44" fill="none" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="150" cy="74" r="3.5" fill="#0f766e" />
+            <circle cx="174" cy="56" r="3.5" fill="#0f766e" />
+            <circle cx="198" cy="64" r="3.5" fill="#0f766e" />
+            <circle cx="222" cy="38" r="3.5" fill="#f59e0b" />
+            <circle cx="246" cy="44" r="3.5" fill="#059669" />
+            <rect x="150" y="94" width="96" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="150" y="105" width="90" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="150" y="116" width="76" height="5" rx="2.5" fill="#94a3b8" opacity="0.65" />
+            <rect x="150" y="132" width="60" height="8" rx="4" fill="#fef3c7" />
+          </g>
+          {/* Kaca pembesar penelitian */}
+          <g transform="translate(292,158)">
+            <circle cx="0" cy="0" r="32" fill="#38bdf8" opacity="0.24" stroke="#fbbf24" strokeWidth="5" />
+            <line x1="23" y1="23" x2="48" y2="48" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
+          </g>
+          {/* Aksen daun riset */}
+          <path d="M52,190 C32,168 38,136 62,130 C64,154 66,174 52,190 Z" fill="#34d399" opacity="0.85" />
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#2dd4bf" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="9.2" fontWeight="700" textAnchor="middle">
+            <rect x="28" y="258" width="104" height="22" rx="11" fill="#d1fae5" />
+            <text x="80" y="273" fill="#065f46">OBSERVASI</text>
+            <rect x="148" y="258" width="104" height="22" rx="11" fill="#e0f2fe" />
+            <text x="200" y="273" fill="#0369a1">PENELITIAN</text>
+            <rect x="268" y="258" width="104" height="22" rx="11" fill="#fef3c7" />
+            <text x="320" y="273" fill="#92400e">ARTIKEL ILMIAH</text>
           </g>
         </svg>
       </div>

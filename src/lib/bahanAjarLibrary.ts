@@ -38,6 +38,12 @@ import { PKN_KELAS_XI_GANJIL_BOOKS } from './pknXiGanjilBooksData';
 import { PKN_KELAS_XI_GENAP_BOOKS } from './pknXiGenapBooksData';
 import { PKN_KELAS_XII_GANJIL_BOOKS } from './pknXiiGanjilBooksData';
 import { PKN_KELAS_XII_GENAP_BOOKS } from './pknXiiGenapBooksData';
+import { FISIKA_KELAS_X_GANJIL_BOOKS } from './fisikaXGanjilBooksData';
+import { FISIKA_KELAS_X_GENAP_BOOKS } from './fisikaXGenapBooksData';
+import { FISIKA_KELAS_XI_GANJIL_BOOKS } from './fisikaXiGanjilBooksData';
+import { FISIKA_KELAS_XI_GENAP_BOOKS } from './fisikaXiGenapBooksData';
+import { FISIKA_KELAS_XII_GANJIL_BOOKS } from './fisikaXiiGanjilBooksData';
+import { FISIKA_KELAS_XII_GENAP_BOOKS } from './fisikaXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -170,6 +176,22 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     ];
   }
 
+  if (subjectName === 'Fisika') {
+    const fisikaBooks = [
+      ...FISIKA_KELAS_X_GANJIL_BOOKS,
+      ...FISIKA_KELAS_X_GENAP_BOOKS,
+      ...FISIKA_KELAS_XI_GANJIL_BOOKS,
+      ...FISIKA_KELAS_XI_GENAP_BOOKS,
+      ...FISIKA_KELAS_XII_GANJIL_BOOKS,
+      ...FISIKA_KELAS_XII_GENAP_BOOKS,
+    ];
+    const fisikaIds = new Set(fisikaBooks.map((b) => b.id));
+    return [
+      ...fisikaBooks,
+      ...seeded.filter((m) => !fisikaIds.has(m.id)),
+    ];
+  }
+
   return seeded;
 }
 
@@ -186,7 +208,8 @@ export function getBahanAjarSummaryStats() {
       s === 'Ekonomi' ||
       s === 'Bahasa Indonesia' ||
       s === 'Pendidikan Agama Islam' ||
-      s === 'Pendidikan Pancasila/PKn',
+      s === 'Pendidikan Pancasila/PKn' ||
+      s === 'Fisika',
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

@@ -163,7 +163,31 @@ export type PkwuCoverKey =
   | 'pkn_xii_ganjil_bab3'
   | 'pkn_xii_ganjil_bab4'
   | 'pkn_xii_genap_bab1'
-  | 'pkn_xii_genap_bab2';
+  | 'pkn_xii_genap_bab2'
+  | 'fisika_x_ganjil_bab1'
+  | 'fisika_x_ganjil_bab2'
+  | 'fisika_x_ganjil_bab3'
+  | 'fisika_x_ganjil_bab4'
+  | 'fisika_x_genap_bab5'
+  | 'fisika_x_genap_bab6'
+  | 'fisika_x_genap_bab7'
+  | 'fisika_x_genap_bab8'
+  | 'fisika_xi_ganjil_bab1'
+  | 'fisika_xi_ganjil_bab2'
+  | 'fisika_xi_ganjil_bab3'
+  | 'fisika_xi_ganjil_bab4'
+  | 'fisika_xi_genap_bab5'
+  | 'fisika_xi_genap_bab6'
+  | 'fisika_xi_genap_bab7'
+  | 'fisika_xii_ganjil_bab1'
+  | 'fisika_xii_ganjil_bab2'
+  | 'fisika_xii_ganjil_bab3'
+  | 'fisika_xii_ganjil_bab4'
+  | 'fisika_xii_ganjil_bab5'
+  | 'fisika_xii_genap_bab6'
+  | 'fisika_xii_genap_bab7'
+  | 'fisika_xii_genap_bab8'
+  | 'fisika_xii_genap_bab9';
 
 export interface BahanAjarSection {
   heading: string;

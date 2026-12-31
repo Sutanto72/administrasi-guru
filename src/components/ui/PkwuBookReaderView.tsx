@@ -132,6 +132,24 @@ import pknXiiBab3Cover from '../../assets/images/pkn_xii_ganjil_bab3_hukum_17987
 import pknXiiBab4Cover from '../../assets/images/pkn_xii_ganjil_bab4_iptek_1798715725845.jpg';
 import pknXiiGenapBab1Cover from '../../assets/images/pkn_xii_genap_bab1_persatuan_1798715724988.jpg';
 import pknXiiGenapBab2Cover from '../../assets/images/pkn_xii_genap_bab2_emas2045_1798715726561.jpg';
+import fisikaXBab1Cover from '../../assets/images/fisika_x_ganjil_bab1_alatukur_1798718177821.jpg';
+import fisikaXBab3Cover from '../../assets/images/fisika_x_ganjil_bab3_notasi_1798718178109.jpg';
+import fisikaXGenapBab5Cover from '../../assets/images/fisika_x_genap_bab5_energi_1798718177276.jpg';
+import fisikaXGenapBab6Cover from '../../assets/images/fisika_x_genap_bab6_terbarukan_1798718178226.jpg';
+import fisikaXGenapBab7Cover from '../../assets/images/fisika_x_genap_bab7_iklim_1798718179441.jpg';
+import fisikaXGenapBab8Cover from '../../assets/images/fisika_x_genap_bab8_lokal_1798718179744.jpg';
+import fisikaXiBab1Cover from '../../assets/images/fisika_xi_ganjil_bab1_vektor_1798717954047.jpg';
+import fisikaXiBab2Cover from '../../assets/images/fisika_xi_ganjil_bab2_kinematika_1798717954275.jpg';
+import fisikaXiBab3Cover from '../../assets/images/fisika_xi_ganjil_bab3_dinamika_1798717954507.jpg';
+import fisikaXiBab4Cover from '../../assets/images/fisika_xi_ganjil_bab4_fluida_1798717955548.jpg';
+import fisikaXiGenapBab5Cover from '../../assets/images/fisika_xi_genap_bab5_gelombang_1798717955876.jpg';
+import fisikaXiGenapBab6Cover from '../../assets/images/fisika_xi_genap_bab6_kalor_1798717954519.jpg';
+import fisikaXiiBab1Cover from '../../assets/images/fisika_xii_ganjil_bab1_statis_1798717565019.jpg';
+import fisikaXiiBab3Cover from '../../assets/images/fisika_xii_ganjil_bab3_magnet_1798717564178.jpg';
+import fisikaXiiBab5Cover from '../../assets/images/fisika_xii_ganjil_bab5_emwave_1798717568113.jpg';
+import fisikaXiiGenapBab6Cover from '../../assets/images/fisika_xii_genap_bab6_elektronika_1798717567272.jpg';
+import fisikaXiiGenapBab8Cover from '../../assets/images/fisika_xii_genap_bab8_kuantum_1798717569182.jpg';
+import fisikaXiiGenapBab9Cover from '../../assets/images/fisika_xii_genap_bab9_inti_1798717568412.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -262,6 +280,24 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   pkn_xii_ganjil_bab4: pknXiiBab4Cover,
   pkn_xii_genap_bab1: pknXiiGenapBab1Cover,
   pkn_xii_genap_bab2: pknXiiGenapBab2Cover,
+  fisika_x_ganjil_bab1: fisikaXBab1Cover,
+  fisika_x_ganjil_bab3: fisikaXBab3Cover,
+  fisika_x_genap_bab5: fisikaXGenapBab5Cover,
+  fisika_x_genap_bab6: fisikaXGenapBab6Cover,
+  fisika_x_genap_bab7: fisikaXGenapBab7Cover,
+  fisika_x_genap_bab8: fisikaXGenapBab8Cover,
+  fisika_xi_ganjil_bab1: fisikaXiBab1Cover,
+  fisika_xi_ganjil_bab2: fisikaXiBab2Cover,
+  fisika_xi_ganjil_bab3: fisikaXiBab3Cover,
+  fisika_xi_ganjil_bab4: fisikaXiBab4Cover,
+  fisika_xi_genap_bab5: fisikaXiGenapBab5Cover,
+  fisika_xi_genap_bab6: fisikaXiGenapBab6Cover,
+  fisika_xii_ganjil_bab1: fisikaXiiBab1Cover,
+  fisika_xii_ganjil_bab3: fisikaXiiBab3Cover,
+  fisika_xii_ganjil_bab5: fisikaXiiBab5Cover,
+  fisika_xii_genap_bab6: fisikaXiiGenapBab6Cover,
+  fisika_xii_genap_bab8: fisikaXiiGenapBab8Cover,
+  fisika_xii_genap_bab9: fisikaXiiGenapBab9Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -1796,6 +1832,453 @@ export function PkwuCoverImage({
             <text x="248" y="273" fill="#065f46">UKHUWAH</text>
             <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
             <text x="343" y="273" fill="#075985">ADIL &amp; SYURA</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_xii_ganjil_bab2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisBab2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#1e3a8a" />
+              <stop offset="100%" stopColor="#0c4a6e" />
+            </linearGradient>
+            <pattern id="fisBab2Grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" strokeWidth="0.5" opacity="0.16" />
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisBab2Bg)" />
+          <rect width="400" height="242" fill="url(#fisBab2Grid)" />
+          {/* Rangkaian DC loop utama */}
+          <path d="M68,188 L68,72 L332,72 L332,188 L68,188" fill="none" stroke="#38bdf8" strokeWidth="3.5" strokeLinejoin="round" />
+          {/* Cabang paralel tengah */}
+          <line x1="200" y1="72" x2="200" y2="188" stroke="#38bdf8" strokeWidth="3" />
+          {/* Baterai kiri */}
+          <rect x="52" y="114" width="32" height="36" fill="#0f172a" />
+          <line x1="56" y1="122" x2="80" y2="122" stroke="#fbbf24" strokeWidth="4" />
+          <line x1="61" y1="132" x2="75" y2="132" stroke="#f8fafc" strokeWidth="2.5" />
+          <line x1="56" y1="142" x2="80" y2="142" stroke="#fbbf24" strokeWidth="4" />
+          <text x="42" y="118" fill="#fbbf24" fontFamily="sans-serif" fontSize="13" fontWeight="800">+</text>
+          <text x="43" y="150" fill="#cbd5e1" fontFamily="sans-serif" fontSize="14" fontWeight="800">−</text>
+          {/* Resistor R1 atas */}
+          <rect x="116" y="60" width="54" height="24" fill="#0f172a" />
+          <polyline points="116,72 123,62 131,82 139,62 147,82 155,62 163,82 170,72" fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinejoin="round" />
+          <text x="143" y="51" fill="#fde68a" fontFamily="sans-serif" fontSize="10" fontWeight="700" textAnchor="middle">R₁</text>
+          {/* Resistor R2 cabang tengah */}
+          <rect x="188" y="103" width="24" height="54" fill="#1e3a8a" />
+          <polyline points="200,103 210,110 190,118 210,126 190,134 210,142 190,150 200,157" fill="none" stroke="#34d399" strokeWidth="3" strokeLinejoin="round" />
+          <text x="224" y="134" fill="#6ee7b7" fontFamily="sans-serif" fontSize="10" fontWeight="700">R₂</text>
+          {/* Resistor R3 cabang kanan */}
+          <rect x="320" y="103" width="24" height="54" fill="#0c4a6e" />
+          <polyline points="332,103 342,110 322,118 342,126 322,134 342,142 322,150 332,157" fill="none" stroke="#f472b6" strokeWidth="3" strokeLinejoin="round" />
+          <text x="352" y="134" fill="#fbcfe8" fontFamily="sans-serif" fontSize="10" fontWeight="700">R₃</text>
+          {/* Amperemeter & Voltmeter */}
+          <circle cx="268" cy="72" r="17" fill="#0f172a" stroke="#fde68a" strokeWidth="2.5" />
+          <text x="268" y="76" fill="#fde68a" fontFamily="sans-serif" fontSize="12" fontWeight="800" textAnchor="middle">A</text>
+          <circle cx="136" cy="188" r="17" fill="#0f172a" stroke="#67e8f9" strokeWidth="2.5" />
+          <text x="136" y="192" fill="#67e8f9" fontFamily="sans-serif" fontSize="12" fontWeight="800" textAnchor="middle">V</text>
+          {/* Panah arus I */}
+          <polygon points="104,72 92,65 92,79" fill="#fbbf24" />
+          <text x="98" y="56" fill="#fbbf24" fontFamily="sans-serif" fontSize="11" fontWeight="800" textAnchor="middle">I</text>
+          {/* Rumus ringkas tengah */}
+          <rect x="94" y="108" width="76" height="44" rx="10" fill="#0f172a" opacity="0.86" stroke="#38bdf8" strokeWidth="1.2" />
+          <text x="132" y="128" fill="#fef3c7" fontFamily="sans-serif" fontSize="13" fontWeight="800" textAnchor="middle">V = I · R</text>
+          <text x="132" y="143" fill="#7dd3fc" fontFamily="sans-serif" fontSize="9" fontWeight="600" textAnchor="middle">∑I masuk = ∑I keluar</text>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#38bdf8" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="58" y="273" fill="#92400e">HUKUM OHM</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="153" y="273" fill="#075985">SERI-PARALEL</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">KIRCHHOFF</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#fce7f3" />
+            <text x="343" y="273" fill="#9d174d">DAYA LISTRIK</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_xii_ganjil_bab4') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-indigo-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisBab4Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#042f2e" />
+              <stop offset="50%" stopColor="#0f172a" />
+              <stop offset="100%" stopColor="#1e1b4b" />
+            </linearGradient>
+            <pattern id="fisBab4Grid" width="22" height="22" patternUnits="userSpaceOnUse">
+              <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#2dd4bf" strokeWidth="0.5" opacity="0.18" />
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisBab4Bg)" />
+          <rect width="400" height="242" fill="url(#fisBab4Grid)" />
+          {/* Sumbu osiloskop */}
+          <line x1="22" y1="128" x2="378" y2="128" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="4 4" />
+          <line x1="40" y1="28" x2="40" y2="220" stroke="#94a3b8" strokeWidth="1.2" />
+          {/* Gelombang tegangan V(t) */}
+          <path
+            d="M40,128 C72,40 108,40 140,128 C172,216 208,216 240,128 C272,40 308,40 340,128 C354,167 366,184 378,184"
+            fill="none"
+            stroke="#fbbf24"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          {/* Gelombang arus I(t) beda fase */}
+          <path
+            d="M40,164 C78,86 116,66 154,116 C192,166 226,192 264,142 C302,92 338,72 376,122"
+            fill="none"
+            stroke="#22d3ee"
+            strokeWidth="3"
+            strokeLinecap="round"
+            opacity="0.92"
+          />
+          {/* Label gelombang */}
+          <rect x="48" y="26" width="84" height="22" rx="6" fill="#0f172a" opacity="0.82" stroke="#fbbf24" strokeWidth="1" />
+          <text x="90" y="40" fill="#fde68a" fontFamily="sans-serif" fontSize="9.5" fontWeight="700" textAnchor="middle">V(t) = Vm sin ωt</text>
+          <rect x="48" y="54" width="84" height="22" rx="6" fill="#0f172a" opacity="0.82" stroke="#22d3ee" strokeWidth="1" />
+          <text x="90" y="68" fill="#67e8f9" fontFamily="sans-serif" fontSize="9.5" fontWeight="700" textAnchor="middle">I(t) = Im sin(ωt−φ)</text>
+          {/* Inset kurva resonansi RLC */}
+          <g transform="translate(260,24)">
+            <rect x="0" y="0" width="122" height="72" rx="8" fill="#0f172a" opacity="0.88" stroke="#5eead4" strokeWidth="1.2" />
+            <text x="61" y="15" fill="#5eead4" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">RESONANSI RLC</text>
+            <line x1="14" y1="58" x2="110" y2="58" stroke="#64748b" strokeWidth="1" />
+            <path d="M16,56 C38,54 50,24 62,22 C74,24 86,54 108,56" fill="none" stroke="#f472b6" strokeWidth="2.5" />
+            <line x1="62" y1="22" x2="62" y2="58" stroke="#fde68a" strokeWidth="1" strokeDasharray="3 2" />
+            <text x="62" y="67" fill="#fde68a" fontFamily="sans-serif" fontSize="7.5" fontWeight="700" textAnchor="middle">XL = XC (f₀)</text>
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#2dd4bf" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="58" y="273" fill="#92400e">SINUSOIDAL</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#ccfbf1" />
+            <text x="153" y="273" fill="#115e59">RANGKAIAN RLC</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#e0e7ff" />
+            <text x="248" y="273" fill="#3730a3">IMPEDANSI Z</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#fce7f3" />
+            <text x="343" y="273" fill="#9d174d">RESONANSI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_xii_genap_bab7') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisBab7Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#09090b" />
+              <stop offset="50%" stopColor="#1e1b4b" />
+              <stop offset="100%" stopColor="#3b0764" />
+            </linearGradient>
+            <radialGradient id="fisBab7Glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.9" />
+              <stop offset="55%" stopColor="#a855f7" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#1e1b4b" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisBab7Bg)" />
+          {/* Bintang-bintang latar */}
+          <g fill="#e2e8f0" opacity="0.75">
+            <circle cx="42" cy="36" r="1.4" />
+            <circle cx="96" cy="58" r="1.1" />
+            <circle cx="154" cy="24" r="1.5" />
+            <circle cx="290" cy="34" r="1.2" />
+            <circle cx="348" cy="64" r="1.6" />
+            <circle cx="322" cy="110" r="1.1" />
+            <circle cx="58" cy="116" r="1.2" />
+            <circle cx="372" cy="148" r="1.3" />
+          </g>
+          {/* Kisi ruang-waktu melengkung */}
+          <g fill="none" stroke="#818cf8" strokeWidth="1.2" opacity="0.55">
+            <path d="M18,158 Q200,208 382,158" />
+            <path d="M18,180 Q200,238 382,180" />
+            <path d="M36,204 Q200,256 364,204" />
+            <path d="M18,136 Q200,176 382,136" />
+            <path d="M84,118 Q154,186 116,226" />
+            <path d="M142,116 Q180,192 162,232" />
+            <path d="M258,116 Q220,192 238,232" />
+            <path d="M316,118 Q246,186 284,226" />
+          </g>
+          {/* Orbit & bola massa bercahaya */}
+          <ellipse cx="200" cy="116" rx="108" ry="28" fill="none" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="6 4" opacity="0.8" />
+          <circle cx="200" cy="116" r="56" fill="url(#fisBab7Glow)" />
+          <circle cx="200" cy="116" r="24" fill="#f59e0b" stroke="#fef3c7" strokeWidth="2" />
+          {/* Jam dilatasi waktu kiri */}
+          <g transform="translate(80,74)">
+            <circle cx="0" cy="0" r="24" fill="#0f172a" stroke="#38bdf8" strokeWidth="2.4" />
+            <line x1="0" y1="0" x2="0" y2="-13" stroke="#fde68a" strokeWidth="2.2" strokeLinecap="round" />
+            <line x1="0" y1="0" x2="11" y2="5" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="2.2" fill="#f8fafc" />
+            <text x="0" y="38" fill="#bae6fd" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">Δt = γΔt₀</text>
+          </g>
+          {/* Lencana E = mc² kanan */}
+          <g transform="translate(318,74)">
+            <rect x="-46" y="-22" width="92" height="44" rx="10" fill="#0f172a" opacity="0.88" stroke="#fbbf24" strokeWidth="1.8" />
+            <text x="0" y="5" fill="#fde68a" fontFamily="sans-serif" fontSize="15" fontWeight="800" textAnchor="middle">E = mc²</text>
+            <text x="0" y="36" fill="#e9d5ff" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">c = 3×10⁸ m/s</text>
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#a855f7" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#e0e7ff" />
+            <text x="58" y="273" fill="#3730a3">POSTULAT</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="153" y="273" fill="#075985">DILATASI WAKTU</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#f3e8ff" />
+            <text x="248" y="273" fill="#6b21a8">KONTRAKSI</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="343" y="273" fill="#92400e">E = mc²</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_xi_genap_bab7') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-rose-950 to-amber-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisXiBab7Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="52%" stopColor="#4c0519" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+            <pattern id="fisXiBab7Grid" width="22" height="22" patternUnits="userSpaceOnUse">
+              <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#fbbf24" strokeWidth="0.5" opacity="0.14" />
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisXiBab7Bg)" />
+          <rect width="400" height="242" fill="url(#fisXiBab7Grid)" />
+          {/* Diagram p-V */}
+          <g transform="translate(26,24)">
+            <rect x="0" y="0" width="218" height="196" rx="10" fill="#0f172a" opacity="0.82" stroke="#f59e0b" strokeWidth="1.2" />
+            {/* Sumbu p dan V */}
+            <line x1="28" y1="168" x2="202" y2="168" stroke="#cbd5e1" strokeWidth="1.8" />
+            <line x1="28" y1="22" x2="28" y2="168" stroke="#cbd5e1" strokeWidth="1.8" />
+            <text x="20" y="30" fill="#fde68a" fontFamily="sans-serif" fontSize="11" fontWeight="800" textAnchor="end">P</text>
+            <text x="196" y="184" fill="#fde68a" fontFamily="sans-serif" fontSize="11" fontWeight="800" textAnchor="middle">V</text>
+            {/* Arsiran usaha di bawah isobarik */}
+            <rect x="52" y="54" width="118" height="114" fill="#fbbf24" opacity="0.14" />
+            {/* Isobarik (P tetap) */}
+            <line x1="52" y1="54" x2="170" y2="54" stroke="#fbbf24" strokeWidth="3.2" strokeLinecap="round" />
+            <text x="112" y="46" fill="#fde68a" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">Isobarik (P tetap)</text>
+            {/* Isokhorik (V tetap) */}
+            <line x1="52" y1="54" x2="52" y2="138" stroke="#38bdf8" strokeWidth="3.2" strokeLinecap="round" />
+            <text x="58" y="102" fill="#7dd3fc" fontFamily="sans-serif" fontSize="8" fontWeight="700">Isokhorik</text>
+            {/* Isotermal (T tetap) */}
+            <path d="M52,54 Q96,94 176,108" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" />
+            <text x="148" y="96" fill="#6ee7b7" fontFamily="sans-serif" fontSize="8" fontWeight="700">Isotermal</text>
+            {/* Adiabatik (Q = 0) lebih curam */}
+            <path d="M52,54 Q88,118 164,148" fill="none" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" />
+            <text x="118" y="152" fill="#fda4af" fontFamily="sans-serif" fontSize="8" fontWeight="700">Adiabatik</text>
+            {/* Titik awal */}
+            <circle cx="52" cy="54" r="4.5" fill="#fef3c7" stroke="#0f172a" strokeWidth="1.4" />
+            <text x="112" y="18" fill="#fef3c7" fontFamily="sans-serif" fontSize="9.5" fontWeight="800" textAnchor="middle">DIAGRAM p–V GAS IDEAL</text>
+          </g>
+          {/* Panel kanan: Siklus Mesin Kalor */}
+          <g transform="translate(262,36)">
+            <rect x="0" y="0" width="114" height="50" rx="8" fill="#9f1239" stroke="#fda4af" strokeWidth="1.5" />
+            <text x="57" y="21" fill="#ffe4e6" fontFamily="sans-serif" fontSize="9" fontWeight="700" textAnchor="middle">TANDON PANAS</text>
+            <text x="57" y="38" fill="#fde68a" fontFamily="sans-serif" fontSize="13" fontWeight="800" textAnchor="middle">T₁ · Q₁</text>
+            {/* Panah turun */}
+            <line x1="57" y1="50" x2="57" y2="70" stroke="#fbbf24" strokeWidth="2.6" />
+            <polygon points="57,74 51,64 63,64" fill="#fbbf24" />
+            {/* Mesin */}
+            <circle cx="57" cy="96" r="22" fill="#0f172a" stroke="#fbbf24" strokeWidth="2.4" />
+            <text x="57" y="100" fill="#fef3c7" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">W</text>
+            {/* Panah keluar usaha */}
+            <line x1="79" y1="96" x2="108" y2="96" stroke="#34d399" strokeWidth="2.4" />
+            <polygon points="113,96 103,90 103,102" fill="#34d399" />
+            {/* Panah turun ke dingin */}
+            <line x1="57" y1="118" x2="57" y2="136" stroke="#38bdf8" strokeWidth="2.6" />
+            <polygon points="57,140 51,130 63,130" fill="#38bdf8" />
+            {/* Tandon dingin */}
+            <rect x="0" y="140" width="114" height="44" rx="8" fill="#075985" stroke="#7dd3fc" strokeWidth="1.5" />
+            <text x="57" y="159" fill="#e0f2fe" fontFamily="sans-serif" fontSize="9" fontWeight="700" textAnchor="middle">TANDON DINGIN</text>
+            <text x="57" y="175" fill="#bae6fd" fontFamily="sans-serif" fontSize="12" fontWeight="800" textAnchor="middle">T₂ · Q₂</text>
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#f59e0b" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="58" y="273" fill="#92400e">GAS IDEAL</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="153" y="273" fill="#9f1239">PROSES p–V</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">Q = ΔU + W</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="343" y="273" fill="#075985">CARNOT</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_x_ganjil_bab2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-cyan-950 to-indigo-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisXBab2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="50%" stopColor="#164e63" />
+              <stop offset="100%" stopColor="#1e1b4b" />
+            </linearGradient>
+            <pattern id="fisXBab2Grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#67e8f9" strokeWidth="0.5" opacity="0.14" />
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisXBab2Bg)" />
+          <rect width="400" height="242" fill="url(#fisXBab2Grid)" />
+          {/* Lingkaran 7 Besaran Pokok SI */}
+          <g transform="translate(200,121)">
+            <circle cx="0" cy="0" r="88" fill="none" stroke="#38bdf8" strokeWidth="1.4" strokeDasharray="5 4" opacity="0.55" />
+            <circle cx="0" cy="0" r="46" fill="#0f172a" stroke="#fbbf24" strokeWidth="2.4" />
+            <text x="0" y="-4" fill="#fde68a" fontFamily="sans-serif" fontSize="14" fontWeight="800" textAnchor="middle">7 SI</text>
+            <text x="0" y="13" fill="#7dd3fc" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">POKOK &amp; DIMENSI</text>
+            {/* 7 node dimensi */}
+            {[
+              { x: 0, y: -88, d: '[L]', u: 'm', c: '#38bdf8' },
+              { x: 69, y: -55, d: '[M]', u: 'kg', c: '#fbbf24' },
+              { x: 86, y: 20, d: '[T]', u: 's', c: '#34d399' },
+              { x: 38, y: 79, d: '[θ]', u: 'K', c: '#fb7185' },
+              { x: -38, y: 79, d: '[I]', u: 'A', c: '#a78bfa' },
+              { x: -86, y: 20, d: '[J]', u: 'cd', c: '#facc15' },
+              { x: -69, y: -55, d: '[N]', u: 'mol', c: '#2dd4bf' },
+            ].map((item, i) => (
+              <g key={i}>
+                <line x1={item.x * 0.54} y1={item.y * 0.54} x2={item.x * 0.78} y2={item.y * 0.78} stroke={item.c} strokeWidth="1.8" opacity="0.7" />
+                <circle cx={item.x} cy={item.y} r="20" fill="#0f172a" stroke={item.c} strokeWidth="2.2" />
+                <text x={item.x} y={item.y - 2} fill={item.c} fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">{item.d}</text>
+                <text x={item.x} y={item.y + 10} fill="#e2e8f0" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">{item.u}</text>
+              </g>
+            ))}
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#38bdf8" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="58" y="273" fill="#075985">BESARAN POKOK</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">SATUAN SI</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">TURUNAN</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#ede9fe" />
+            <text x="343" y="273" fill="#5b21b6">DIMENSI</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'fisika_x_ganjil_bab4') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="fisXBab4Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#064e3b" />
+              <stop offset="100%" stopColor="#1e293b" />
+            </linearGradient>
+            <pattern id="fisXBab4Grid" width="22" height="22" patternUnits="userSpaceOnUse">
+              <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#34d399" strokeWidth="0.5" opacity="0.16" />
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="url(#fisXBab4Bg)" />
+          <rect width="400" height="242" fill="url(#fisXBab4Grid)" />
+          {/* Kurva distribusi normal error */}
+          <g transform="translate(22,30)">
+            <rect x="0" y="0" width="228" height="184" rx="10" fill="#0f172a" opacity="0.82" stroke="#34d399" strokeWidth="1.2" />
+            <text x="114" y="20" fill="#a7f3d0" fontFamily="sans-serif" fontSize="9.5" fontWeight="800" textAnchor="middle">KURVA KETIDAKPASTIAN PENGUKURAN</text>
+            {/* Arsiran ±Δx */}
+            <path d="M74,154 L74,90 Q94,38 114,38 Q134,38 154,90 L154,154 Z" fill="#34d399" opacity="0.22" />
+            {/* Sumbu */}
+            <line x1="18" y1="154" x2="210" y2="154" stroke="#94a3b8" strokeWidth="1.6" />
+            {/* Kurva lonceng */}
+            <path d="M22,153 C52,152 68,120 82,82 C94,50 104,38 114,38 C124,38 134,50 146,82 C160,120 176,152 206,153" fill="none" stroke="#34d399" strokeWidth="3.2" strokeLinecap="round" />
+            {/* Garis rata-rata x̄ */}
+            <line x1="114" y1="36" x2="114" y2="154" stroke="#fbbf24" strokeWidth="2" strokeDasharray="4 3" />
+            <text x="114" y="170" fill="#fde68a" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">x̄ ± Δx</text>
+            {/* Batas Δx */}
+            <text x="74" y="170" fill="#6ee7b7" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">−Δx</text>
+            <text x="154" y="170" fill="#6ee7b7" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">+Δx</text>
+            {/* Titik sampel */}
+            <circle cx="96" cy="148" r="2.6" fill="#38bdf8" />
+            <circle cx="110" cy="148" r="2.6" fill="#fbbf24" />
+            <circle cx="122" cy="148" r="2.6" fill="#38bdf8" />
+            <circle cx="136" cy="148" r="2.6" fill="#38bdf8" />
+            <circle cx="105" cy="148" r="2.6" fill="#6ee7b7" />
+          </g>
+          {/* Target akurasi & presisi kanan */}
+          <g transform="translate(322,102)">
+            <circle cx="0" cy="0" r="52" fill="#0f172a" stroke="#38bdf8" strokeWidth="2" />
+            <circle cx="0" cy="0" r="36" fill="none" stroke="#94a3b8" strokeWidth="1.5" />
+            <circle cx="0" cy="0" r="20" fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+            <circle cx="0" cy="0" r="5" fill="#fbbf24" />
+            {/* Titik presisi & akurat */}
+            <circle cx="-4" cy="-3" r="3.4" fill="#34d399" />
+            <circle cx="5" cy="2" r="3.4" fill="#34d399" />
+            <circle cx="-2" cy="6" r="3.4" fill="#34d399" />
+            <circle cx="4" cy="-6" r="3.4" fill="#34d399" />
+            <text x="0" y="70" fill="#e2e8f0" fontFamily="sans-serif" fontSize="8.8" fontWeight="800" textAnchor="middle">AKURAT &amp; PRESISI</text>
+            <text x="0" y="83" fill="#fde68a" fontFamily="sans-serif" fontSize="8.5" fontWeight="700" textAnchor="middle">Δx = ½ × NST</text>
+          </g>
+          {/* Dasar & label */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8.2" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="58" y="273" fill="#065f46">AKURASI</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="153" y="273" fill="#075985">PRESISI</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="248" y="273" fill="#92400e">Δx = ½ NST</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="343" y="273" fill="#9f1239">KR (%)</text>
           </g>
         </svg>
       </div>
@@ -4590,6 +5073,7 @@ export function PkwuBookReaderView({
   const isBindoBook = module.subjectName === 'Bahasa Indonesia';
   const isPaiBook = module.subjectName === 'Pendidikan Agama Islam';
   const isPknBook = module.subjectName === 'Pendidikan Pancasila/PKn';
+  const isFisikaBook = module.subjectName === 'Fisika';
   const theme = FIELD_THEMES[field];
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | 'all'>('all');
 
@@ -4612,7 +5096,7 @@ export function PkwuBookReaderView({
               coverKey={module.coverKey}
               coverImage={module.coverImage}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : isFisikaBook ? 'Fisika' : 'Prakarya'} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -4620,7 +5104,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook ? field : `Bidang ${field}`}
+                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook ? field : `Bidang ${field}`}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -4659,7 +5143,9 @@ export function PkwuBookReaderView({
                           ? 'Buku Bacaan Bergambar + Dalil, Akhlak & Refleksi'
                           : isPknBook
                             ? 'Buku Bacaan Bergambar + Pancasila & Akhlak Bernegara'
-                            : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                            : isFisikaBook
+                              ? 'Buku Bacaan Bergambar + Konsep, Rumus & Aplikasi'
+                              : 'Buku Bacaan Bergambar + Simulasi HPP'}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -4675,7 +5161,9 @@ export function PkwuBookReaderView({
                           ? `${module.sections.length} Bagian Kajian & Hikmah`
                           : isPknBook
                             ? `${module.sections.length} Bagian Wawasan & Nilai`
-                            : '5 Bab Inti Kewirausahaan'}
+                            : isFisikaBook
+                              ? `${module.sections.length} Bagian Konsep & Eksplorasi`
+                              : '5 Bab Inti Kewirausahaan'}
                 </span>
               </span>
             </div>
@@ -4837,7 +5325,7 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook || isBindoBook || isPaiBook || isPknBook
+            {isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook
               ? 'Ringkasan Konsep Kunci Bab Ini'
               : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
           </p>
@@ -4894,7 +5382,9 @@ export function PkwuBookReaderView({
                       ? 'Contoh Penerapan & Teladan Kehidupan'
                       : isPknBook
                         ? 'Contoh Pengamalan & Teladan Warga Negara'
-                        : 'Contoh Studi Kasus Perhitungan Nyata'}
+                        : isFisikaBook
+                          ? 'Contoh Soal & Penerapan Teknologi'
+                          : 'Contoh Studi Kasus Perhitungan Nyata'}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

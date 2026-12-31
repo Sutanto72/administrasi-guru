@@ -135,7 +135,17 @@ export type PkwuCoverKey =
   | 'pai_xi_genap_bab7'
   | 'pai_xi_genap_bab8'
   | 'pai_xi_genap_bab9'
-  | 'pai_xi_genap_bab10';
+  | 'pai_xi_genap_bab10'
+  | 'pai_xii_ganjil_bab1'
+  | 'pai_xii_ganjil_bab2'
+  | 'pai_xii_ganjil_bab3'
+  | 'pai_xii_ganjil_bab4'
+  | 'pai_xii_ganjil_bab5'
+  | 'pai_xii_genap_bab6'
+  | 'pai_xii_genap_bab7'
+  | 'pai_xii_genap_bab8'
+  | 'pai_xii_genap_bab9'
+  | 'pai_xii_genap_bab10';
 
 export interface BahanAjarSection {
   heading: string;

@@ -30,6 +30,8 @@ import { PAI_KELAS_X_GANJIL_BOOKS } from './paiXGanjilBooksData';
 import { PAI_KELAS_X_GENAP_BOOKS } from './paiXGenapBooksData';
 import { PAI_KELAS_XI_GANJIL_BOOKS } from './paiXiGanjilBooksData';
 import { PAI_KELAS_XI_GENAP_BOOKS } from './paiXiGenapBooksData';
+import { PAI_KELAS_XII_GANJIL_BOOKS } from './paiXiiGanjilBooksData';
+import { PAI_KELAS_XII_GENAP_BOOKS } from './paiXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -136,6 +138,8 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
       ...PAI_KELAS_X_GENAP_BOOKS,
       ...PAI_KELAS_XI_GANJIL_BOOKS,
       ...PAI_KELAS_XI_GENAP_BOOKS,
+      ...PAI_KELAS_XII_GANJIL_BOOKS,
+      ...PAI_KELAS_XII_GENAP_BOOKS,
     ];
     const paiIds = new Set(paiBooks.map((b) => b.id));
     return [

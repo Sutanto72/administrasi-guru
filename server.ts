@@ -10136,6 +10136,14 @@ interface ServerBahanAjarItem {
     | 'seni_musik_x_genap'
     | 'seni_tari_x_genap'
     | 'seni_teater_x_genap'
+    | 'seni_rupa_xi_ganjil'
+    | 'seni_musik_xi_ganjil'
+    | 'seni_tari_xi_ganjil'
+    | 'seni_teater_xi_ganjil'
+    | 'seni_rupa_xi_genap'
+    | 'seni_musik_xi_genap'
+    | 'seni_tari_xi_genap'
+    | 'seni_teater_xi_genap'
     | 'seni_rupa_xii_ganjil'
     | 'seni_musik_xii_ganjil'
     | 'seni_tari_xii_ganjil'
@@ -10411,6 +10419,14 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'seni_musik_x_genap',
           'seni_tari_x_genap',
           'seni_teater_x_genap',
+          'seni_rupa_xi_ganjil',
+          'seni_musik_xi_ganjil',
+          'seni_tari_xi_ganjil',
+          'seni_teater_xi_ganjil',
+          'seni_rupa_xi_genap',
+          'seni_musik_xi_genap',
+          'seni_tari_xi_genap',
+          'seni_teater_xi_genap',
           'seni_rupa_xii_ganjil',
           'seni_musik_xii_ganjil',
           'seni_tari_xii_ganjil',

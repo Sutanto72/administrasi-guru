@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CLASSROOM_NAMES, SCHOOL_IDENTITY } from '../../lib/constants';
-import { getDefaultBahanAjarModules } from '../../lib/bahanAjarLibrary';
+import { formatBahanAjarForExport, getDefaultBahanAjarModules, isIllustratedBookSubject } from '../../lib/bahanAjarLibrary';
 import {
   fetchPublishedBahanAjar,
   formatBahanBacaanFileSize,
@@ -22,7 +22,6 @@ import {
   triggerDirectFileDownload,
 } from '../../lib/bahanAjarStore';
 import { exportDocumentToPdf } from '../../lib/exports';
-import { formatBahanAjarForExport } from '../../lib/bahanAjarLibrary';
 import { MENU_THEMES } from '../../lib/menuColors';
 import type { BahanAjarModule, BahanAjarPublishedItem, PkwuBookField } from '../../lib/bahanAjarTypes';
 import type { AuthUser } from '../../types/app';
@@ -118,16 +117,7 @@ export function RuangMuridBahanAjarPanel({
               .filter((m) => !pubIds.has(m.id))
               .map((m) => ({ ...m, isPublishedByTeacher: false })),
           ];
-      if (
-        selectedSubject === 'Prakarya dan Kewirausahaan' ||
-        selectedSubject === 'Seni Budaya' ||
-        selectedSubject === 'Ekonomi' ||
-        selectedSubject === 'Bahasa Indonesia' ||
-        selectedSubject === 'Pendidikan Agama Islam' ||
-        selectedSubject === 'Pendidikan Pancasila/PKn' ||
-        selectedSubject === 'Fisika' ||
-        selectedSubject === 'Biologi'
-      ) {
+      if (isIllustratedBookSubject(selectedSubject)) {
         return combined.filter((m) => {
           const isUploaded = m.isPublishedByTeacher && !m.bookField;
           const fieldMatch = activeFieldFilter === 'Semua' || m.bookField === activeFieldFilter || isUploaded;
@@ -142,6 +132,17 @@ export function RuangMuridBahanAjarPanel({
       }
       return combined;
     }, [published, acuanModules, showAcuan, selectedSubject, activeFieldFilter, activeSemesterFilter, activeGradeFilter]);
+
+  const availableFieldOptions = useMemo<Array<'Semua' | PkwuBookField>>(() => {
+    const scopeBooks = acuanModules.filter((m) => {
+      if (!m.bookField) return false;
+      const gradeMatch = activeGradeFilter === 'Semua' || (m.bookGrade || 'X') === activeGradeFilter;
+      const semMatch = activeSemesterFilter === 'Semua' || m.semester === activeSemesterFilter;
+      return gradeMatch && semMatch;
+    });
+    const unique = Array.from(new Set(scopeBooks.map((m) => m.bookField!)));
+    return ['Semua', ...unique];
+  }, [acuanModules, activeGradeFilter, activeSemesterFilter]);
 
   function openReader(mod: DisplayBahanBacaanItem) {
     setActiveModule(mod);
@@ -478,32 +479,23 @@ export function RuangMuridBahanAjarPanel({
         </div>
       </div>
 
-      {(selectedSubject === 'Prakarya dan Kewirausahaan' ||
-        selectedSubject === 'Seni Budaya' ||
-        selectedSubject === 'Ekonomi' ||
-        selectedSubject === 'Bahasa Indonesia' ||
-        selectedSubject === 'Pendidikan Agama Islam' ||
-        selectedSubject === 'Pendidikan Pancasila/PKn' ||
-        selectedSubject === 'Fisika' ||
-        selectedSubject === 'Biologi') && (
+      {isIllustratedBookSubject(selectedSubject) && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {(['Semua', 'X', 'XI', 'XII'] as const).map((grd) => {
               const active = activeGradeFilter === grd;
+              const hasGrade =
+                grd === 'Semua' ||
+                acuanModules.some((m) => (m.bookGrade || 'X') === grd) ||
+                published.some((p) => (p.bookGrade || p.gradeLevel) === grd);
+              if (!hasGrade) return null;
               return (
                 <button
                   key={grd}
                   type="button"
                   onClick={() => {
                     setActiveGradeFilter(grd);
-                    if (
-                      selectedSubject === 'Ekonomi' ||
-                      selectedSubject === 'Bahasa Indonesia' ||
-                      selectedSubject === 'Pendidikan Agama Islam' ||
-                      selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                      selectedSubject === 'Fisika' ||
-                      selectedSubject === 'Biologi'
-                    ) {
+                    if (selectedSubject !== 'Prakarya dan Kewirausahaan' && selectedSubject !== 'Seni Budaya') {
                       setActiveFieldFilter('Semua');
                     }
                   }}
@@ -526,14 +518,7 @@ export function RuangMuridBahanAjarPanel({
                   type="button"
                   onClick={() => {
                     setActiveSemesterFilter(sem);
-                    if (
-                      selectedSubject === 'Ekonomi' ||
-                      selectedSubject === 'Bahasa Indonesia' ||
-                      selectedSubject === 'Pendidikan Agama Islam' ||
-                      selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                      selectedSubject === 'Fisika' ||
-                      selectedSubject === 'Biologi'
-                    ) {
+                    if (selectedSubject !== 'Prakarya dan Kewirausahaan' && selectedSubject !== 'Seni Budaya') {
                       setActiveFieldFilter('Semua');
                     }
                   }}
@@ -548,152 +533,35 @@ export function RuangMuridBahanAjarPanel({
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(selectedSubject === 'Seni Budaya'
-              ? (['Semua', 'Seni Rupa', 'Seni Musik', 'Seni Tari', 'Seni Teater'] as const)
-              : selectedSubject === 'Pendidikan Agama Islam'
-                ? activeSemesterFilter === 'Ganjil'
-                  ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5'] as const)
-                  : activeSemesterFilter === 'Genap'
-                    ? (['Semua', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9', 'Bab 10'] as const)
-                    : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9', 'Bab 10'] as const)
-                : selectedSubject === 'Pendidikan Pancasila/PKn'
-                  ? activeGradeFilter === 'XI'
-                    ? activeSemesterFilter === 'Ganjil'
-                      ? (['Semua', 'Bab 1', 'Bab 2'] as const)
-                      : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
-                    : activeGradeFilter === 'XII' && activeSemesterFilter === 'Genap'
-                      ? (['Semua', 'Bab 1', 'Bab 2'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                : selectedSubject === 'Fisika'
-                  ? activeGradeFilter === 'X'
-                    ? activeSemesterFilter === 'Ganjil'
-                      ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8'] as const)
-                    : activeGradeFilter === 'XI'
-                      ? activeSemesterFilter === 'Ganjil'
-                        ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                        : activeSemesterFilter === 'Genap'
-                          ? (['Semua', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
-                          : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
-                      : activeGradeFilter === 'XII'
-                        ? activeSemesterFilter === 'Ganjil'
-                          ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5'] as const)
-                          : activeSemesterFilter === 'Genap'
-                            ? (['Semua', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                            : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                        : activeSemesterFilter === 'Ganjil'
-                          ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5'] as const)
-                          : activeSemesterFilter === 'Genap'
-                            ? (['Semua', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                            : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                : selectedSubject === 'Biologi'
-                  ? activeGradeFilter === 'XII'
-                    ? activeSemesterFilter === 'Ganjil'
-                      ? (['Semua', 'Bab 1', 'Bab 2'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Bab 3', 'Bab 4'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                    : activeGradeFilter === 'XI'
-                      ? activeSemesterFilter === 'Ganjil'
-                        ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                        : activeSemesterFilter === 'Genap'
-                          ? (['Semua', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8'] as const)
-                          : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8'] as const)
-                      : activeSemesterFilter === 'Ganjil'
-                        ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5'] as const)
-                        : activeSemesterFilter === 'Genap'
-                          ? (['Semua', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                          : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7', 'Bab 8', 'Bab 9'] as const)
-                : selectedSubject === 'Bahasa Indonesia'
-                  ? activeGradeFilter === 'XI' || activeGradeFilter === 'XII'
-                    ? activeSemesterFilter === 'Ganjil'
-                      ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Bab 4', 'Bab 5', 'Bab 6'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6'] as const)
-                    : activeSemesterFilter === 'Ganjil'
-                      ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Bab 5', 'Bab 6', 'Bab 7'] as const)
-                : selectedSubject === 'Ekonomi'
-                  ? activeGradeFilter === 'XII'
-                    ? activeSemesterFilter === 'Genap'
-                      ? (['Semua', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
-                      : activeSemesterFilter === 'Ganjil'
-                        ? (['Semua', 'Bab 1', 'Bab 2'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
-                    : activeGradeFilter === 'XI'
-                      ? activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
-                        : (['Semua', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
-                    : activeGradeFilter === 'X'
-                      ? activeSemesterFilter === 'Ganjil'
-                        ? (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4'] as const)
-                        : activeSemesterFilter === 'Genap'
-                          ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
-                          : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Tema 1', 'Tema 2', 'Tema 3'] as const)
-                      : activeSemesterFilter === 'Genap'
-                        ? (['Semua', 'Tema 1', 'Tema 2', 'Tema 3', 'Topik 1', 'Topik 2', 'Topik 3'] as const)
-                        : (['Semua', 'Bab 1', 'Bab 2', 'Bab 3', 'Bab 4', 'Topik 1', 'Topik 2', 'Topik 3', 'Topik 4', 'Topik 5'] as const)
-                  : (['Semua', 'Kerajinan', 'Rekayasa', 'Budidaya', 'Pengolahan'] as const)
-            ).map((field) => {
-              const active = activeFieldFilter === field;
-              return (
-                <button
-                  key={field}
-                  type="button"
-                  onClick={() => setActiveFieldFilter(field)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'border-amber-600 bg-amber-600 text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  {field === 'Semua'
-                    ? selectedSubject === 'Seni Budaya'
-                      ? 'Semua Cabang'
-                      : selectedSubject === 'Bahasa Indonesia' ||
-                          selectedSubject === 'Pendidikan Agama Islam' ||
-                          selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                          selectedSubject === 'Fisika' ||
-                          selectedSubject === 'Biologi'
-                        ? 'Semua Bab'
-                        : selectedSubject === 'Ekonomi'
-                          ? activeGradeFilter === 'XII'
-                            ? activeSemesterFilter === 'Genap'
-                              ? 'Semua Topik'
-                              : activeSemesterFilter === 'Ganjil'
-                                ? 'Semua Bab'
-                                : 'Semua Bab / Topik'
-                            : activeGradeFilter === 'XI'
-                              ? 'Semua Topik'
-                              : activeSemesterFilter === 'Genap'
-                                ? activeGradeFilter === 'X'
-                                  ? 'Semua Tema'
-                                  : 'Semua Tema / Topik'
-                                : activeGradeFilter === 'X' && activeSemesterFilter === 'Ganjil'
-                                  ? 'Semua Bab'
-                                  : 'Semua Bab / Topik'
-                          : 'Semua Bidang'
-                    : selectedSubject === 'Seni Budaya' ||
-                        selectedSubject === 'Ekonomi' ||
-                        selectedSubject === 'Bahasa Indonesia' ||
-                        selectedSubject === 'Pendidikan Agama Islam' ||
-                        selectedSubject === 'Pendidikan Pancasila/PKn' ||
-                        selectedSubject === 'Fisika' ||
-                        selectedSubject === 'Biologi'
-                      ? field
-                      : `Bidang ${field}`}
-                </button>
-              );
-            })}
-          </div>
+          {availableFieldOptions.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {availableFieldOptions.map((field) => {
+                const active = activeFieldFilter === field;
+                return (
+                  <button
+                    key={field}
+                    type="button"
+                    onClick={() => setActiveFieldFilter(field)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {field === 'Semua'
+                      ? selectedSubject === 'Seni Budaya'
+                        ? 'Semua Cabang'
+                        : selectedSubject === 'Prakarya dan Kewirausahaan'
+                          ? 'Semua Bidang'
+                          : 'Semua Bab / Topik'
+                      : selectedSubject === 'Prakarya dan Kewirausahaan'
+                        ? `Bidang ${field}`
+                        : field}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -708,11 +576,12 @@ export function RuangMuridBahanAjarPanel({
               key={mod.id}
               className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:border-teal-300 hover:shadow-sm"
             >
-              {(mod.coverKey || mod.coverImage) && (
+              {(mod.coverKey || mod.coverImage || mod.illustration) && (
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
                   <PkwuCoverImage
                     coverKey={mod.coverKey}
                     coverImage={mod.coverImage}
+                    illustration={mod.illustration}
                     field={mod.bookField}
                     alt={`Sampul buku ${mod.title}`}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

@@ -166,6 +166,7 @@ import biologiXiiBab3Cover from '../../assets/images/biologi_xii_bab3_evolusi_17
 import biologiXiiBab4Cover from '../../assets/images/biologi_xii_bab4_bioteknologi_1798793128612.jpg';
 import type {
   BahanAjarHppData,
+  BahanAjarIllustration,
   BahanAjarMarketingData,
   BahanAjarModule,
   BahanAjarPackagingLevels,
@@ -175,6 +176,7 @@ import type {
   PkwuBookField,
   PkwuCoverKey,
 } from '../../lib/bahanAjarTypes';
+import { CuratedBookCoverSvg } from './CuratedBookCoverSvg';
 
 const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   kerajinan: kerajinanCover,
@@ -618,12 +620,14 @@ function formatRupiah(value: number): string {
 export function PkwuCoverImage({
   coverKey,
   coverImage,
+  illustration,
   field,
   alt,
   className = 'h-full w-full object-cover',
 }: {
   coverKey?: PkwuCoverKey;
   coverImage?: string;
+  illustration?: BahanAjarIllustration;
   field?: PkwuBookField;
   alt: string;
   className?: string;
@@ -2776,6 +2780,16 @@ export function PkwuCoverImage({
     );
   }
 
+  if ((!src || errored) && illustration) {
+    return (
+      <CuratedBookCoverSvg
+        illustration={illustration}
+        alt={alt}
+        className={className}
+      />
+    );
+  }
+
   if (!src || errored) {
     return (
       <div
@@ -2783,7 +2797,7 @@ export function PkwuCoverImage({
       >
         <BookOpen className="h-8 w-8 opacity-90" />
         <span className="mt-2 text-xs font-bold uppercase tracking-wider opacity-95">
-          {field || 'Prakarya'}
+          {field || 'Buku Bacaan'}
         </span>
       </div>
     );
@@ -5559,6 +5573,7 @@ export function PkwuBookReaderView({
   hideFooterReflection = false,
 }: PkwuBookReaderViewProps) {
   const field = module.bookField || 'Kerajinan';
+  const isPkwuBook = module.subjectName === 'Prakarya dan Kewirausahaan';
   const isArtBook = module.subjectName === 'Seni Budaya';
   const isEconBook = module.subjectName === 'Ekonomi';
   const isBindoBook = module.subjectName === 'Bahasa Indonesia';
@@ -5587,8 +5602,9 @@ export function PkwuBookReaderView({
             <PkwuCoverImage
               coverKey={module.coverKey}
               coverImage={module.coverImage}
+              illustration={module.illustration}
               field={module.bookField}
-              alt={`Ilustrasi buku bacaan ${isArtBook ? 'Seni Budaya' : isEconBook ? 'Ekonomi' : isBindoBook ? 'Bahasa Indonesia' : isPaiBook ? 'Pendidikan Agama Islam' : isPknBook ? 'Pendidikan Pancasila/PKn' : isFisikaBook ? 'Fisika' : isBiologiBook ? 'Biologi' : 'Prakarya'} ${field}: ${module.title}`}
+              alt={`Ilustrasi buku bacaan ${module.subjectName} ${field}: ${module.title}`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -5596,7 +5612,7 @@ export function PkwuBookReaderView({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${theme.badgeClass}`}>
-                  {isArtBook || isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook || isBiologiBook ? field : `Bidang ${field}`}
+                  {isPkwuBook ? `Bidang ${field}` : field}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                   Kelas {module.bookGrade || 'X'} · {module.fase} · Semester {module.semester}
@@ -5639,7 +5655,9 @@ export function PkwuBookReaderView({
                               ? 'Buku Bacaan Bergambar + Konsep, Rumus & Aplikasi'
                               : isBiologiBook
                                 ? 'Buku Bacaan Bergambar + Kehidupan, Alam & Eksperimen'
-                                : 'Buku Bacaan Bergambar + Simulasi HPP'}
+                                : isPkwuBook
+                                  ? 'Buku Bacaan Bergambar + Simulasi HPP'
+                                  : `Buku Bacaan Bergambar · ${module.subjectName}`}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-slate-700 border border-slate-200">
@@ -5659,7 +5677,9 @@ export function PkwuBookReaderView({
                               ? `${module.sections.length} Bagian Konsep & Eksplorasi`
                               : isBiologiBook
                                 ? `${module.sections.length} Bagian Konsep & Hayati`
-                                : '5 Bab Inti Kewirausahaan'}
+                                : isPkwuBook
+                                  ? '5 Bab Inti Kewirausahaan'
+                                  : `${module.sections.length} Bagian Materi Inti`}
                 </span>
               </span>
             </div>
@@ -5821,9 +5841,9 @@ export function PkwuBookReaderView({
       {module.artCards && module.artCards.length > 0 && (
         <div className={`rounded-xl border ${theme.softBorder} bg-white p-4 space-y-3`}>
           <p className={`text-[11px] font-bold uppercase tracking-wide ${theme.accentText}`}>
-            {isEconBook || isBindoBook || isPaiBook || isPknBook || isFisikaBook || isBiologiBook
-              ? 'Ringkasan Konsep Kunci Bab Ini'
-              : 'Peta Konsep Inti & Pendekatan Analisis Karya'}
+            {isArtBook
+              ? 'Peta Konsep Inti & Pendekatan Analisis Karya'
+              : 'Ringkasan Konsep Kunci Bab Ini'}
           </p>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {module.artCards.map((card, cIdx) => (
@@ -5882,7 +5902,9 @@ export function PkwuBookReaderView({
                           ? 'Contoh Soal & Penerapan Teknologi'
                           : isBiologiBook
                             ? 'Studi Kasus & Aplikasi Biologi'
-                            : 'Contoh Studi Kasus Perhitungan Nyata'}
+                            : isPkwuBook
+                              ? 'Contoh Studi Kasus Perhitungan Nyata'
+                              : `Contoh Penerapan & Latihan · ${module.subjectName}`}
             </span>
           </p>
           <p className="text-xs leading-relaxed text-amber-950 whitespace-pre-line sm:text-[13px]">

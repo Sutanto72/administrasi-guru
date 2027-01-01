@@ -38,18 +38,28 @@ import { PKN_KELAS_XI_GANJIL_BOOKS } from './pknXiGanjilBooksData';
 import { PKN_KELAS_XI_GENAP_BOOKS } from './pknXiGenapBooksData';
 import { PKN_KELAS_XII_GANJIL_BOOKS } from './pknXiiGanjilBooksData';
 import { PKN_KELAS_XII_GENAP_BOOKS } from './pknXiiGenapBooksData';
-import { FISIKA_KELAS_X_GANJIL_BOOKS } from './fisikaXGanjilBooksData';
-import { FISIKA_KELAS_X_GENAP_BOOKS } from './fisikaXGenapBooksData';
-import { FISIKA_KELAS_XI_GANJIL_BOOKS } from './fisikaXiGanjilBooksData';
-import { FISIKA_KELAS_XI_GENAP_BOOKS } from './fisikaXiGenapBooksData';
-import { FISIKA_KELAS_XII_GANJIL_BOOKS } from './fisikaXiiGanjilBooksData';
-import { FISIKA_KELAS_XII_GENAP_BOOKS } from './fisikaXiiGenapBooksData';
+import { FISIKA_PDF_UPDATED_BOOKS } from './fisikaUpdateBooksData';
 import { BIOLOGI_KELAS_X_GANJIL_BOOKS } from './biologiXGanjilBooksData';
 import { BIOLOGI_KELAS_X_GENAP_BOOKS } from './biologiXGenapBooksData';
 import { BIOLOGI_KELAS_XI_GANJIL_BOOKS } from './biologiXiGanjilBooksData';
 import { BIOLOGI_KELAS_XI_GENAP_BOOKS } from './biologiXiGenapBooksData';
 import { BIOLOGI_KELAS_XII_GANJIL_BOOKS } from './biologiXiiGanjilBooksData';
 import { BIOLOGI_KELAS_XII_GENAP_BOOKS } from './biologiXiiGenapBooksData';
+import { SOSIOLOGI_BOOKS } from './sosiologiBooksData';
+import { GEOGRAFI_BOOKS } from './geografiBooksData';
+import { MATEMATIKA_UMUM_BOOKS } from './matematikaUmumBooksData';
+import { MATEMATIKA_LANJUT_BOOKS } from './matematikaLanjutBooksData';
+import { SEJARAH_BOOKS } from './sejarahBooksData';
+import { SEJARAH_LANJUT_BOOKS } from './sejarahLanjutBooksData';
+import { BAHASA_INGGRIS_BOOKS } from './bahasaInggrisBooksData';
+import { BAHASA_INGGRIS_LANJUT_BOOKS } from './bahasaInggrisLanjutBooksData';
+import { PJOK_BOOKS } from './pjokBooksData';
+import { PENDIDIKAN_ANTIKORUPSI_BOOKS } from './pendidikanAntikorupsiBooksData';
+import { BIMBINGAN_KONSELING_BOOKS } from './bimbinganKonselingBooksData';
+import { INFORMATIKA_BOOKS } from './informatikaBooksData';
+import { KKA_BOOKS } from './kkaBooksData';
+import { BAHASA_LAMPUNG_BOOKS } from './bahasaLampungBooksData';
+import { KIMIA_BOOKS } from './kimiaBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -57,6 +67,85 @@ const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
   ...BAHAN_AJAR_PART_2,
   ...BAHAN_AJAR_PART_3,
 };
+
+const CURATED_SUBJECT_BOOKS: Record<string, BahanAjarModule[]> = {
+  'Prakarya dan Kewirausahaan': [
+    ...PKWU_KELAS_X_GANJIL_BOOKS,
+    ...PKWU_KELAS_X_GENAP_BOOKS,
+    ...PKWU_KELAS_XI_GANJIL_BOOKS,
+    ...PKWU_KELAS_XI_GENAP_BOOKS,
+    ...PKWU_KELAS_XII_GANJIL_BOOKS,
+    ...PKWU_KELAS_XII_GENAP_BOOKS,
+  ],
+  'Seni Budaya': [
+    ...SENI_BUDAYA_KELAS_X_GANJIL_BOOKS,
+    ...SENI_BUDAYA_KELAS_X_GENAP_BOOKS,
+    ...SENI_BUDAYA_KELAS_XI_GANJIL_BOOKS,
+    ...SENI_BUDAYA_KELAS_XI_GENAP_BOOKS,
+    ...SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS,
+    ...SENI_BUDAYA_KELAS_XII_GENAP_BOOKS,
+  ],
+  Ekonomi: [
+    ...EKONOMI_KELAS_X_GANJIL_BOOKS,
+    ...EKONOMI_KELAS_X_GENAP_BOOKS,
+    ...EKONOMI_KELAS_XI_GANJIL_BOOKS,
+    ...EKONOMI_KELAS_XI_GENAP_BOOKS,
+    ...EKONOMI_KELAS_XII_GANJIL_BOOKS,
+    ...EKONOMI_KELAS_XII_GENAP_BOOKS,
+  ],
+  'Bahasa Indonesia': [
+    ...BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS,
+    ...BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS,
+    ...BAHASA_INDONESIA_KELAS_XI_GANJIL_BOOKS,
+    ...BAHASA_INDONESIA_KELAS_XI_GENAP_BOOKS,
+    ...BAHASA_INDONESIA_KELAS_XII_GANJIL_BOOKS,
+    ...BAHASA_INDONESIA_KELAS_XII_GENAP_BOOKS,
+  ],
+  'Pendidikan Agama Islam': [
+    ...PAI_KELAS_X_GANJIL_BOOKS,
+    ...PAI_KELAS_X_GENAP_BOOKS,
+    ...PAI_KELAS_XI_GANJIL_BOOKS,
+    ...PAI_KELAS_XI_GENAP_BOOKS,
+    ...PAI_KELAS_XII_GANJIL_BOOKS,
+    ...PAI_KELAS_XII_GENAP_BOOKS,
+  ],
+  'Pendidikan Pancasila/PKn': [
+    ...PKN_KELAS_X_GANJIL_BOOKS,
+    ...PKN_KELAS_X_GENAP_BOOKS,
+    ...PKN_KELAS_XI_GANJIL_BOOKS,
+    ...PKN_KELAS_XI_GENAP_BOOKS,
+    ...PKN_KELAS_XII_GANJIL_BOOKS,
+    ...PKN_KELAS_XII_GENAP_BOOKS,
+  ],
+  Fisika: FISIKA_PDF_UPDATED_BOOKS,
+  Biologi: [
+    ...BIOLOGI_KELAS_X_GANJIL_BOOKS,
+    ...BIOLOGI_KELAS_X_GENAP_BOOKS,
+    ...BIOLOGI_KELAS_XI_GANJIL_BOOKS,
+    ...BIOLOGI_KELAS_XI_GENAP_BOOKS,
+    ...BIOLOGI_KELAS_XII_GANJIL_BOOKS,
+    ...BIOLOGI_KELAS_XII_GENAP_BOOKS,
+  ],
+  Sosiologi: SOSIOLOGI_BOOKS,
+  Geografi: GEOGRAFI_BOOKS,
+  'Matematika (Umum)': MATEMATIKA_UMUM_BOOKS,
+  'Matematika (Tingkat Lanjut)': MATEMATIKA_LANJUT_BOOKS,
+  Sejarah: SEJARAH_BOOKS,
+  'Sejarah (Tingkat Lanjut)': SEJARAH_LANJUT_BOOKS,
+  'Bahasa Inggris': BAHASA_INGGRIS_BOOKS,
+  'Bahasa Inggris (Tingkat Lanjut)': BAHASA_INGGRIS_LANJUT_BOOKS,
+  'Pendidikan Jasmani, Olahraga, dan Kesehatan': PJOK_BOOKS,
+  'Pendidikan Antikorupsi': PENDIDIKAN_ANTIKORUPSI_BOOKS,
+  'Bimbingan Konseling': BIMBINGAN_KONSELING_BOOKS,
+  Informatika: INFORMATIKA_BOOKS,
+  'Koding dan Kecerdasan Artifisial': KKA_BOOKS,
+  'Bahasa Lampung': BAHASA_LAMPUNG_BOOKS,
+  Kimia: KIMIA_BOOKS,
+};
+
+export function isIllustratedBookSubject(subjectName: string): boolean {
+  return Boolean(CURATED_SUBJECT_BOOKS[subjectName]);
+}
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -86,132 +175,10 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
       }))
     : [];
 
-  if (subjectName === 'Prakarya dan Kewirausahaan') {
-    const pkwuBooks = [
-      ...PKWU_KELAS_X_GANJIL_BOOKS,
-      ...PKWU_KELAS_X_GENAP_BOOKS,
-      ...PKWU_KELAS_XI_GANJIL_BOOKS,
-      ...PKWU_KELAS_XI_GENAP_BOOKS,
-      ...PKWU_KELAS_XII_GANJIL_BOOKS,
-      ...PKWU_KELAS_XII_GENAP_BOOKS,
-    ];
-    const pkwuIds = new Set(pkwuBooks.map((b) => b.id));
-    return [
-      ...pkwuBooks,
-      ...seeded.filter((m) => !pkwuIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Seni Budaya') {
-    const artBooks = [
-      ...SENI_BUDAYA_KELAS_X_GANJIL_BOOKS,
-      ...SENI_BUDAYA_KELAS_X_GENAP_BOOKS,
-      ...SENI_BUDAYA_KELAS_XI_GANJIL_BOOKS,
-      ...SENI_BUDAYA_KELAS_XI_GENAP_BOOKS,
-      ...SENI_BUDAYA_KELAS_XII_GANJIL_BOOKS,
-      ...SENI_BUDAYA_KELAS_XII_GENAP_BOOKS,
-    ];
-    const artIds = new Set(artBooks.map((b) => b.id));
-    return [
-      ...artBooks,
-      ...seeded.filter((m) => !artIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Ekonomi') {
-    const econBooks = [
-      ...EKONOMI_KELAS_X_GANJIL_BOOKS,
-      ...EKONOMI_KELAS_X_GENAP_BOOKS,
-      ...EKONOMI_KELAS_XI_GANJIL_BOOKS,
-      ...EKONOMI_KELAS_XI_GENAP_BOOKS,
-      ...EKONOMI_KELAS_XII_GANJIL_BOOKS,
-      ...EKONOMI_KELAS_XII_GENAP_BOOKS,
-    ];
-    const econIds = new Set(econBooks.map((b) => b.id));
-    return [
-      ...econBooks,
-      ...seeded.filter((m) => !econIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Bahasa Indonesia') {
-    const bindoBooks = [
-      ...BAHASA_INDONESIA_KELAS_X_GANJIL_BOOKS,
-      ...BAHASA_INDONESIA_KELAS_X_GENAP_BOOKS,
-      ...BAHASA_INDONESIA_KELAS_XI_GANJIL_BOOKS,
-      ...BAHASA_INDONESIA_KELAS_XI_GENAP_BOOKS,
-      ...BAHASA_INDONESIA_KELAS_XII_GANJIL_BOOKS,
-      ...BAHASA_INDONESIA_KELAS_XII_GENAP_BOOKS,
-    ];
-    const bindoIds = new Set(bindoBooks.map((b) => b.id));
-    return [
-      ...bindoBooks,
-      ...seeded.filter((m) => !bindoIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Pendidikan Agama Islam') {
-    const paiBooks = [
-      ...PAI_KELAS_X_GANJIL_BOOKS,
-      ...PAI_KELAS_X_GENAP_BOOKS,
-      ...PAI_KELAS_XI_GANJIL_BOOKS,
-      ...PAI_KELAS_XI_GENAP_BOOKS,
-      ...PAI_KELAS_XII_GANJIL_BOOKS,
-      ...PAI_KELAS_XII_GENAP_BOOKS,
-    ];
-    const paiIds = new Set(paiBooks.map((b) => b.id));
-    return [
-      ...paiBooks,
-      ...seeded.filter((m) => !paiIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Pendidikan Pancasila/PKn') {
-    const pknBooks = [
-      ...PKN_KELAS_X_GANJIL_BOOKS,
-      ...PKN_KELAS_X_GENAP_BOOKS,
-      ...PKN_KELAS_XI_GANJIL_BOOKS,
-      ...PKN_KELAS_XI_GENAP_BOOKS,
-      ...PKN_KELAS_XII_GANJIL_BOOKS,
-      ...PKN_KELAS_XII_GENAP_BOOKS,
-    ];
-    const pknIds = new Set(pknBooks.map((b) => b.id));
-    return [
-      ...pknBooks,
-      ...seeded.filter((m) => !pknIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Fisika') {
-    const fisikaBooks = [
-      ...FISIKA_KELAS_X_GANJIL_BOOKS,
-      ...FISIKA_KELAS_X_GENAP_BOOKS,
-      ...FISIKA_KELAS_XI_GANJIL_BOOKS,
-      ...FISIKA_KELAS_XI_GENAP_BOOKS,
-      ...FISIKA_KELAS_XII_GANJIL_BOOKS,
-      ...FISIKA_KELAS_XII_GENAP_BOOKS,
-    ];
-    const fisikaIds = new Set(fisikaBooks.map((b) => b.id));
-    return [
-      ...fisikaBooks,
-      ...seeded.filter((m) => !fisikaIds.has(m.id)),
-    ];
-  }
-
-  if (subjectName === 'Biologi') {
-    const bioBooks = [
-      ...BIOLOGI_KELAS_X_GANJIL_BOOKS,
-      ...BIOLOGI_KELAS_X_GENAP_BOOKS,
-      ...BIOLOGI_KELAS_XI_GANJIL_BOOKS,
-      ...BIOLOGI_KELAS_XI_GENAP_BOOKS,
-      ...BIOLOGI_KELAS_XII_GANJIL_BOOKS,
-      ...BIOLOGI_KELAS_XII_GENAP_BOOKS,
-    ];
-    const bioIds = new Set(bioBooks.map((b) => b.id));
-    return [
-      ...bioBooks,
-      ...seeded.filter((m) => !bioIds.has(m.id)),
-    ];
+  const curated = CURATED_SUBJECT_BOOKS[subjectName];
+  if (curated) {
+    const curatedIds = new Set(curated.map((b) => b.id));
+    return [...curated, ...seeded.filter((m) => !curatedIds.has(m.id))];
   }
 
   return seeded;
@@ -223,16 +190,7 @@ export function getAllCuratedBahanAjarModules(): BahanAjarModule[] {
 
 export function getBahanAjarSummaryStats() {
   const coveredSubjects = SUBJECT_NAMES.filter(
-    (s) =>
-      Boolean(ALL_SEED_DATA[s]) ||
-      s === 'Prakarya dan Kewirausahaan' ||
-      s === 'Seni Budaya' ||
-      s === 'Ekonomi' ||
-      s === 'Bahasa Indonesia' ||
-      s === 'Pendidikan Agama Islam' ||
-      s === 'Pendidikan Pancasila/PKn' ||
-      s === 'Fisika' ||
-      s === 'Biologi',
+    (s) => Boolean(ALL_SEED_DATA[s]) || isIllustratedBookSubject(s),
   );
   const allModules = coveredSubjects.flatMap((s) => getDefaultBahanAjarModules(s));
   const totalModules = allModules.length;

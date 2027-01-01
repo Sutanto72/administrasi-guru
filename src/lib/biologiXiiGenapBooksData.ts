@@ -1,231 +1,216 @@
 import type { BahanAjarModule } from './bahanAjarTypes';
 
 /**
- * 2 Buku Bacaan Siswa Bergambar Resmi — Biologi Kelas XII Semester Genap
- * Mata Pelajaran: Biologi
- * Kelas XII · Fase F · Semester Genap · Kurikulum Merdeka · SMAN 2 Buay Bahuga
- * Tema Semester: Evolusi & Inovasi Bioteknologi
- *
- * Setiap buku mengulas 1 BAB utama:
- * - Bab 3: Evolusi
- * - Bab 4: Inovasi Bioteknologi
+ * 3 Buku Bacaan Siswa Bergambar Resmi — Biologi Kelas XII Semester Genap
+ * Diperbarui sesuai panduan PDF (Fase F Kurikulum Merdeka + Referensi K13):
+ * - Bab 1: Evolusi
+ * - Bab 2: Inovasi Bioteknologi
+ * - Bab 3: Genetika dan Pewarisan Sifat (Pengayaan Hereditas Manusia & Mutasi)
  */
 export const BIOLOGI_KELAS_XII_GENAP_BOOKS: BahanAjarModule[] = [
-  // =========================================================================
-  // BAB 3 — Evolusi
-  // =========================================================================
   {
     id: 'ba-biologi-xii-genap-bab3',
     subjectName: 'Biologi',
-    chapterNumber: 3,
-    chapterLabel: 'Bab 3 · Biologi Kelas XII (Genap)',
+    chapterNumber: 1,
+    chapterLabel: 'Bab 1 · Biologi Kelas XII (Genap)',
     title: 'Evolusi',
-    bookField: 'Bab 3',
+    bookField: 'Bab 1',
     bookGrade: 'XII',
-    bookTheme: 'Bab 3 · Bukti Evolusi, Seleksi Alam, Teori Lamarck-Darwin & Hukum Hardy-Weinberg',
+    bookTheme: 'Bab 1 · Lamarck-Darwin-Weismann, Mekanisme, Bukti & Hardy-Weinberg',
     bookSubtitle:
-      'Buku Bacaan Siswa Kelas XII Semester Genap — Menelusuri jejak fosil, adaptasi burung finch, perbandingan teori Darwin dan Lamarck, mekanisme spesiasi, serta perhitungan kesetimbangan alel Hardy-Weinberg.',
+      'Buku Bacaan Siswa Kelas XII Semester Genap — Mengulas perkembangan teori evolusi, mekanisme perubahan frekuensi gen, bukti fosil/homologi/DNA, serta hukum Hardy-Weinberg dan spesiasi.',
     coverKey: 'biologi_xii_genap_bab3',
     fase: 'Fase F',
     semester: 'Genap',
     estimatedMinutes: 50,
     sourceLabel: 'Buku Bacaan Bergambar Biologi Kelas XII',
     learningObjectives: [
-      'Menjelaskan bukti-bukti ilmiah evolusi dari fosil, anatomi perbandingan (homologi-analogi), embriologi, dan biokimia/DNA.',
-      'Membandingkan konsep evolusi menurut Jean-Baptiste Lamarck, Charles Darwin, dan Sintesis Modern (Neo-Darwinisme).',
-      'Menganalisis mekanisme evolusi melalui seleksi alam, mutasi, genetic drift, aliran gen, dan isolasi reproduksi (spesiasi).',
-      'Menerapkan persamaan Hukum Hardy-Weinberg untuk menghitung frekuensi alel dan genotipe dalam populasi.',
+      'Membandingkan teori evolusi Jean-Baptiste Lamarck, Charles Darwin/Alfred Russel Wallace, dan eksperimen August Weismann.',
+      'Menganalisis pemicu evolusi: mutasi, seleksi alam, rekombinasi gen, aliran gen (gene flow), dan hanyutan genetik (genetic drift).',
+      'Mengidentifikasi petunjuk evolusi: fosil, homologi-analogi, embriologi, dan biokimia/DNA.',
+      'Menerapkan persamaan Hardy-Weinberg serta menjelaskan terjadinya spesiasi.',
     ],
     summary:
-      'Mengapa paruh burung kutilang di kepulauan terpencil bisa berbeda bentuk sesuai makanannya? Bagaimana sirip paus, sayap kelelawar, dan tangan manusia memiliki susunan tulang yang serupa? Mari kita jelajahi kisah perubahan makhluk hidup lintas jutaan tahun melalui lensa sains!',
+      'Evolusi adalah perubahan sifat terwariskan dalam populasi makhluk hidup secara perlahan dalam jangka waktu panjang. Bukti fosil, anatomi, dan DNA mengungkap sejarah keragaman hayati di Bumi!',
     sections: [
       {
-        heading: '1. Mengenal Evolusi & Perbandingan Lamarck vs Darwin',
+        heading: '1. Perkembangan Teori Evolusi',
         body:
-          'Evolusi adalah perubahan frekuensi alel dan sifat terwariskan dalam suatu populasi dari generasi ke generasi dalam rentang waktu panjang.\n\n• Jean-Baptiste Lamarck ("Use and Disuse"): berpendapat organ yang sering dipakai akan berkembang dan diwariskan ke keturunan (misal jerapah meregangkan leher). Teori ini ditolak karena sifat yang didapat dari latihan tidak mengubah DNA sel kelamin.\n• Charles Darwin (Seleksi Alam): dalam populasi selalu ada variasi alami. Individu dengan sifat paling sesuai (adaptif) terhadap lingkungan berpeluang lebih besar bertahan hidup, bereproduksi, dan mewariskan sifat tersebut.\n• Weismann & Sintesis Modern: menggabungkan seleksi alam Darwin dengan genetika Mendel dan biologi molekuler — perubahan diwariskan melalui gen pada sel gamet.',
-        highlights: [
-          'Lamarck: Sifat Latihan Diwariskan (Ditolak)',
-          'Darwin: Variasi + Seleksi Alam = Bertahan Hidup',
-          'Sintesis Modern: Evolusi = Perubahan Frekuensi Alel',
-        ],
-        imageCaption: 'Variasi bentuk paruh burung menjadi bukti klasik adaptasi terhadap sumber pakan berbeda',
+          '• Jean-Baptiste Lamarck ("Use and Disuse"): perubahan organ karena sering/jarang dipakai dianggap diwariskan.\n• Charles Darwin & Alfred Russel Wallace (Seleksi Alam): individu yang memiliki variasi adaptif paling sesuai dengan lingkungannya berpeluang lebih besar bertahan hidup dan bereproduksi.\n• August Weismann: membuktikan lewat eksperimen ekor tikus bahwa sifat yang diwariskan berasal dari sel kelamin (gamet), bukan sel tubuh.',
+        highlights: ['Lamarck: Use and Disuse', 'Darwin & Wallace: Seleksi Alam', 'Weismann: Pewarisan Lewat Gamet'],
+        imageCaption: 'Seleksi alam menyaring variasi paling adaptif dalam populasi dari generasi ke generasi',
       },
       {
-        heading: '2. Petunjuk & Bukti Ilmiah Evolusi',
+        heading: '2. Mekanisme & Bukti Evolusi',
         body:
-          'Para ilmuwan memadukan berbagai bukti lintas disiplin:\n• Paleontologi (Fosil): lapisan batuan sedimen merekam urutan perubahan makhluk hidup dari bentuk sederhana ke kompleks (contoh fosil evolusi kuda dari Eohippus berukuran kecil berjari empat ke Equus modern).\n• Anatomi Perbandingan:\n  – Homologi: asal embrio dan kerangka dasar sama, fungsi berbeda (tangan manusia, sayap kelelawar, sirip paus).\n  – Analogi: asal struktur berbeda, fungsi sama karena adaptasi serupa (sayap burung vs sayap kupu-kupu).\n• Embriologi Perbandingan: embrio awal ikan, amfibi, burung, dan mamalia memiliki celah faring dan ekor serupa.\n• Biologi Molekuler: kesamaan urutan DNA dan protein sitokrom-c mengungkap tingkat kekerabatan antarspesies secara sangat akurat.',
-        highlights: [
-          'Homologi: Asal Sama, Fungsi Berbeda',
-          'Analogi: Asal Berbeda, Fungsi Sama',
-          'DNA & Fosil Saling Menguatkan Pohon Kekerabatan',
-        ],
-        imageCaption: 'Lapisan batuan purba menyimpan arsip fosil yang berurutan sesuai umur geologisnya',
+          'Pemicu perubahan frekuensi gen: mutasi gen/kromosom, seleksi alam, rekombinasi gen, aliran gen (gene flow / migrasi), dan hanyutan genetik (genetic drift pada populasi kecil).\n\nBukti ilmiah evolusi: catatan fosil berlapisan bumi, homologi (asal embrio sama, fungsi berbeda: tangan manusia & sirip paus) vs analogi (asal berbeda, fungsi sama: sayap burung & kupu-kupu), embriologi perbandingan, serta kemiripan urutan biokimia/DNA.',
+        highlights: ['5 Pemicu Perubahan Frekuensi Gen', 'Homologi vs Analogi Organ', 'Fosil, Embriologi & DNA'],
+        imageCaption: 'Lapisan fosil purba dan kemiripan DNA saling melengkapi pohon kekerabatan makhluk hidup',
       },
       {
-        heading: '3. Mekanisme Evolusi & Terbentuknya Spesies Baru (Spesiasi)',
+        heading: '3. Hukum Hardy-Weinberg & Spesiasi',
         body:
-          'Lima kekuatan utama pengubah frekuensi gen dalam populasi:\n1. Seleksi Alam (contoh klasik: ngengat Biston betularia gelap menjadi dominan di era jelaga revolusi industri Inggris).\n2. Mutasi (sumber utama alel baru).\n3. Genetic Drift (perubahan acak akibat bencana/populasi kecil, seperti bottleneck effect).\n4. Aliran Gen (Gene Flow / migrasi individu antarpopulasi).\n5. Perkawinan Tidak Acak.\n\nSpesiasi (munculnya spesies baru) sering diawali isolasi geografis (alopatrik) seperti gunung, laut, atau sungai yang memisahkan dua populasi, diikuti isolasi reproduksi (perbedaan musim kawin, perilaku, atau ketidakcocokan kromosom) sehingga keduanya tak lagi dapat menghasilkan keturunan fertil.',
-        highlights: [
-          'Biston betularia: Bukti Nyata Seleksi Alam',
-          'Isolasi Geografis → Isolasi Reproduksi → Spesiasi',
-          'Genetic Drift Kuat pada Populasi Kecil',
-        ],
-        imageCaption: 'Hambatan geografis memisahkan populasi sehingga berevolusi menjadi dua spesies berbeda',
-      },
-      {
-        heading: '4. Hukum Kesetimbangan Hardy-Weinberg',
-        body:
-          'Jika TIDAK ada evolusi (frekuensi alel konstan dari generasi ke generasi), berlaku persamaan:\n• Frekuensi alel:  p + q = 1\n• Frekuensi genotipe:  p² + 2pq + q² = 1\nKeterangan: p = frekuensi alel dominan (A); q = frekuensi alel resesif (a); p² = homozigot dominan (AA); 2pq = heterozigot (Aa); q² = homozigot resesif (aa).\n\nLima syarat mutlak kesetimbangan Hardy-Weinberg:\n1) Ukuran populasi sangat besar.\n2) Perkawinan terjadi secara acak.\n3) Tidak ada mutasi.\n4) Tidak ada migrasi (aliran gen).\n5) Tidak ada seleksi alam.\n\nDi alam nyata, syarat ini hampir tak pernah terpenuhi sekaligus — sehingga persamaan ini menjadi tolok ukur untuk mendeteksi terjadinya evolusi!',
-        highlights: [
-          'p + q = 1  dan  p² + 2pq + q² = 1',
-          'Selalu Mulai Hitung dari Individu Resesif (q²)',
-          '5 Syarat: Populasi Besar, Acak, Tanpa Mutasi/Migrasi/Seleksi',
-        ],
-        imageCaption: 'Pohon kehidupan bercabang menggambarkan keterhubungan seluruh keanekaragaman hayati di Bumi',
+          'Pada populasi ideal tanpa evolusi berlaku: p + q = 1 dan p² + 2pq + q² = 1 (syarat: populasi besar, kawin acak, tanpa mutasi, tanpa migrasi, tanpa seleksi alam).\n\nSpesiasi (terbentuknya spesies baru) terjadi akibat isolasi geografis (alopatrik) yang dilanjutkan isolasi reproduksi hingga kedua populasi tidak lagi dapat menghasilkan keturunan fertil.',
+        highlights: ['p + q = 1 dan p² + 2pq + q² = 1', 'Isolasi Geografis → Reproduksi', 'Deteksi Evolusi Populasi'],
+        imageCaption: 'Hambatan geografis dan waktu panjang melahirkan spesies-spesies baru yang unik',
       },
     ],
     artCards: [
-      {
-        badge: 'Bukti Sains',
-        title: 'Homologi, Analogi & Rekaman Fosil',
-        detail: 'Jejak anatomi tulang dan lapisan batuan menjelaskan adaptasi jutaan tahun.',
-      },
-      {
-        badge: 'Mekanisme',
-        title: 'Seleksi Alam & Isolasi Spesiasi',
-        detail: 'Perbedaan lingkungan menyaring sifat adaptif hingga terbentuk spesies baru.',
-      },
-      {
-        badge: 'Matematika Populasi',
-        title: 'Persamaan Hardy-Weinberg',
-        detail: 'Alat ukur statistik untuk mengetahui apakah frekuensi gen suatu populasi berubah.',
-      },
+      { badge: 'Teori', title: 'Lamarck, Darwin & Weismann', detail: 'Perbandingan gagasan klasik menuju genetika populasi modern.' },
+      { badge: 'Bukti', title: 'Fosil, Homologi & DNA', detail: 'Ragam bukti lintas disiplin tentang perubahan makhluk hidup.' },
+      { badge: 'Statistik', title: 'Hardy-Weinberg & Spesiasi', detail: 'Menghitung frekuensi alel dan proses lahirnya spesies baru.' },
     ],
     keyConcepts: [
-      { term: 'Seleksi Alam', definition: 'Proses ketika individu dengan sifat paling adaptif bertahan lebih baik dan mewariskan gennya.' },
-      { term: 'Homologi', definition: 'Organ yang berasal dari struktur dasar embrio sama namun beradaptasi untuk fungsi berbeda.' },
-      { term: 'Spesiasi Alopatrik', definition: 'Pembentukan spesies baru karena populasi terpisah penghalang geografis.' },
-      { term: 'Genetic Drift', definition: 'Perubahan frekuensi alel secara kebetulan pada populasi berukuran kecil.' },
-      { term: 'Fosil Indeks', definition: 'Fosil spesies khas yang hidup singkat namun tersebar luas untuk menentukan umur lapisan batuan.' },
-      { term: 'Hukum Hardy-Weinberg', definition: 'Model kesetimbangan frekuensi alel dan genotipe dalam populasi ideal tanpa evolusi.' },
+      { term: 'Seleksi Alam', definition: 'Keunggulan bertahan hidup dan bereproduksi bagi individu bervariasi adaptif.' },
+      { term: 'Genetic Drift', definition: 'Perubahan acak frekuensi alel pada populasi berukuran kecil.' },
+      { term: 'Homologi', definition: 'Struktur tubuh dengan asal embrio sama namun fungsi berbeda.' },
+      { term: 'Spesiasi', definition: 'Proses pembentukan spesies baru akibat isolasi geografis dan reproduksi.' },
     ],
     workedExample:
-      'Contoh Soal Hukum Hardy-Weinberg:\nDi sebuah desa berpenduduk 10.000 jiwa, terdapat 100 orang albino (resesif aa). Berapa perkiraan jumlah penduduk normal pembawa sifat (carrier, Aa)?\n\nLangkah 1: Hitung q² = 100 / 10.000 = 0,01\nLangkah 2: Hitung q = √0,01 = 0,1\nLangkah 3: Hitung p = 1 − q = 1 − 0,1 = 0,9\nLangkah 4: Persentase carrier (2pq) = 2 × 0,9 × 0,1 = 0,18 (18%)\nLangkah 5: Jumlah penduduk carrier = 0,18 × 10.000 = 1.800 orang.',
+      'Dalam populasi 10.000 jiwa terdapat 100 penderita albino (aa).\nq² = 100/10.000 = 0,01 → q = 0,1 → p = 0,9.\nFrekuensi pembawa sifat (Aa) = 2pq = 2(0,9)(0,1) = 0,18 (1.800 orang).',
     reflectionQuestions: [
-      'Mengapa bakteri dapat dengan cepat menjadi kebal (resisten) terhadap antibiotik jika obat tidak dihabiskan sesuai resep?',
-      'Berikan contoh 1 pasangan organ homologi dan 1 pasangan organ analogi yang pernah kamu lihat!',
-      'Mengapa populasi hewan langka yang tinggal sedikit (seperti badak Jawa) sangat rentan terhadap genetic drift?',
+      'Mengapa bakteri cepat menjadi kebal terhadap antibiotik bila tidak dihabiskan sesuai resep?',
+      'Sebutkan satu contoh organ homologi dan satu contoh organ analogi!',
     ],
     practiceTask:
-      'Buat poster mini atau tabel analisis kasus nyata evolusi modern (pilih salah satu: resistensi antibiotik pada bakteri, ngengat Biston betularia, atau beragam paruh burung finch) lengkap dengan faktor pendorong dan dampaknya bagi manusia.',
+      'Susun tabel perbandingan teori evolusi Lamarck, Darwin, dan Weismann lengkap dengan bukti eksperimen yang menguji masing-masing teori.',
   },
-
-  // =========================================================================
-  // BAB 4 — Inovasi Bioteknologi
-  // =========================================================================
   {
     id: 'ba-biologi-xii-genap-bab4',
     subjectName: 'Biologi',
-    chapterNumber: 4,
-    chapterLabel: 'Bab 4 · Biologi Kelas XII (Genap)',
+    chapterNumber: 2,
+    chapterLabel: 'Bab 2 · Biologi Kelas XII (Genap)',
     title: 'Inovasi Bioteknologi',
-    bookField: 'Bab 4',
+    bookField: 'Bab 2',
     bookGrade: 'XII',
-    bookTheme: 'Bab 4 · Bioteknologi Konvensional, Rekayasa Genetika, Kultur Jaringan & Bioetika',
+    bookTheme: 'Bab 2 · Bioteknologi Konvensional, Modern (DNA Rekombinan) & Dampaknya',
     bookSubtitle:
-      'Buku Bacaan Siswa Kelas XII Semester Genap — Mengenal evolusi bioteknologi dari fermentasi tempe dan tapai tradisional hingga insulin rekombinan, kultur jaringan, CRISPR, PCR, serta pertimbangan bioetika.',
+      'Buku Bacaan Siswa Kelas XII Semester Genap — Dari fermentasi tempe (Rhizopus), tapai, dan nata de coco hingga rekayasa genetika insulin, kultur jaringan, kloning, vaksin, antibodi monoklonal, serta isu bioetika.',
     coverKey: 'biologi_xii_genap_bab4',
     fase: 'Fase F',
     semester: 'Genap',
     estimatedMinutes: 50,
     sourceLabel: 'Buku Bacaan Bergambar Biologi Kelas XII',
     learningObjectives: [
-      'Membedakan prinsip kerja, keunggulan, dan keterbatasan bioteknologi konvensional dan bioteknologi modern.',
-      'Mengidentifikasi mikroorganisme beserta produknya dalam bioteknologi pangan lokal Indonesia.',
-      'Menjelaskan tahapan rekayasa genetika (DNA rekombinan), kultur jaringan tumbuhan, kloning, hibridoma, dan PCR.',
-      'Mengevaluasi manfaat serta risiko dampak lingkungan, kesehatan, sosial, dan bioetika produk bioteknologi.',
+      'Membedakan bioteknologi konvensional (fermentasi utuh, non-steril) dan bioteknologi modern (rekayasa DNA, steril).',
+      'Mengidentifikasi mikroorganisme pada tempe (Rhizopus oryzae), tapai, nata de coco (Acetobacter xylinum), dan yogurt.',
+      'Menjelaskan DNA rekombinan (insulin), kultur jaringan, kloning, vaksin, dan antibodi monoklonal.',
+      'Menganalisis manfaat dan risiko dampak ekologi, keanekaragaman hayati, serta etika bioteknologi.',
     ],
     summary:
-      'Tahukah kamu bahwa tempe goreng di kantin sekolah dan suntikan insulin penyelamat nyawa penderita diabetes berasal dari satu rumpun ilmu yang sama? Inilah Bioteknologi: pemanfaatan makhluk hidup, sel, atau enzimnya untuk menghasilkan barang dan jasa bermanfaat bagi masa depan manusia!',
+      'Bioteknologi memanfaatkan makhluk hidup (bakteri, jamur, virus) atau produknya (enzim, antibiotik) untuk menghasilkan barang dan jasa bermanfaat bagi manusia—mulai dari dapur rumah hingga laboratorium medis canggih!',
     sections: [
       {
-        heading: '1. Bioteknologi Konvensional vs Modern',
+        heading: '1. Bioteknologi Konvensional',
         body:
-          '• Bioteknologi Konvensional: memanfaatkan mikroorganisme secara utuh melalui fermentasi alami, peralatan sederhana, tanpa mengubah DNA. Contoh khas Indonesia:\n  – Tempe: kedelai + jamur Rhizopus oligosporus.\n  – Tapai singkong/ketan: ragi Saccharomyces cerevisiae.\n  – Yoghurt: susu + Lactobacillus bulgaricus & Streptococcus thermophilus.\n  – Nata de coco: air kelapa + Acetobacter xylinum.\n  – Kecap & Tauco: kedelai + Aspergillus wentii.\n\n• Bioteknologi Modern: menerapkan prinsip biologi molekuler, rekayasa genetika, alat presisi tinggi, steril, serta mampu memodifikasi atau memindahkan gen lintas spesies (transgenik) untuk produksi massal.',
-        highlights: [
-          'Konvensional: Fermentasi Utuh (Tempe, Tapai, Yoghurt)',
-          'Modern: Rekayasa Gen, Presisi Tinggi & Steril',
-          'Acetobacter xylinum → Nata de Coco (Lokal Lampung!)',
-        ],
-        imageCaption: 'Bioreaktor modern memungkinkan kultur mikroorganisme penghasil obat berjalan steril dan terkontrol',
+          'Menggunakan mikroorganisme secara utuh dan langsung melalui fermentasi sederhana dalam kondisi tidak steril. Contoh produk populer:\n• Tempe: kedelai + Rhizopus oryzae.\n• Tapai singkong/ketan: ragi Saccharomyces cerevisiae.\n• Nata de coco: air kelapa + Acetobacter xylinum.\n• Yogurt: susu + Lactobacillus bulgaricus.',
+        highlights: ['Mikroba Utuh & Fermentasi Alami', 'Rhizopus oryzae → Tempe', 'Acetobacter xylinum → Nata de Coco'],
+        imageCaption: 'Fermentasi tradisional menjadi produk pangan bernilai gizi dan ekonomi tinggi di Indonesia',
       },
       {
-        heading: '2. Rekayasa Genetika (DNA Rekombinan) & CRISPR',
+        heading: '2. Bioteknologi Modern',
         body:
-          'Salah satu terobosan terbesar bioteknologi modern adalah produksi insulin manusia memakai bakteri Escherichia coli:\n1. Isolasi gen target (gen insulin dari DNA manusia) dan plasmid bakteri (vektor).\n2. Pemotongan dengan enzim restriksi endonuklease (gunting molekuler) pada urutan basa spesifik.\n3. Penyambungan gen insulin ke plasmid oleh enzim DNA ligase (lem molekuler).\n4. Transformasi: plasmid rekombinan dimasukkan ke sel E. coli.\n5. Kloning & produksi massal insulin di dalam bioreaktor.\n\nKini hadir pula teknologi CRISPR-Cas9 yang mampu menyunting DNA dengan ketepatan tinggi untuk mengatasi penyakit genetik dan merakit varietas tanaman tahan hama atau kekeringan (misal Golden Rice kaya beta-karoten / provitamin A).',
-        highlights: [
-          'Restriksi = Gunting DNA · DNA Ligase = Lem DNA',
-          'Plasmid Bakteri Sebagai Vektor Pembawa Gen',
-          'Golden Rice & Insulin Rekombinan Selamatkan Jutaan Jiwa',
-        ],
-        imageCaption: 'Teknologi rekayasa DNA membuka peluang terapi medis dan ketahanan pangan masa depan',
+          'Memanfaatkan teknik rekayasa genetika dan manipulasi materi genetik (DNA) secara steril dan terukur. Penerapannya meliputi:\n• Teknologi DNA Rekombinan: memotong gen insulin dengan enzim restriksi, menyambung ke plasmid dengan ligase, memproduksi insulin massal lewat bakteri E. coli.\n• Kultur Jaringan Tumbuhan: memperbanyak bibit seragam bebas penyakit dari sel totipoten.\n• Kloning, Vaksin Rekombinan & Antibodi Monoklonal (teknologi hibridoma).',
+        highlights: ['DNA Rekombinan: Insulin E. coli', 'Kultur Jaringan Bibit Unggul', 'Kloning, Vaksin & Antibodi'],
+        imageCaption: 'Bioreaktor steril memproduksi obat, hormon, dan bibit unggul dalam skala besar',
       },
       {
-        heading: '3. Kultur Jaringan, Hibridoma, Kloning & PCR',
+        heading: '3. Dampak & Etika Bioteknologi',
         body:
-          'Teknik andalan bioteknologi modern lainnya:\n• Kultur Jaringan (Mikropropagasi): memanfaatkan sifat totipotensi sel tumbuhan untuk menghasilkan ribuan bibit seragam, bebas penyakit, dan cepat (sangat cocok untuk pisang cavendish, anggrek, dan sawit unggul).\n• Teknologi Hibridoma: meleburkan sel limfosit B penghasil antibodi dengan sel kanker mieloma untuk memproduksi antibodi monoklonal (mendeteksi kehamilan dan melawan sel kanker).\n• PCR (Polymerase Chain Reaction): menggandakan segmen DNA spesifik jutaan kali dalam hitungan jam untuk tes diagnostik penyakit maupun forensik sidik jari DNA.\n• Kloning Nukleus (seperti domba Dolly): memindahkan inti sel somatik ke sel telur tanpa inti.',
-        highlights: [
-          'Kultur Jaringan: Totipotensi → Ribuan Bibit Seragam',
-          'Hibridoma: Penghasil Antibodi Monoklonal Presisi',
-          'PCR: Fotokopi DNA Jutaan Kali untuk Diagnostik & Forensik',
-        ],
-        imageCaption: 'Tunas hijau mungil dapat ditumbuhkan secara steril dari sepotong kecil jaringan induk',
-      },
-      {
-        heading: '4. Dampak, Keamanan Hayati & Bioetika',
-        body:
-          'Setiap teknologi maju memerlukan kebijaksanaan penggunaannya:\n• Dampak Positif: peningkatan gizi & hasil panen (padi tahan wereng), obat tepat sasaran (insulin, vaksin rekombinan), pengolahan limbah (bioremediasi minyak oleh bakteri Pseudomonas putida), serta energi ramah lingkungan (biogas/bioetanol).\n• Potensi Risiko: berkurangnya keanekaragaman hayati jika hanya ditanam satu varietas transgenik, potensi alergi pada pangan GMO tertentu, ketergantungan petani pada paten benih perusahaan besar, dan dilema etis kloning manusia.\n• Prinsip Bioetika: penelitian wajib transparan, melewati uji keamanan hayati (BPOM/KLHK), berlabel jelas, dan mengutamakan kesejahteraan manusia serta kelestarian alam.',
-        highlights: [
-          'Bioremediasi: Mikroba Pengurai Limbah & Tumpahan Minyak',
-          'Uji Keamanan Hayati & Pelabelan Wajib untuk GMO',
-          'Bioetika Menjaga Batas Moral Ilmu Pengetahuan',
-        ],
-        imageCaption: 'Inovasi bioteknologi harus berjalan berdampingan dengan keselamatan lingkungan dan etika kemanusiaan',
+          '• Manfaat Besar: peningkatan pangan (tanaman transgenik tahan hama), kesehatan (insulin, vaksin), dan lingkungan (bioremediasi pengolah limbah).\n• Risiko yang Harus Dikelola: potensi gangguan keseimbangan ekosistem, berkurangnya keanekaragaman hayati akibat monokultur, serta isu keamanan pangan dan bioetika.',
+        highlights: ['Pangan, Medis & Bioremediasi', 'Waspadai Erosi Keanekaragaman', 'Uji Keamanan Hayati & Bioetika'],
+        imageCaption: 'Inovasi bioteknologi harus seimbang dengan keselamatan lingkungan dan nilai kemanusiaan',
       },
     ],
     artCards: [
-      {
-        badge: 'Pangan Lokal',
-        title: 'Fermentasi Nusantara',
-        detail: 'Tempe, tapai, kecap, dan nata de coco adalah contoh sukses bioteknologi konvensional sehari-hari.',
-      },
-      {
-        badge: 'Kesehatan',
-        title: 'Insulin Rekombinan & Antibodi',
-        detail: 'Teknologi DNA rekombinan dan hibridoma melahirkan obat modern yang aman dan terjangkau.',
-      },
-      {
-        badge: 'Masa Depan',
-        title: 'Kultur Jaringan & Bioetika',
-        detail: 'Memperbanyak bibit unggul secara masal sembari menjaga keanekaragaman hayati dan etika.',
-      },
+      { badge: 'Konvensional', title: 'Fermentasi Nusantara', detail: 'Tempe, tapai, nata de coco, dan yogurt tanpa rekayasa DNA.' },
+      { badge: 'Modern', title: 'Rekayasa Genetika & Kultur', detail: 'Produksi insulin, vaksin, antibodi monoklonal, dan kultur jaringan.' },
+      { badge: 'Bioetika', title: 'Manfaat vs Risiko', detail: 'Menjaga keseimbangan ekosistem dan keanekaragaman hayati.' },
     ],
     keyConcepts: [
-      { term: 'Plasmid', definition: 'Molekul DNA melingkar kecil di luar kromosom bakteri yang dipakai sebagai vektor rekayasa gen.' },
-      { term: 'Enzim Restriksi', definition: 'Enzim "gunting molekuler" pemotong untai DNA pada titik pengenalan tertentu.' },
-      { term: 'Totipotensi', definition: 'Kemampuan satu sel tumbuhan hidup untuk tumbuh menjadi satu individu tumbuhan utuh kembali.' },
-      { term: 'Transgenik (GMO)', definition: 'Organisme yang telah disisipi gen asing dari spesies lain untuk memperoleh sifat unggul.' },
-      { term: 'Bioremediasi', definition: 'Penggunaan mikroorganisme untuk membersihkan polutan berbahaya dari tanah atau perairan.' },
-      { term: 'Bioetika', definition: 'Kajian moral dan aturan keamanan dalam penerapan riset biologi serta rekayasa genetika.' },
+      { term: 'Plasmid', definition: 'DNA melingkar kecil bakteri yang menjadi vektor pemindah gen.' },
+      { term: 'Kultur Jaringan', definition: 'Perbanyakan bibit seragam dari potongan jaringan tanaman pada media steril.' },
+      { term: 'Bioremediasi', definition: 'Pemanfaatan mikroba untuk menguraikan limbah dan pencemar lingkungan.' },
     ],
     workedExample:
-      'Analisis Proyek Sekolah — Membuat Tempe Higienis & Nata de Coco:\nSiswa mencoba membuat tempe dari 500 g kedelai rebus yang telah dikuliti dan ditiriskan.\nPertanyaan: Mengapa kedelai harus benar-benar dingin dan kering sebelum ditaburi ragi Rhizopus?\nJawaban:\n1) Jika masih panas (>45 °C), spora jamur Rhizopus akan mati sehingga fermentasi gagal.\n2) Jika terlalu basah, bakteri pembusuk tumbuh lebih cepat dari miselium jamur sehingga tempe menjadi berlendir dan berbau asam.',
+      'Mengapa kedelai rebus untuk tempe wajib didinginkan dan ditiriskan sebelum ditaburi ragi? Agar jamur Rhizopus oryzae tidak mati terkena panas dan bakteri pembusuk tidak berkembang di lingkungan terlalu basah.',
     reflectionQuestions: [
-      'Menurut pendapatmu, apakah pangan hasil rekayasa genetika (seperti Golden Rice) harus wajib mencantumkan label khusus di kemasan? Jelaskan!',
-      'Mengapa kultur jaringan jauh lebih menguntungkan dibanding menanam dari biji untuk budidaya pisang atau anggrek komersial?',
-      'Sebutkan 1 potensi masalah limbah di sekitar Buay Bahuga yang dapat dibantu penyelesaiannya dengan biogas atau kompos mikroba!',
+      'Menurutmu, apakah produk GMO wajib diberi label jelas di kemasan? Berikan alasanmu!',
+      'Bagaimana pemanfaatan limbah singkong atau air kelapa di Way Kanan lewat bioteknologi?',
     ],
     practiceTask:
-      'Lakukan mini-riset produk bioteknologi di dapur rumahmu atau warung terdekat (minimal 5 produk). Buat tabel berisi: Nama Produk, Bahan Baku, Mikroorganisme Berperan, Jenis Bioteknologi (Konvensional/Modern), dan Manfaat Gizi/Ekonominya.',
+      'Inventarisasi 5 produk bioteknologi di sekitar rumahmu dalam tabel berisi: nama produk, mikroorganisme, jenis bioteknologi, dan manfaatnya.',
+  },
+  {
+    id: 'ba-biologi-xii-genap-bab5',
+    subjectName: 'Biologi',
+    chapterNumber: 3,
+    chapterLabel: 'Bab 3 · Biologi Kelas XII (Genap)',
+    title: 'Genetika dan Pewarisan Sifat (Hereditas Manusia & Mutasi)',
+    bookField: 'Bab 3',
+    bookGrade: 'XII',
+    bookTheme: 'Pengayaan K13 / Referensi · Hukum Mendel, Pedigree & Mutasi',
+    bookSubtitle:
+      'Buku Bacaan Siswa Kelas XII Semester Genap — Pendalaman persilangan monohibrid-dihibrid, tautan gen & pindah silang, peta silsilah (pedigree) kelainan genetik manusia (hemofilia, buta warna, albino), serta mutasi.',
+    fase: 'Fase F',
+    semester: 'Genap',
+    estimatedMinutes: 50,
+    sourceLabel: 'Buku Bacaan Bergambar Biologi Kelas XII',
+    illustration: {
+      palette: 'indigo',
+      motif: 'bio_heredity',
+      eyebrow: 'Biologi XII · Genap · Pengayaan',
+      headline: 'Hereditas Manusia & Mutasi',
+      chips: ['Peta Silsilah', 'Tautan & Pindah Silang', 'Mutasi Kromosom'],
+    },
+    learningObjectives: [
+      'Menganalisis persilangan monohibrid, dihibrid, dan penyimpangan semu Hukum Mendel.',
+      'Menjelaskan peristiwa tautan gen, pindah silang (crossing over), dan gagal berpisah (nondisjunction).',
+      'Membaca peta silsilah (pedigree) kelainan genetik manusia seperti hemofilia, buta warna, dan albino.',
+      'Membedakan penyebab serta dampak mutasi gen dan mutasi kromosom.',
+    ],
+    summary:
+      'Pada bagian pengayaan akhir SMA ini, kita memperdalam penerapan genetika langsung pada manusia: mulai dari membaca pohon silsilah keluarga (pedigree) untuk melacak hemofilia, buta warna, dan albino hingga memahami mutasi!',
+    sections: [
+      {
+        heading: '1. Pola Hereditas, Tautan Gen & Gagal Berpisah',
+        body:
+          'Persilangan Mendel mencakup monohibrid (3:1), dihibrid (9:3:3:1), dan penyimpangan semu (epistasis-hipostasis, polimeri, kriptomeri). Bila dua gen terletak berdekatan pada kromosom yang sama, keduanya cenderung diwariskan bersama (tautan gen / linkage). Sebaliknya, pindah silang (crossing over) memunculkan kombinasi rekombinan baru, sedangkan gagal berpisah (nondisjunction) saat meiosis mengubah jumlah kromosom gamet (misal Sindrom Down trisomi 21).',
+        highlights: ['Linkage (Tautan Gen)', 'Pindah Silang → Rekombinan', 'Gagal Berpisah → Aneuploidi'],
+        imageCaption: 'Interaksi antarkromosom selama meiosis memengaruhi peluang kombinasi sifat anak',
+      },
+      {
+        heading: '2. Hereditas pada Manusia & Peta Silsilah (Pedigree)',
+        body:
+          'Karena penelitian persilangan tidak boleh dilakukan pada manusia, ilmuwan memakai peta silsilah (pedigree) dengan simbol kotak (laki-laki) dan lingkaran (perempuan):\n• Terpaut autosom resesif: albino (aa), thalassemia.\n• Terpaut kromosom X resesif: hemofilia (Xʰ — darah sukar membeku) dan buta warna (Xᵇ — kesulitan membedakan warna merah/hijau).\n• Golongan darah ABO: diatur alel ganda Iᴬ, Iᴮ, dan i.',
+        highlights: ['Pedigree: Kotak Pria · Lingkaran Wanita', 'Albino: Autosom Resesif (aa)', 'Hemofilia & Buta Warna: Terpaut X'],
+        imageCaption: 'Peta silsilah membantu dokter memprediksi peluang penyakit turunan dalam sebuah keluarga',
+      },
+      {
+        heading: '3. Mutasi Gen & Mutasi Kromosom',
+        body:
+          'Mutasi dapat terjadi akibat mutagen fisika (sinar UV, radiasi X), kimia (benzopiren), atau biologi (virus tertentu):\n• Mutasi gen: perubahan basa DNA (transisi, transversi, insersi, delesi) seperti pada anemia sel sabit.\n• Mutasi kromosom: perubahan struktur (delesi, duplikasi, inversi, translokasi) maupun jumlah (euploidi & aneuploidi).',
+        highlights: ['Mutagen Fisika, Kimia & Biologi', 'Mutasi Gen: Substitusi & Frameshift', 'Mutasi Kromosom: Struktur & Jumlah'],
+        imageCaption: 'Mutasi memicu variasi baru sekaligus risiko kelainan genetik bila mengenai sel gamet',
+      },
+    ],
+    artCards: [
+      { badge: 'Meiosis', title: 'Tautan, Pindah Silang & Gagal Berpisah', detail: 'Menjelaskan penyimpangan rasio akibat posisi gen pada kromosom.' },
+      { badge: 'Pedigree', title: 'Kelainan Genetik Manusia', detail: 'Melacak hemofilia, buta warna, dan albino lewat pohon keluarga.' },
+      { badge: 'Mutasi', title: 'Mutasi Gen & Kromosom', detail: 'Jenis perubahan materi genetik beserta mutagen pemicunya.' },
+    ],
+    keyConcepts: [
+      { term: 'Pedigree', definition: 'Diagram silsilah keluarga untuk menelusuri pewarisan sifat genetik lintas generasi.' },
+      { term: 'Nondisjunction', definition: 'Kegagalan kromosom homolog atau kromatid berpisah saat meiosis.' },
+      { term: 'Carrier', definition: 'Individu normal secara fenotipe namun membawa satu alel resesif kelainan.' },
+    ],
+    workedExample:
+      'Ibu normal carrier buta warna (XᴮXᵇ) × Ayah normal (XᴮY) menghasilkan: XᴮXᴮ, XᴮXᵇ, XᴮY, XᵇY. Sebanyak 25% total anak (atau 50% anak laki-laki) berpeluang mengalami buta warna.',
+    reflectionQuestions: [
+      'Mengapa penderita hemofilia jauh lebih banyak ditemukan pada laki-laki daripada perempuan?',
+      'Mengapa pernikahan sedarah meningkatkan risiko munculnya penyakit resesif seperti albino?',
+    ],
+    practiceTask:
+      'Gambar satu peta silsilah 3 generasi untuk pewarisan golongan darah ABO atau sifat lesung pipi di keluarga contoh, lengkap dengan genotipe tiap individu.',
   },
 ];

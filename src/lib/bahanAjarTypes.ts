@@ -272,6 +272,66 @@ export interface BahanAjarPackagingLevels {
   labelInfo: string;
 }
 
+export type BahanAjarIllustrationPalette =
+  | 'emerald'
+  | 'teal'
+  | 'blue'
+  | 'indigo'
+  | 'purple'
+  | 'rose'
+  | 'amber'
+  | 'orange'
+  | 'cyan'
+  | 'slate';
+
+export type BahanAjarIllustrationMotif =
+  | 'bio_growth'
+  | 'bio_heredity'
+  | 'sosiologi_network'
+  | 'sosiologi_scale'
+  | 'sosiologi_digital'
+  | 'geografi_globe'
+  | 'geografi_layers'
+  | 'geografi_map'
+  | 'geografi_hazard'
+  | 'math_algebra'
+  | 'math_geometry'
+  | 'math_stats'
+  | 'math_calculus'
+  | 'sejarah_timeline'
+  | 'sejarah_nusantara'
+  | 'sejarah_world'
+  | 'english_book'
+  | 'english_media'
+  | 'pjok_ball'
+  | 'pjok_track'
+  | 'pjok_health'
+  | 'antikorupsi_integrity'
+  | 'bk_compass'
+  | 'bk_mind'
+  | 'info_code'
+  | 'info_network'
+  | 'ai_neural'
+  | 'ai_data'
+  | 'lampung_tapis'
+  | 'lampung_aksara'
+  | 'phys_wave'
+  | 'phys_energy'
+  | 'phys_modern'
+  | 'chem_green'
+  | 'chem_atom'
+  | 'chem_bond'
+  | 'chem_reaction'
+  | 'chem_organic';
+
+export interface BahanAjarIllustration {
+  palette: BahanAjarIllustrationPalette;
+  motif: BahanAjarIllustrationMotif;
+  eyebrow: string;
+  headline: string;
+  chips: [string, string, string];
+}
+
 export interface BahanAjarModule {
   id: string;
   subjectName: string;
@@ -296,6 +356,7 @@ export interface BahanAjarModule {
   bookSubtitle?: string;
   coverKey?: PkwuCoverKey;
   coverImage?: string;
+  illustration?: BahanAjarIllustration;
   sixMData?: BahanAjarSixMItem[];
   productionSteps?: BahanAjarProductionStep[];
   packagingLevels?: BahanAjarPackagingLevels;

@@ -474,7 +474,7 @@ export function VideoPembelajaranLibraryPanel({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
               <Video className="h-3.5 w-3.5" />
-              <span>Video Pembelajaran Siap Tayang (Semua 27 Mapel)</span>
+              <span>Video Pembelajaran Siap Tayang (Semua 23 Mapel)</span>
             </div>
             <h3 className="text-base font-bold text-navy-900 sm:text-lg">
               {selectedSubject} — Kelas {selectedGrade} (Semester {selectedSemester})
@@ -522,7 +522,7 @@ export function VideoPembelajaranLibraryPanel({
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>Daftar 27 Mapel Terisi</span>
+            <span>Daftar 23 Mapel Terisi</span>
           </button>
           <button
             type="button"
@@ -539,12 +539,12 @@ export function VideoPembelajaranLibraryPanel({
 
       {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
 
-      {/* MODE 1: KATALOG 27 MAPEL */}
+      {/* MODE 1: KATALOG 23 MAPEL */}
       {panelMode === 'semua-mapel' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
             <h4 className="text-sm font-bold text-navy-900">
-              Katalog Video Pembelajaran Seluruh 27 Mata Pelajaran
+              Katalog Video Pembelajaran Seluruh 23 Mata Pelajaran
             </h4>
             <p className="text-xs text-slate-500">
               Klik mata pelajaran untuk memutar, menempel link video guru, dan menerbitkannya ke Ruang Murid.

@@ -46,6 +46,10 @@ import { FISIKA_KELAS_XII_GANJIL_BOOKS } from './fisikaXiiGanjilBooksData';
 import { FISIKA_KELAS_XII_GENAP_BOOKS } from './fisikaXiiGenapBooksData';
 import { BIOLOGI_KELAS_X_GANJIL_BOOKS } from './biologiXGanjilBooksData';
 import { BIOLOGI_KELAS_X_GENAP_BOOKS } from './biologiXGenapBooksData';
+import { BIOLOGI_KELAS_XI_GANJIL_BOOKS } from './biologiXiGanjilBooksData';
+import { BIOLOGI_KELAS_XI_GENAP_BOOKS } from './biologiXiGenapBooksData';
+import { BIOLOGI_KELAS_XII_GANJIL_BOOKS } from './biologiXiiGanjilBooksData';
+import { BIOLOGI_KELAS_XII_GENAP_BOOKS } from './biologiXiiGenapBooksData';
 import type { BahanAjarModule, BahanAjarSeedEntry } from './bahanAjarTypes';
 
 const ALL_SEED_DATA: Record<string, BahanAjarSeedEntry> = {
@@ -198,6 +202,10 @@ export function getDefaultBahanAjarModules(subjectName: string): BahanAjarModule
     const bioBooks = [
       ...BIOLOGI_KELAS_X_GANJIL_BOOKS,
       ...BIOLOGI_KELAS_X_GENAP_BOOKS,
+      ...BIOLOGI_KELAS_XI_GANJIL_BOOKS,
+      ...BIOLOGI_KELAS_XI_GENAP_BOOKS,
+      ...BIOLOGI_KELAS_XII_GANJIL_BOOKS,
+      ...BIOLOGI_KELAS_XII_GENAP_BOOKS,
     ];
     const bioIds = new Set(bioBooks.map((b) => b.id));
     return [

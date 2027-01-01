@@ -458,6 +458,8 @@ app.get('/api/migrations/:filename', (req, res) => {
     '008_tatib_dan_pembinaan_berjenjang.sql',
     '009_teacher_assignments_columns.sql',
     '010_supabase_app_data_storage.sql',
+    '011_bahan_bacaan.sql',
+    '012_remove_four_religion_subjects.sql',
   ];
   const file = String(req.params.filename || '');
   if (!allowed.includes(file)) {
@@ -856,12 +858,24 @@ app.get('/api/school', async (_req, res) => {
     admin.from('classrooms').select('*').order('name'),
     admin.from('subjects').select('*').order('name'),
   ]);
+  const removedSubjectNames = new Set([
+    'Pendidikan Agama Kristen',
+    'Pendidikan Agama Katolik',
+    'Pendidikan Agama Buddha',
+    'Pendidikan Agama Hindu',
+  ]);
+  const removedSubjectCodes = new Set(['PAK', 'PAKT', 'PAB', 'PAH']);
+  const filteredSubjects = (subjects || []).filter((row: Record<string, unknown>) => {
+    const name = String(row?.name || '');
+    const code = String(row?.code || '').toUpperCase();
+    return !removedSubjectNames.has(name) && !removedSubjectCodes.has(code);
+  });
   const payload = {
     configured: true,
     school: schools?.[0] || SCHOOL_INFO,
     academicYears: academicYears || [],
     classrooms: classrooms || [],
-    subjects: subjects || [],
+    subjects: filteredSubjects,
   };
   setCachedResponse('school_public', payload, 60_000);
   res.json(payload);
@@ -10279,7 +10293,19 @@ interface ServerBahanAjarItem {
     | 'biologi_x_genap_bab6'
     | 'biologi_x_genap_bab7'
     | 'biologi_x_genap_bab8'
-    | 'biologi_x_genap_bab9';
+    | 'biologi_x_genap_bab9'
+    | 'biologi_xi_ganjil_bab1'
+    | 'biologi_xi_ganjil_bab2'
+    | 'biologi_xi_ganjil_bab3'
+    | 'biologi_xi_ganjil_bab4'
+    | 'biologi_xi_genap_bab5'
+    | 'biologi_xi_genap_bab6'
+    | 'biologi_xi_genap_bab7'
+    | 'biologi_xi_genap_bab8'
+    | 'biologi_xii_ganjil_bab1'
+    | 'biologi_xii_ganjil_bab2'
+    | 'biologi_xii_genap_bab3'
+    | 'biologi_xii_genap_bab4';
   coverImage?: string;
   sixMData?: Array<{
     key: 'Man' | 'Money' | 'Material' | 'Machine' | 'Method' | 'Market';
@@ -10350,6 +10376,303 @@ interface ServerBahanAjarItem {
   publishedByName: string;
   publishedByEmail?: string;
   publishedAt: string;
+  updatedAt?: string;
+  fileName?: string;
+  fileMime?: string;
+  fileSize?: number;
+  fileStorageProvider?: 'supabase' | 'disk';
+  fileStorageKey?: string;
+  hasDirectFile?: boolean;
+}
+
+const BAHAN_BACAAN_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'bahan_bacaan');
+const BAHAN_BACAAN_INDEX_FILE = path.join(BAHAN_BACAAN_UPLOAD_DIR, '_index.json');
+const MAX_BAHAN_BACAAN_FILE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_BAHAN_BACAAN_EXTS = new Set([
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.ppt',
+  '.pptx',
+  '.txt',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+]);
+const BAHAN_BACAAN_MIME_BY_EXT: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.txt': 'text/plain; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+};
+
+function sanitizeBahanBacaanFileName(raw: string): string {
+  const base = path.basename(String(raw || 'bahan_bacaan.pdf')).replace(/[^a-zA-Z0-9._-]+/g, '_');
+  const cleaned = base.replace(/^_+/, '').slice(0, 120);
+  return cleaned || 'bahan_bacaan.pdf';
+}
+
+function isTeacherOrStaffUser(user: { email: string; roles: string[] }): boolean {
+  return isPrimaryOwnerEmail(user.email) || user.roles.some((r) => r !== 'murid');
+}
+
+function ensureUploadDir(): void {
+  if (!fs.existsSync(BAHAN_BACAAN_UPLOAD_DIR)) {
+    fs.mkdirSync(BAHAN_BACAAN_UPLOAD_DIR, { recursive: true });
+  }
+}
+
+function loadDiskBahanBacaan(): ServerBahanAjarItem[] {
+  try {
+    if (!fs.existsSync(BAHAN_BACAAN_INDEX_FILE)) return memoryBahanAjarFallback.items;
+    const raw = fs.readFileSync(BAHAN_BACAAN_INDEX_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as { items?: ServerBahanAjarItem[] };
+    if (Array.isArray(parsed.items)) {
+      memoryBahanAjarFallback.items = parsed.items;
+      return parsed.items;
+    }
+  } catch {
+    // ignore corrupt disk index
+  }
+  return memoryBahanAjarFallback.items;
+}
+
+function saveDiskBahanBacaan(items: ServerBahanAjarItem[]): void {
+  memoryBahanAjarFallback.items = items;
+  try {
+    ensureUploadDir();
+    fs.writeFileSync(
+      BAHAN_BACAAN_INDEX_FILE,
+      JSON.stringify({ items, updatedAt: new Date().toISOString() }, null, 2),
+      'utf8',
+    );
+  } catch {
+    // ignore write failure
+  }
+}
+
+function normalizeBahanBacaanOutput(item: ServerBahanAjarItem): ServerBahanAjarItem {
+  return {
+    ...item,
+    hasDirectFile: Boolean(item.fileStorageKey && item.fileName),
+  };
+}
+
+function rowToBahanBacaanItem(row: Record<string, unknown>): ServerBahanAjarItem {
+  const content = (row.content_json || {}) as Partial<ServerBahanAjarItem>;
+  const fileStorageKey = typeof row.file_storage_key === 'string' ? row.file_storage_key : content.fileStorageKey;
+  const fileName = typeof row.file_name === 'string' ? row.file_name : content.fileName;
+  return normalizeBahanBacaanOutput({
+    ...(content as ServerBahanAjarItem),
+    id: String(row.id || content.id || ''),
+    subjectName: String(row.subject_name || content.subjectName || ''),
+    gradeLevel: String(row.grade_level || content.gradeLevel || 'X'),
+    semester: (row.semester === 'Genap' ? 'Genap' : 'Ganjil'),
+    targetClass: String(row.target_class || content.targetClass || 'Semua Kelas'),
+    chapterNumber: Number(row.chapter_number || content.chapterNumber || 1),
+    chapterLabel: String(row.chapter_label || content.chapterLabel || 'Bab 1'),
+    title: String(row.title || content.title || ''),
+    summary: String(row.summary ?? content.summary ?? ''),
+    academicYear: String(row.academic_year || content.academicYear || SCHOOL_INFO.defaultAcademicYear || '2026/2027'),
+    publishedByName: String(row.published_by_name || content.publishedByName || 'Guru'),
+    publishedByEmail: typeof row.published_by_email === 'string' ? row.published_by_email : content.publishedByEmail,
+    publishedAt: String(row.created_at || content.publishedAt || new Date().toISOString()),
+    updatedAt: String(row.updated_at || content.updatedAt || new Date().toISOString()),
+    fileName: fileName || undefined,
+    fileMime: (typeof row.file_mime === 'string' ? row.file_mime : content.fileMime) || undefined,
+    fileSize: row.file_size != null ? Number(row.file_size) : content.fileSize,
+    fileStorageProvider:
+      row.file_storage_provider === 'supabase' || row.file_storage_provider === 'disk'
+        ? row.file_storage_provider
+        : content.fileStorageProvider,
+    fileStorageKey: fileStorageKey || undefined,
+    learningObjectives: Array.isArray(content.learningObjectives) ? content.learningObjectives : [],
+    sections: Array.isArray(content.sections) ? content.sections : [],
+    keyConcepts: Array.isArray(content.keyConcepts) ? content.keyConcepts : [],
+    reflectionQuestions: Array.isArray(content.reflectionQuestions) ? content.reflectionQuestions : [],
+    practiceTask: typeof content.practiceTask === 'string' ? content.practiceTask : '',
+    fase: typeof content.fase === 'string' ? content.fase : 'Fase E–F',
+    estimatedMinutes: Number(content.estimatedMinutes || 30),
+  });
+}
+
+function itemToBahanBacaanRow(item: ServerBahanAjarItem, actorEmail?: string) {
+  const nowIso = new Date().toISOString();
+  const { fileStorageKey, fileStorageProvider, fileName, fileMime, fileSize, ...contentRest } = item;
+  return {
+    id: item.id,
+    subject_name: item.subjectName,
+    grade_level: item.gradeLevel || 'X',
+    semester: item.semester === 'Genap' ? 'Genap' : 'Ganjil',
+    target_class: item.targetClass || 'Semua Kelas',
+    chapter_number: Number(item.chapterNumber || 1),
+    chapter_label: item.chapterLabel || 'Bab 1',
+    title: item.title,
+    summary: item.summary || '',
+    file_name: fileName || null,
+    file_mime: fileMime || null,
+    file_size: fileSize != null ? Number(fileSize) : null,
+    file_storage_provider: fileStorageProvider || null,
+    file_storage_key: fileStorageKey || null,
+    content_json: {
+      ...contentRest,
+      hasDirectFile: Boolean(fileStorageKey && fileName),
+    },
+    academic_year: item.academicYear || SCHOOL_INFO.defaultAcademicYear || '2026/2027',
+    published_by_name: item.publishedByName || 'Guru',
+    published_by_email: actorEmail || item.publishedByEmail || null,
+    updated_at: nowIso,
+  };
+}
+
+let bahanBacaanTableAvailable: boolean | null = null;
+
+async function readLegacyWorkspaceItems(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  key: string,
+): Promise<ServerBahanAjarItem[]> {
+  const { data, error } = await admin
+    .from('curriculum_workspace_state')
+    .select('state_json')
+    .eq('workspace_key', key)
+    .maybeSingle();
+  if (error || !data?.state_json) return [];
+  const stateJson = data.state_json as { items?: ServerBahanAjarItem[] };
+  return Array.isArray(stateJson.items) ? stateJson.items.map(normalizeBahanBacaanOutput) : [];
+}
+
+async function saveBahanBacaanBinary(
+  itemId: string,
+  fileUpload: { name: string; mimeType?: string; base64: string },
+): Promise<
+  | { ok: true; fileName: string; fileMime: string; fileSize: number; fileStorageProvider: 'supabase' | 'disk'; fileStorageKey: string }
+  | { ok: false; message: string }
+> {
+  const cleanName = sanitizeBahanBacaanFileName(fileUpload.name);
+  const ext = path.extname(cleanName).toLowerCase();
+  if (!ALLOWED_BAHAN_BACAAN_EXTS.has(ext)) {
+    return {
+      ok: false,
+      message: `Format file "${ext || 'tidak dikenal'}" belum didukung. Gunakan PDF, DOC/DOCX, PPT/PPTX, TXT, atau gambar.`,
+    };
+  }
+  const cleanBase64 = String(fileUpload.base64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+  if (!cleanBase64) {
+    return { ok: false, message: 'Isi file kosong.' };
+  }
+  const buffer = Buffer.from(cleanBase64, 'base64');
+  if (buffer.length === 0) {
+    return { ok: false, message: 'File tidak valid atau rusak.' };
+  }
+  if (buffer.length > MAX_BAHAN_BACAAN_FILE_BYTES) {
+    return { ok: false, message: 'Ukuran file maksimal 10 MB.' };
+  }
+
+  const fileMime = BAHAN_BACAAN_MIME_BY_EXT[ext] || 'application/octet-stream';
+  const safeId = itemId.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60);
+  const storageKey = `${safeId}_${crypto.randomUUID().slice(0, 8)}${ext}`;
+
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    try {
+      const { error } = await admin.storage.from('bahan_bacaan').upload(storageKey, buffer, {
+        contentType: fileMime,
+        upsert: true,
+      });
+      if (!error) {
+        return {
+          ok: true,
+          fileName: cleanName,
+          fileMime,
+          fileSize: buffer.length,
+          fileStorageProvider: 'supabase',
+          fileStorageKey: storageKey,
+        };
+      }
+    } catch {
+      // Fallback cleanly to single disk folder below
+    }
+  }
+
+  ensureUploadDir();
+  const destPath = path.resolve(BAHAN_BACAAN_UPLOAD_DIR, storageKey);
+  if (!destPath.startsWith(BAHAN_BACAAN_UPLOAD_DIR + path.sep)) {
+    return { ok: false, message: 'Lokasi file tidak valid.' };
+  }
+  fs.writeFileSync(destPath, buffer);
+  return {
+    ok: true,
+    fileName: cleanName,
+    fileMime,
+    fileSize: buffer.length,
+    fileStorageProvider: 'disk',
+    fileStorageKey: storageKey,
+  };
+}
+
+async function deleteBahanBacaanBinary(item: Partial<ServerBahanAjarItem>): Promise<void> {
+  if (!item.fileStorageKey) return;
+  const safeKey = path.basename(item.fileStorageKey);
+  if (item.fileStorageProvider === 'supabase') {
+    const admin = createSupabaseAdminClient();
+    if (admin) {
+      try {
+        await admin.storage.from('bahan_bacaan').remove([safeKey]);
+      } catch {
+        // ignore missing remote object
+      }
+    }
+    return;
+  }
+  try {
+    const targetPath = path.resolve(BAHAN_BACAAN_UPLOAD_DIR, safeKey);
+    if (targetPath.startsWith(BAHAN_BACAAN_UPLOAD_DIR + path.sep) && fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+    }
+  } catch {
+    // ignore missing local file
+  }
+}
+
+async function readBahanBacaanBinary(
+  item: ServerBahanAjarItem,
+): Promise<{ buffer: Buffer; mimeType: string; fileName: string } | null> {
+  if (!item.fileStorageKey || !item.fileName) return null;
+  const safeKey = path.basename(item.fileStorageKey);
+  const mimeType = item.fileMime || BAHAN_BACAAN_MIME_BY_EXT[path.extname(safeKey).toLowerCase()] || 'application/octet-stream';
+  const fileName = sanitizeBahanBacaanFileName(item.fileName);
+
+  if (item.fileStorageProvider === 'supabase') {
+    const admin = createSupabaseAdminClient();
+    if (admin) {
+      try {
+        const { data, error } = await admin.storage.from('bahan_bacaan').download(safeKey);
+        if (!error && data) {
+          const arrayBuf = await data.arrayBuffer();
+          return { buffer: Buffer.from(arrayBuf), mimeType, fileName };
+        }
+      } catch {
+        // fall through to check disk
+      }
+    }
+  }
+
+  try {
+    const targetPath = path.resolve(BAHAN_BACAAN_UPLOAD_DIR, safeKey);
+    if (targetPath.startsWith(BAHAN_BACAAN_UPLOAD_DIR + path.sep) && fs.existsSync(targetPath)) {
+      return { buffer: fs.readFileSync(targetPath), mimeType, fileName };
+    }
+  } catch {
+    // ignore read error
+  }
+  return null;
 }
 
 const memoryBahanAjarFallback: {
@@ -10360,67 +10683,507 @@ const memoryBahanAjarFallback: {
   readings: [],
 };
 
+// SATU-SATUNYA sumber data bahan bacaan (bahan_bacaan) untuk Ruang Guru & Ruang Murid.
 async function readPublishedBahanAjar(): Promise<ServerBahanAjarItem[]> {
-  const cached = getCachedResponse<ServerBahanAjarItem[]>('bahan_ajar_published_internal');
+  const cached = getCachedResponse<ServerBahanAjarItem[]>('bahan_bacaan_single_source');
   if (cached) return cached;
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return memoryBahanAjarFallback.items;
-
-  const { data, error } = await admin
-    .from('curriculum_workspace_state')
-    .select('state_json')
-    .eq('workspace_key', 'bahan_ajar_published')
-    .maybeSingle();
-
-  if (error || !data?.state_json) {
-    return memoryBahanAjarFallback.items;
+  if (!admin) {
+    const localItems = loadDiskBahanBacaan().map(normalizeBahanBacaanOutput);
+    setCachedResponse('bahan_bacaan_single_source', localItems, 10_000);
+    return localItems;
   }
-  const stateJson = data.state_json as { items?: ServerBahanAjarItem[] };
-  const items = Array.isArray(stateJson.items) ? stateJson.items : [];
-  setCachedResponse('bahan_ajar_published_internal', items, 10_000);
+
+  // 1) Utamakan tabel tunggal public.bahan_bacaan (Migrasi 011)
+  if (bahanBacaanTableAvailable !== false) {
+    const { data, error } = await admin
+      .from('bahan_bacaan')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(500);
+    if (!error && Array.isArray(data)) {
+      bahanBacaanTableAvailable = true;
+      let items = data.map((row) => rowToBahanBacaanItem(row as Record<string, unknown>));
+      // Migrasi satu kali jika tabel baru kosong tetapi data lama masih ada
+      if (items.length === 0) {
+        const fromWorkspaceNew = await readLegacyWorkspaceItems(admin, 'bahan_bacaan');
+        const fromLegacy = fromWorkspaceNew.length > 0
+          ? fromWorkspaceNew
+          : await readLegacyWorkspaceItems(admin, 'bahan_ajar_published');
+        if (fromLegacy.length > 0) {
+          await admin
+            .from('bahan_bacaan')
+            .upsert(fromLegacy.map((it) => itemToBahanBacaanRow(it)), { onConflict: 'id' });
+          items = fromLegacy;
+        }
+      }
+      setCachedResponse('bahan_bacaan_single_source', items, 10_000);
+      return items;
+    }
+    if (isMissingRelationError(error)) {
+      bahanBacaanTableAvailable = false;
+    }
+  }
+
+  // 2) Fallback satu-key di curriculum_workspace_state ('bahan_bacaan') sebelum Migrasi 011 dijalankan
+  let items = await readLegacyWorkspaceItems(admin, 'bahan_bacaan');
+  if (items.length === 0) {
+    const legacy = await readLegacyWorkspaceItems(admin, 'bahan_ajar_published');
+    if (legacy.length > 0) {
+      items = legacy;
+    }
+  }
+  if (items.length === 0) {
+    items = loadDiskBahanBacaan().map(normalizeBahanBacaanOutput);
+  }
+  setCachedResponse('bahan_bacaan_single_source', items, 10_000);
   return items;
 }
 
 async function writePublishedBahanAjar(
   items: ServerBahanAjarItem[],
   actor: { email?: string },
-): Promise<{ persistedRemote: boolean; errorMessage?: string }> {
-  memoryBahanAjarFallback.items = items;
-  invalidateCachedResponse('bahan_ajar_published_internal');
+): Promise<{ persistedRemote: boolean; storageSource: 'bahan_bacaan_table' | 'workspace_bahan_bacaan' | 'disk'; errorMessage?: string }> {
+  const normalized = items.map(normalizeBahanBacaanOutput);
+  saveDiskBahanBacaan(normalized);
+  invalidateCachedResponse('bahan_bacaan_single_source');
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return { persistedRemote: false, errorMessage: 'Supabase belum dikonfigurasi.' };
+  if (!admin) {
+    return { persistedRemote: false, storageSource: 'disk', errorMessage: 'Supabase belum dikonfigurasi.' };
+  }
+
+  if (bahanBacaanTableAvailable !== false) {
+    const rows = normalized.map((it) => itemToBahanBacaanRow(it, actor.email));
+    if (rows.length > 0) {
+      const { error } = await admin.from('bahan_bacaan').upsert(rows, { onConflict: 'id' });
+      if (!error) {
+        bahanBacaanTableAvailable = true;
+        return { persistedRemote: true, storageSource: 'bahan_bacaan_table' };
+      }
+      if (isMissingRelationError(error)) {
+        bahanBacaanTableAvailable = false;
+      } else {
+        return { persistedRemote: false, storageSource: 'disk', errorMessage: error.message };
+      }
+    }
+  }
 
   const nowIso = new Date().toISOString();
   const { error } = await admin.from('curriculum_workspace_state').upsert(
     {
-      workspace_key: 'bahan_ajar_published',
+      workspace_key: 'bahan_bacaan',
       owner_email: actor.email || PRIMARY_OWNER_EMAILS[0],
       owner_group: PRIMARY_OWNER_GROUP,
-      revision_code: `BA-${Date.now()}`,
-      state_json: { items, updatedAt: nowIso },
+      revision_code: `BB-${Date.now()}`,
+      state_json: { items: normalized, updatedAt: nowIso },
       updated_by_email: actor.email || null,
       updated_at: nowIso,
     },
     { onConflict: 'workspace_key' },
   );
-  if (error) return { persistedRemote: false, errorMessage: error.message };
-  return { persistedRemote: true };
+  if (error) return { persistedRemote: false, storageSource: 'disk', errorMessage: error.message };
+  return { persistedRemote: true, storageSource: 'workspace_bahan_bacaan' };
 }
 
-app.get('/api/bahan-ajar/published', async (req, res) => {
-  const subject = String(req.query.subject || '').trim();
-  const className = String(req.query.className || '').trim();
-  const semester = String(req.query.semester || '').trim();
+async function upsertOneBahanBacaan(
+  item: ServerBahanAjarItem,
+  actor: { email?: string },
+): Promise<{ persistedRemote: boolean; storageSource: 'bahan_bacaan_table' | 'workspace_bahan_bacaan' | 'disk'; errorMessage?: string }> {
+  const normalized = normalizeBahanBacaanOutput(item);
+  const current = await readPublishedBahanAjar();
+  const updated = [normalized, ...current.filter((p) => p.id !== normalized.id)].slice(0, 500);
+  saveDiskBahanBacaan(updated);
+  invalidateCachedResponse('bahan_bacaan_single_source');
 
-  let list = await readPublishedBahanAjar();
-  if (subject) list = list.filter((p) => p.subjectName === subject);
-  if (className && className !== 'Semua Kelas') {
-    list = list.filter((p) => p.targetClass === 'Semua Kelas' || p.targetClass === className);
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return { persistedRemote: false, storageSource: 'disk', errorMessage: 'Supabase belum dikonfigurasi.' };
   }
-  if (semester) list = list.filter((p) => p.semester === semester);
-  res.json({ data: list });
+  if (bahanBacaanTableAvailable !== false) {
+    const { error } = await admin
+      .from('bahan_bacaan')
+      .upsert(itemToBahanBacaanRow(normalized, actor.email), { onConflict: 'id' });
+    if (!error) {
+      bahanBacaanTableAvailable = true;
+      return { persistedRemote: true, storageSource: 'bahan_bacaan_table' };
+    }
+    if (isMissingRelationError(error)) {
+      bahanBacaanTableAvailable = false;
+    } else {
+      return { persistedRemote: false, storageSource: 'disk', errorMessage: error.message };
+    }
+  }
+  return writePublishedBahanAjar(updated, actor);
+}
+
+async function removeOneBahanBacaan(
+  targetId: string,
+  actor: { email?: string },
+): Promise<{ deletedItem: ServerBahanAjarItem | null; persistedRemote: boolean }> {
+  const current = await readPublishedBahanAjar();
+  const target = current.find((p) => p.id === targetId) || null;
+  if (target) {
+    await deleteBahanBacaanBinary(target);
+  }
+  const remaining = current.filter((p) => p.id !== targetId);
+  saveDiskBahanBacaan(remaining);
+  invalidateCachedResponse('bahan_bacaan_single_source');
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) return { deletedItem: target, persistedRemote: false };
+
+  if (bahanBacaanTableAvailable !== false) {
+    const { error } = await admin.from('bahan_bacaan').delete().eq('id', targetId);
+    if (!error) {
+      bahanBacaanTableAvailable = true;
+      return { deletedItem: target, persistedRemote: true };
+    }
+    if (isMissingRelationError(error)) {
+      bahanBacaanTableAvailable = false;
+    }
+  }
+
+  const res = await writePublishedBahanAjar(remaining, actor);
+  return { deletedItem: target, persistedRemote: res.persistedRemote };
+}
+
+function filterBahanBacaanList(list: ServerBahanAjarItem[], query: Record<string, unknown>): ServerBahanAjarItem[] {
+  const subject = String(query.subject || '').trim();
+  const className = String(query.className || '').trim();
+  const semester = String(query.semester || '').trim();
+  const gradeLevel = String(query.gradeLevel || '').trim();
+
+  let out = list;
+  if (subject) out = out.filter((p) => p.subjectName === subject);
+  if (gradeLevel && gradeLevel !== 'Semua') {
+    out = out.filter((p) => !p.gradeLevel || p.gradeLevel === 'Semua' || p.gradeLevel === gradeLevel || p.bookGrade === gradeLevel);
+  }
+  if (className && className !== 'Semua Kelas') {
+    out = out.filter((p) => p.targetClass === 'Semua Kelas' || p.targetClass === className);
+  }
+  if (semester && semester !== 'Semua') {
+    out = out.filter((p) => p.semester === semester);
+  }
+  return out;
+}
+
+// Endpoint terpadu koleksi tunggal: /api/bahan-bacaan
+app.get('/api/bahan-bacaan', async (req, res) => {
+  const list = await readPublishedBahanAjar();
+  res.json({
+    data: filterBahanBacaanList(list, req.query as Record<string, unknown>),
+    collection: 'bahan_bacaan',
+  });
+});
+
+app.get('/api/bahan-bacaan/:id/download', async (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const list = await readPublishedBahanAjar();
+  const item = list.find((p) => p.id === targetId);
+  if (!item) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Buku bacaan tidak ditemukan.' });
+    return;
+  }
+
+  const binary = await readBahanBacaanBinary(item);
+  if (!binary) {
+    res.status(404).json({
+      error: 'FILE_NOT_FOUND',
+      message: 'File lampiran tidak ditemukan. Gunakan tombol Unduh PDF dari teks buku.',
+    });
+    return;
+  }
+
+  res.setHeader('Content-Type', binary.mimeType);
+  res.setHeader('Content-Disposition', `attachment; filename="${binary.fileName}"`);
+  res.setHeader('Content-Length', String(binary.buffer.length));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.send(binary.buffer);
+});
+
+app.get('/api/bahan-bacaan/:id', async (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const list = await readPublishedBahanAjar();
+  const item = list.find((p) => p.id === targetId);
+  if (!item) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Buku bacaan tidak ditemukan.' });
+    return;
+  }
+  res.json({ data: item, collection: 'bahan_bacaan' });
+});
+
+app.post('/api/bahan-bacaan', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!isTeacherOrStaffUser(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru, Wali Kelas, Waka, atau Admin sekolah yang dapat menambahkan bahan bacaan.',
+    });
+    return;
+  }
+
+  const uploadSchema = z.object({
+    id: z.string().min(2).max(180).optional(),
+    subjectName: z.string().min(2).max(120),
+    gradeLevel: z.enum(['X', 'XI', 'XII', 'Semua']).default('X'),
+    semester: z.enum(['Ganjil', 'Genap']).default('Ganjil'),
+    targetClass: z.string().min(1).max(40).default('Semua Kelas'),
+    chapterNumber: z.number().int().min(1).max(50).default(1),
+    chapterLabel: z.string().min(1).max(80).default('Bab 1'),
+    title: z.string().trim().min(2, 'Judul buku wajib diisi.').max(200),
+    summary: z.string().max(1500).default(''),
+    bodyText: z.string().max(40000).optional(),
+    academicYear: z.string().max(30).optional(),
+    estimatedMinutes: z.number().int().min(5).max(300).default(30),
+    fileUpload: z
+      .object({
+        name: z.string().min(1).max(200),
+        mimeType: z.string().max(120).optional(),
+        base64: z.string().min(1),
+      })
+      .optional(),
+  });
+
+  const parsed = uploadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Data bahan bacaan tidak valid.',
+    });
+    return;
+  }
+
+  const payload = parsed.data;
+  const itemId = payload.id || `bb-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+  let fileMeta: Partial<ServerBahanAjarItem> = {};
+
+  if (payload.fileUpload) {
+    const savedFile = await saveBahanBacaanBinary(itemId, payload.fileUpload);
+    if (!savedFile.ok) {
+      res.status(400).json({ error: 'FILE_ERROR', message: savedFile.message });
+      return;
+    }
+    fileMeta = {
+      fileName: savedFile.fileName,
+      fileMime: savedFile.fileMime,
+      fileSize: savedFile.fileSize,
+      fileStorageProvider: savedFile.fileStorageProvider,
+      fileStorageKey: savedFile.fileStorageKey,
+      hasDirectFile: true,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const bodySections = payload.bodyText?.trim()
+    ? payload.bodyText
+        .split(/\n{2,}/)
+        .map((b) => b.trim())
+        .filter(Boolean)
+        .map((blk, i) => ({ heading: `Bagian ${i + 1}`, body: blk }))
+    : fileMeta.fileName
+      ? [
+          {
+            heading: 'Berkas Bacaan Resmi',
+            body:
+              payload.summary.trim() ||
+              `File "${fileMeta.fileName}" siap dibaca dan diunduh langsung ke perangkat siswa tanpa perlu login Google Drive.`,
+          },
+        ]
+      : [];
+
+  const nextItem: ServerBahanAjarItem = {
+    id: itemId,
+    subjectName: payload.subjectName,
+    chapterNumber: payload.chapterNumber,
+    chapterLabel: payload.chapterLabel,
+    title: payload.title,
+    fase: payload.gradeLevel === 'X' ? 'Fase E' : payload.gradeLevel === 'Semua' ? 'Fase E–F' : 'Fase F',
+    semester: payload.semester,
+    estimatedMinutes: payload.estimatedMinutes,
+    learningObjectives: [],
+    summary:
+      payload.summary.trim() ||
+      (fileMeta.fileName ? `Dokumen bacaan ${fileMeta.fileName} untuk mata pelajaran ${payload.subjectName}.` : payload.title),
+    sections: bodySections,
+    keyConcepts: [],
+    reflectionQuestions: [],
+    practiceTask: '',
+    sourceLabel: fileMeta.fileName ? 'File Upload Guru' : 'Disusun Guru',
+    bookGrade: payload.gradeLevel === 'Semua' ? undefined : payload.gradeLevel,
+    gradeLevel: payload.gradeLevel,
+    targetClass: payload.targetClass,
+    academicYear: payload.academicYear || SCHOOL_INFO.defaultAcademicYear || '2026/2027',
+    publishedByName: user.fullName || `Guru ${payload.subjectName}`,
+    publishedByEmail: user.email,
+    publishedAt: nowIso,
+    updatedAt: nowIso,
+    ...fileMeta,
+  };
+
+  const saved = await upsertOneBahanBacaan(nextItem, { email: user.email });
+  res.status(201).json({
+    data: nextItem,
+    collection: 'bahan_bacaan',
+    persistedRemote: saved.persistedRemote,
+    storageSource: saved.storageSource,
+    message: `Buku "${nextItem.title}" tersimpan di koleksi tunggal bahan_bacaan dan otomatis tampil di Ruang Murid.`,
+  });
+});
+
+app.put('/api/bahan-bacaan/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!isTeacherOrStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat mengedit bahan bacaan.' });
+    return;
+  }
+
+  const targetId = String(req.params.id || '').trim();
+  const current = await readPublishedBahanAjar();
+  const existing = current.find((p) => p.id === targetId);
+  if (!existing) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Buku tidak ditemukan di koleksi bahan_bacaan.' });
+    return;
+  }
+
+  const patchSchema = z.object({
+    subjectName: z.string().min(2).max(120).optional(),
+    gradeLevel: z.enum(['X', 'XI', 'XII', 'Semua']).optional(),
+    semester: z.enum(['Ganjil', 'Genap']).optional(),
+    targetClass: z.string().min(1).max(40).optional(),
+    chapterNumber: z.number().int().min(1).max(50).optional(),
+    chapterLabel: z.string().min(1).max(80).optional(),
+    title: z.string().trim().min(2).max(200).optional(),
+    summary: z.string().max(1500).optional(),
+    bodyText: z.string().max(40000).optional(),
+    estimatedMinutes: z.number().int().min(5).max(300).optional(),
+    removeFile: z.boolean().optional(),
+    fileUpload: z
+      .object({
+        name: z.string().min(1).max(200),
+        mimeType: z.string().max(120).optional(),
+        base64: z.string().min(1),
+      })
+      .optional(),
+  });
+
+  const parsed = patchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Perubahan bahan bacaan tidak valid.',
+    });
+    return;
+  }
+
+  const p = parsed.data;
+  let nextFileMeta: Partial<ServerBahanAjarItem> = {
+    fileName: existing.fileName,
+    fileMime: existing.fileMime,
+    fileSize: existing.fileSize,
+    fileStorageProvider: existing.fileStorageProvider,
+    fileStorageKey: existing.fileStorageKey,
+    hasDirectFile: existing.hasDirectFile,
+  };
+
+  if (p.fileUpload) {
+    const savedFile = await saveBahanBacaanBinary(targetId, p.fileUpload);
+    if (!savedFile.ok) {
+      res.status(400).json({ error: 'FILE_ERROR', message: savedFile.message });
+      return;
+    }
+    // Hapus file lama supaya tidak ada duplikasi file di penyimpanan
+    await deleteBahanBacaanBinary(existing);
+    nextFileMeta = {
+      fileName: savedFile.fileName,
+      fileMime: savedFile.fileMime,
+      fileSize: savedFile.fileSize,
+      fileStorageProvider: savedFile.fileStorageProvider,
+      fileStorageKey: savedFile.fileStorageKey,
+      hasDirectFile: true,
+    };
+  } else if (p.removeFile) {
+    await deleteBahanBacaanBinary(existing);
+    nextFileMeta = {
+      fileName: undefined,
+      fileMime: undefined,
+      fileSize: undefined,
+      fileStorageProvider: undefined,
+      fileStorageKey: undefined,
+      hasDirectFile: false,
+    };
+  }
+
+  const updatedSections =
+    p.bodyText !== undefined
+      ? p.bodyText
+          .split(/\n{2,}/)
+          .map((b) => b.trim())
+          .filter(Boolean)
+          .map((blk, i) => {
+            const lines = blk.split('\n');
+            if (lines[0].startsWith('##')) {
+              return {
+                heading: lines[0].replace(/^#+\s*/, '').trim() || `Bagian ${i + 1}`,
+                body: lines.slice(1).join('\n').trim() || blk,
+              };
+            }
+            return { heading: existing.sections[i]?.heading || `Bagian ${i + 1}`, body: blk };
+          })
+      : existing.sections;
+
+  const updatedItem: ServerBahanAjarItem = {
+    ...existing,
+    subjectName: p.subjectName ?? existing.subjectName,
+    gradeLevel: p.gradeLevel ?? existing.gradeLevel,
+    bookGrade: p.gradeLevel === 'Semua' ? undefined : p.gradeLevel ?? existing.bookGrade,
+    semester: p.semester ?? existing.semester,
+    targetClass: p.targetClass ?? existing.targetClass,
+    chapterNumber: p.chapterNumber ?? existing.chapterNumber,
+    chapterLabel: p.chapterLabel ?? existing.chapterLabel,
+    title: p.title ?? existing.title,
+    summary: p.summary ?? existing.summary,
+    estimatedMinutes: p.estimatedMinutes ?? existing.estimatedMinutes,
+    sections: updatedSections,
+    updatedAt: new Date().toISOString(),
+    ...nextFileMeta,
+  };
+
+  const saved = await upsertOneBahanBacaan(updatedItem, { email: user.email });
+  res.json({
+    data: updatedItem,
+    collection: 'bahan_bacaan',
+    persistedRemote: saved.persistedRemote,
+    message: `Perubahan buku "${updatedItem.title}" tersimpan dan langsung terbarui di Ruang Murid.`,
+  });
+});
+
+app.delete('/api/bahan-bacaan/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!isTeacherOrStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat menghapus bahan bacaan.' });
+    return;
+  }
+  const targetId = String(req.params.id || '').trim();
+  const result = await removeOneBahanBacaan(targetId, { email: user.email });
+  res.json({
+    ok: true,
+    collection: 'bahan_bacaan',
+    message: result.deletedItem
+      ? `Buku "${result.deletedItem.title}" berhasil dihapus dari bahan_bacaan dan otomatis hilang dari Ruang Murid.`
+      : 'Buku telah dihapus dari koleksi bahan_bacaan.',
+  });
+});
+
+// Alias kompatibilitas endpoint lama — tetap mengarah ke koleksi tunggal bahan_bacaan
+app.get('/api/bahan-ajar/published', async (req, res) => {
+  const list = await readPublishedBahanAjar();
+  res.json({
+    data: filterBahanBacaanList(list, req.query as Record<string, unknown>),
+    collection: 'bahan_bacaan',
+  });
 });
 
 app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
@@ -10671,6 +11434,18 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
           'biologi_x_genap_bab7',
           'biologi_x_genap_bab8',
           'biologi_x_genap_bab9',
+          'biologi_xi_ganjil_bab1',
+          'biologi_xi_ganjil_bab2',
+          'biologi_xi_ganjil_bab3',
+          'biologi_xi_ganjil_bab4',
+          'biologi_xi_genap_bab5',
+          'biologi_xi_genap_bab6',
+          'biologi_xi_genap_bab7',
+          'biologi_xi_genap_bab8',
+          'biologi_xii_ganjil_bab1',
+          'biologi_xii_ganjil_bab2',
+          'biologi_xii_genap_bab3',
+          'biologi_xii_genap_bab4',
         ])
         .optional(),
       coverImage: z.string().max(500).optional(),
@@ -10800,35 +11575,27 @@ app.post('/api/bahan-ajar/publish', requireAuth, async (req, res) => {
     publishedAt: new Date().toISOString(),
   };
 
-  const current = await readPublishedBahanAjar();
-  const updated = [nextItem, ...current.filter((p) => p.id !== nextItem.id)].slice(0, 300);
-  const saveResult = await writePublishedBahanAjar(updated, { email: user.email });
+  const saveResult = await upsertOneBahanBacaan(nextItem, { email: user.email });
 
   res.status(201).json({
     data: nextItem,
+    collection: 'bahan_bacaan',
     persistedRemote: saveResult.persistedRemote,
     message: saveResult.persistedRemote
-      ? `Bahan ajar "${nextItem.title}" berhasil dipublikasikan ke Ruang Murid (tersinkron ke Supabase).`
-      : `Bahan ajar "${nextItem.title}" dipublikasikan di server aktif (cadangan sementara: ${saveResult.errorMessage || 'OK'}).`,
+      ? `Bahan bacaan "${nextItem.title}" berhasil disimpan di koleksi tunggal bahan_bacaan dan otomatis tampil di Ruang Murid.`
+      : `Bahan bacaan "${nextItem.title}" tersimpan di server aktif (cadangan sementara: ${saveResult.errorMessage || 'OK'}).`,
   });
 });
 
 app.delete('/api/bahan-ajar/published/:id', requireAuth, async (req, res) => {
   const user = req.authUser!;
-  const allowed =
-    isPrimaryOwnerEmail(user.email) ||
-    user.roles.some((r) => r !== 'murid');
-  if (!allowed) {
-    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat menarik publikasi bahan ajar.' });
+  if (!isTeacherOrStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat menghapus bahan bacaan.' });
     return;
   }
   const targetId = String(req.params.id || '').trim();
-  const current = await readPublishedBahanAjar();
-  await writePublishedBahanAjar(
-    current.filter((p) => p.id !== targetId),
-    { email: user.email },
-  );
-  res.json({ message: 'Publikasi bahan ajar telah ditarik dari Ruang Murid.' });
+  await removeOneBahanBacaan(targetId, { email: user.email });
+  res.json({ message: 'Bahan bacaan telah dihapus dari bahan_bacaan dan otomatis hilang dari Ruang Murid.' });
 });
 
 app.post('/api/bahan-ajar/submit-read', async (req, res) => {

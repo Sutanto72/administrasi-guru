@@ -33,7 +33,7 @@ type MuridTab =
 
 export function RuangMuridPage({ user, systemStatus, onOpenLogin }: RuangMuridPageProps) {
   const [tab, setTab] = useState<MuridTab>('bahan-ajar');
-  const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[6]);
+  const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[2]);
 
   const dbConnected = systemStatus?.supabase.status === 'Terhubung';
 

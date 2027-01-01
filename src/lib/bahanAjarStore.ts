@@ -6,82 +6,75 @@ import type {
   BahanAjarReadingRecord,
 } from './bahanAjarTypes';
 
-const DRAFT_KEY = 'sman2bb_bahan_ajar_drafts_v1';
-const LOCAL_PUBLISHED_KEY = 'sman2bb_bahan_ajar_published_v1';
+// Satu cache offline tunggal untuk koleksi bahan_bacaan (tanpa duplikasi draft/published terpisah)
+const BAHAN_BACAAN_CACHE_KEY = 'sman2bb_bahan_bacaan_v1';
 const LOCAL_READINGS_KEY = 'sman2bb_bahan_ajar_readings_v1';
 
-type DraftMap = Record<string, BahanAjarModule[]>;
+export function formatBahanBacaanFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
 
+export function getBahanBacaanDownloadUrl(id: string): string {
+  return `/api/bahan-bacaan/${encodeURIComponent(id)}/download`;
+}
+
+export async function fileToBase64Payload(file: File): Promise<{
+  name: string;
+  mimeType: string;
+  base64: string;
+}> {
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('Ukuran file maksimal 10 MB.');
+  }
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const idx = result.indexOf(',');
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'));
+    reader.readAsDataURL(file);
+  });
+  return {
+    name: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    base64,
+  };
+}
+
+// Helper kompatibilitas untuk daftar buku kurasi bawaan (read-only template dari kode aplikasi, bukan duplikasi DB)
 export function loadDraftBahanAjar(subjectName: string): BahanAjarModule[] {
-  const defaults = getDefaultBahanAjarModules(subjectName);
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      const saved = map[subjectName];
-      if (Array.isArray(saved) && saved.length > 0) {
-        if (
-          subjectName === 'Prakarya dan Kewirausahaan' ||
-          subjectName === 'Seni Budaya' ||
-          subjectName === 'Ekonomi'
-        ) {
-          const savedIds = new Set(saved.map((m) => m.id));
-          const missingBooks = defaults.filter((d) => d.bookField && !savedIds.has(d.id));
-          if (missingBooks.length > 0) {
-            const merged = [...missingBooks, ...saved];
-            map[subjectName] = merged;
-            localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
-            return merged;
-          }
-        }
-        return saved;
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return defaults;
-}
-
-export function saveDraftBahanAjar(subjectName: string, modules: BahanAjarModule[]): void {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    const map: DraftMap = raw ? (JSON.parse(raw) as DraftMap) : {};
-    map[subjectName] = modules;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
-  } catch {
-    // ignore quota errors
-  }
-}
-
-export function resetDraftBahanAjar(subjectName: string): BahanAjarModule[] {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      delete map[subjectName];
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
-    }
-  } catch {
-    // ignore
-  }
   return getDefaultBahanAjarModules(subjectName);
 }
 
-function loadLocalPublished(): BahanAjarPublishedItem[] {
+export function saveDraftBahanAjar(_subjectName: string, _modules: BahanAjarModule[]): void {
+  // Sengaja tidak menyimpan salinan draft ganda di localStorage; semua buku yang dikelola guru
+  // langsung tersimpan ke 1 koleksi tunggal bahan_bacaan di server/database.
+}
+
+export function resetDraftBahanAjar(subjectName: string): BahanAjarModule[] {
+  return getDefaultBahanAjarModules(subjectName);
+}
+
+function loadCachedBahanBacaan(): BahanAjarPublishedItem[] {
   try {
-    const raw = localStorage.getItem(LOCAL_PUBLISHED_KEY);
+    const raw = localStorage.getItem(BAHAN_BACAAN_CACHE_KEY);
     return raw ? (JSON.parse(raw) as BahanAjarPublishedItem[]) : [];
   } catch {
     return [];
   }
 }
 
-function saveLocalPublished(list: BahanAjarPublishedItem[]): void {
+function saveCachedBahanBacaan(list: BahanAjarPublishedItem[]): void {
   try {
-    localStorage.setItem(LOCAL_PUBLISHED_KEY, JSON.stringify(list));
+    // Hindari simpan data terlalu besar di localStorage
+    localStorage.setItem(BAHAN_BACAAN_CACHE_KEY, JSON.stringify(list.slice(0, 150)));
   } catch {
-    // ignore
+    // ignore quota errors
   }
 }
 
@@ -89,25 +82,87 @@ export async function fetchPublishedBahanAjar(params?: {
   subject?: string;
   className?: string;
   semester?: string;
+  gradeLevel?: string;
 }): Promise<{ data: BahanAjarPublishedItem[]; source: 'server' | 'local' }> {
   try {
     const qs = new URLSearchParams();
     if (params?.subject) qs.set('subject', params.subject);
     if (params?.className) qs.set('className', params.className);
     if (params?.semester) qs.set('semester', params.semester);
+    if (params?.gradeLevel) qs.set('gradeLevel', params.gradeLevel);
     const res = await apiFetch<{ data: BahanAjarPublishedItem[] }>(
-      `/api/bahan-ajar/published${qs.toString() ? `?${qs.toString()}` : ''}`,
+      `/api/bahan-bacaan${qs.toString() ? `?${qs.toString()}` : ''}`,
     );
-    return { data: res.data || [], source: 'server' };
+    const list = Array.isArray(res.data) ? res.data : [];
+    // Sinkronkan cache lokal hanya ketika mengambil seluruh koleksi tanpa filter agar tidak terpotong
+    if (!params?.subject && !params?.className && !params?.semester && !params?.gradeLevel) {
+      saveCachedBahanBacaan(list);
+    }
+    return { data: list, source: 'server' };
   } catch {
-    let local = loadLocalPublished();
+    let local = loadCachedBahanBacaan();
     if (params?.subject) local = local.filter((p) => p.subjectName === params.subject);
+    if (params?.gradeLevel && params.gradeLevel !== 'Semua') {
+      local = local.filter(
+        (p) => !p.gradeLevel || p.gradeLevel === 'Semua' || p.gradeLevel === params.gradeLevel,
+      );
+    }
     if (params?.className && params.className !== 'Semua Kelas') {
       local = local.filter((p) => p.targetClass === 'Semua Kelas' || p.targetClass === params.className);
     }
-    if (params?.semester) local = local.filter((p) => p.semester === params.semester);
+    if (params?.semester && params.semester !== 'Semua') {
+      local = local.filter((p) => p.semester === params.semester);
+    }
     return { data: local, source: 'local' };
   }
+}
+
+export interface UpsertBahanBacaanInput {
+  id?: string;
+  subjectName: string;
+  gradeLevel: 'X' | 'XI' | 'XII' | 'Semua';
+  semester: 'Ganjil' | 'Genap';
+  targetClass: string;
+  chapterNumber: number;
+  chapterLabel: string;
+  title: string;
+  summary: string;
+  bodyText?: string;
+  estimatedMinutes?: number;
+  removeFile?: boolean;
+  fileUpload?: {
+    name: string;
+    mimeType?: string;
+    base64: string;
+  };
+}
+
+export async function createBahanBacaan(
+  payload: UpsertBahanBacaanInput,
+): Promise<{ ok: boolean; data: BahanAjarPublishedItem; message: string }> {
+  const res = await apiFetch<{ data: BahanAjarPublishedItem; message: string }>('/api/bahan-bacaan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  const cached = loadCachedBahanBacaan().filter((p) => p.id !== res.data.id);
+  saveCachedBahanBacaan([res.data, ...cached]);
+  return { ok: true, data: res.data, message: res.message };
+}
+
+export async function updateBahanBacaan(
+  id: string,
+  payload: Partial<UpsertBahanBacaanInput>,
+): Promise<{ ok: boolean; data: BahanAjarPublishedItem; message: string }> {
+  const res = await apiFetch<{ data: BahanAjarPublishedItem; message: string }>(
+    `/api/bahan-bacaan/${encodeURIComponent(id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    },
+  );
+  const cached = loadCachedBahanBacaan().filter((p) => p.id !== res.data.id);
+  saveCachedBahanBacaan([res.data, ...cached]);
+  return { ok: true, data: res.data, message: res.message };
 }
 
 export async function publishBahanAjar(
@@ -118,9 +173,6 @@ export async function publishBahanAjar(
     publishedAt: new Date().toISOString(),
   };
 
-  const existing = loadLocalPublished().filter((p) => p.id !== fullItem.id);
-  saveLocalPublished([fullItem, ...existing]);
-
   try {
     const res = await apiFetch<{ data: BahanAjarPublishedItem; message: string }>(
       '/api/bahan-ajar/publish',
@@ -129,36 +181,58 @@ export async function publishBahanAjar(
         body: JSON.stringify({ item: fullItem }),
       },
     );
+    const savedItem = res.data || fullItem;
+    const existing = loadCachedBahanBacaan().filter((p) => p.id !== savedItem.id);
+    saveCachedBahanBacaan([savedItem, ...existing]);
     return {
       ok: true,
       source: 'server',
-      item: res.data || fullItem,
-      message: res.message || `Bahan ajar "${fullItem.title}" berhasil dipublikasikan ke Ruang Murid.`,
+      item: savedItem,
+      message:
+        res.message ||
+        `Buku "${savedItem.title}" tersimpan di koleksi tunggal bahan_bacaan dan otomatis tampil di Ruang Murid.`,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : '';
+    const msg = err instanceof Error ? err.message : 'Perlu login sebagai Guru/Admin untuk menyimpan ke database.';
     return {
-      ok: true,
+      ok: false,
       source: 'local',
       item: fullItem,
-      message: msg
-        ? `Tersimpan di perangkat ini untuk pratinjau (${msg}). Masuk sebagai akun Guru terhubung Supabase agar langsung tampil di semua HP siswa.`
-        : 'Bahan ajar dipublikasikan di perangkat ini. Masuk sebagai akun Guru terhubung Supabase agar tampil di semua perangkat siswa.',
+      message: msg,
     };
   }
 }
 
 export async function unpublishBahanAjar(id: string): Promise<{ ok: boolean; message: string }> {
-  const remaining = loadLocalPublished().filter((p) => p.id !== id);
-  saveLocalPublished(remaining);
   try {
-    const res = await apiFetch<{ message: string }>(`/api/bahan-ajar/published/${encodeURIComponent(id)}`, {
+    const res = await apiFetch<{ message: string }>(`/api/bahan-bacaan/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
-    return { ok: true, message: res.message || 'Publikasi bahan ajar berhasil ditarik dari Ruang Murid.' };
-  } catch {
-    return { ok: true, message: 'Publikasi lokal bahan ajar telah dihapus.' };
+    const remaining = loadCachedBahanBacaan().filter((p) => p.id !== id);
+    saveCachedBahanBacaan(remaining);
+    return {
+      ok: true,
+      message: res.message || 'Buku berhasil dihapus dari bahan_bacaan dan otomatis hilang dari Ruang Murid.',
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Gagal menghapus buku dari bahan_bacaan.';
+    return { ok: false, message: msg };
   }
+}
+
+export function triggerDirectFileDownload(item: {
+  id: string;
+  fileName?: string;
+  hasDirectFile?: boolean;
+}): void {
+  const url = getBahanBacaanDownloadUrl(item.id);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = item.fileName || 'bahan_bacaan';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function loadLocalReadings(): BahanAjarReadingRecord[] {

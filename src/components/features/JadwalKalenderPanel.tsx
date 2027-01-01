@@ -83,7 +83,7 @@ export function JadwalKalenderPanel({
   const [periodLabel, setPeriodLabel] = useState('1–2');
   const [startTime, setStartTime] = useState('07:15');
   const [endTime, setEndTime] = useState('08:45');
-  const [formSubject, setFormSubject] = useState(SUBJECT_NAMES[6]);
+  const [formSubject, setFormSubject] = useState(SUBJECT_NAMES[2]);
   const [formTeacher, setFormTeacher] = useState(user?.fullName || '');
   const [room, setRoom] = useState('');
 

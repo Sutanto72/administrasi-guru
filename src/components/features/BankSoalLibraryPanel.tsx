@@ -457,7 +457,7 @@ export function BankSoalLibraryPanel({
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>Daftar 27 Mapel Terisi</span>
+            <span>Daftar 23 Mapel Terisi</span>
           </button>
           <button
             type="button"
@@ -474,12 +474,12 @@ export function BankSoalLibraryPanel({
 
       {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
 
-      {/* MODE 1: DAFTAR SEMUA 27 MAPEL */}
+      {/* MODE 1: DAFTAR SEMUA 23 MAPEL */}
       {panelMode === 'semua-mapel' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-bold text-navy-900">Katalog Bank Soal Semua 27 Mata Pelajaran</h4>
+              <h4 className="text-sm font-bold text-navy-900">Katalog Bank Soal Semua 23 Mata Pelajaran</h4>
               <p className="text-xs text-slate-500">
                 Klik salah satu mata pelajaran untuk langsung membuka seluruh 8 paket soalnya (Kuis, Uji Kompetensi, Remedial, Pengayaan, UTS, UAS Ganjil, UAS Genap, Latihan TKA).
               </p>

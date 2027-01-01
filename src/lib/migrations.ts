@@ -8,10 +8,12 @@ import sql007 from '../../supabase/migrations/007_koordinasi_waka_dan_poin.sql?r
 import sql008 from '../../supabase/migrations/008_tatib_dan_pembinaan_berjenjang.sql?raw';
 import sql009 from '../../supabase/migrations/009_teacher_assignments_columns.sql?raw';
 import sql010 from '../../supabase/migrations/010_supabase_app_data_storage.sql?raw';
+import sql011 from '../../supabase/migrations/011_bahan_bacaan.sql?raw';
+import sql012 from '../../supabase/migrations/012_remove_four_religion_subjects.sql?raw';
 import { saveAs } from 'file-saver';
 
 export interface MigrationItem {
-  id: '001' | '002' | '003' | '004' | '005' | '006' | '007' | '008' | '009' | '010';
+  id: '001' | '002' | '003' | '004' | '005' | '006' | '007' | '008' | '009' | '010' | '011' | '012';
   file: string;
   title: string;
   desc: string;
@@ -38,7 +40,7 @@ export const SQL_MIGRATIONS: MigrationItem[] = [
     id: '003',
     file: '003_seed_reference.sql',
     title: 'Migrasi 003 — Data Referensi Resmi',
-    desc: 'Mengisi profil SMAN 2 Buay Bahuga, tahun ajaran 2026/2027, 30 rombel (X1–XII10), 27 mata pelajaran, 9 cabang OSN, dan ekskul inti tanpa data siswa fiktif.',
+    desc: 'Mengisi profil SMAN 2 Buay Bahuga, tahun ajaran 2026/2027, 30 rombel (X1–XII10), 23 mata pelajaran, 9 cabang OSN, dan ekskul inti tanpa data siswa fiktif.',
     sql: sql003,
   },
   {
@@ -86,9 +88,23 @@ export const SQL_MIGRATIONS: MigrationItem[] = [
   {
     id: '010',
     file: '010_supabase_app_data_storage.sql',
-    title: 'Migrasi 010 — Simpan Data Aplikasi & Laporan di Supabase (Baru)',
+    title: 'Migrasi 010 — Simpan Data Aplikasi & Laporan di Supabase',
     desc: 'Menambahkan tabel curriculum_workspace_state dan app_user_documents agar seluruh jadwal, pembagian tugas, kelas tambahan, serta laporan akun Dedi Sutanto, S.E. (d2m.kirana@gmail.com & dedisutanto72@guru.sma.belajar.id) tersimpan permanen di Supabase.',
     sql: sql010,
+  },
+  {
+    id: '011',
+    file: '011_bahan_bacaan.sql',
+    title: 'Migrasi 011 — Koleksi Tunggal Bahan Bacaan (Baru)',
+    desc: 'Membuat 1 tabel tunggal bahan_bacaan dan bucket penyimpanan file bahan_bacaan untuk Ruang Guru & Ruang Murid tanpa duplikasi. Murid hanya bisa melihat, membaca, dan mengunduh langsung.',
+    sql: sql011,
+  },
+  {
+    id: '012',
+    file: '012_remove_four_religion_subjects.sql',
+    title: 'Migrasi 012 — Hapus 4 Mapel Agama (Baru)',
+    desc: 'Menghapus Pendidikan Agama Kristen, Katolik, Buddha, dan Hindu dari tabel subjects sehingga tersisa 23 mata pelajaran (Pendidikan Agama Islam tetap utuh).',
+    sql: sql012,
     isNew: true,
   },
 ];
@@ -98,7 +114,7 @@ export const COMBINED_SQL_FILE = 'sman2_buay_bahuga_semua_migrasi.sql';
 export function getCombinedMigrationSql(): string {
   return [
     '-- =============================================================================',
-    '-- ADMINISTRASI GURU SMAN 2 BUAY BAHUGA — SQL GABUNGAN LENGKAP (001–010)',
+    '-- ADMINISTRASI GURU SMAN 2 BUAY BAHUGA — SQL GABUNGAN LENGKAP (001–012)',
     '-- Jalankan sekali di Supabase SQL Editor untuk membuat skema, RLS, & referensi.',
     '-- =============================================================================',
     '',
@@ -121,6 +137,10 @@ export function getCombinedMigrationSql(): string {
     sql009.trim(),
     '',
     sql010.trim(),
+    '',
+    sql011.trim(),
+    '',
+    sql012.trim(),
     '',
   ].join('\n');
 }

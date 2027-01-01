@@ -117,7 +117,7 @@ export function HomePage({ now, systemStatus, onNavigate }: HomePageProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-navy-950/15 to-transparent lg:bg-gradient-to-r lg:from-navy-900/55 lg:via-transparent lg:to-transparent" />
           <div className="absolute bottom-4 left-4 right-4 text-xs text-white">
             <p className="font-semibold">Kecamatan Buay Bahuga · Way Kanan, Lampung</p>
-            <p className="text-slate-200">30 Rombongan Belajar · 27 Mata Pelajaran</p>
+            <p className="text-slate-200">30 Rombongan Belajar · 23 Mata Pelajaran</p>
           </div>
         </div>
       </section>

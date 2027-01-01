@@ -186,7 +186,7 @@ export function getPresetMeta(presetId: BankSoalPresetId): BankSoalPresetMeta {
 
 /**
  * Menghasilkan paket soal siap pakai untuk mata pelajaran & jenis asesmen tertentu.
- * Semua 27 mata pelajaran × 8 paket memiliki soal nyata sesuai Kurikulum Merdeka.
+ * Semua 23 mata pelajaran × 8 paket memiliki soal nyata sesuai Kurikulum Merdeka.
  */
 export function buildDefaultPacketQuestions(
   subjectName: string,

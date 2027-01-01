@@ -87,7 +87,7 @@ export function RuangGuruPage({
 }: RuangGuruPageProps) {
   const [tab, setTab] = useState<GuruTab>('perangkat');
   const [unreadGuruAnnCount, setUnreadGuruAnnCount] = useState(0);
-  const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[6]);
+  const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[2]);
   const [selectedGrade, setSelectedGrade] = useState<'X' | 'XI' | 'XII'>('X');
   const [selectedClass, setSelectedClass] = useState('X1');
   const [selectedSemester, setSelectedSemester] = useState<'Ganjil' | 'Genap'>(() => SCHOOL_IDENTITY.defaultSemester);

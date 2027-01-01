@@ -48,10 +48,6 @@ export const CLASSROOMS_LIST: Array<{ name: string; grade_level: 'X' | 'XI' | 'X
 
 export const SUBJECTS_LIST = [
   'Pendidikan Agama Islam',
-  'Pendidikan Agama Kristen',
-  'Pendidikan Agama Katolik',
-  'Pendidikan Agama Buddha',
-  'Pendidikan Agama Hindu',
   'Pendidikan Pancasila/PKn',
   'Bahasa Indonesia',
   'Matematika Umum',

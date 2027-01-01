@@ -465,7 +465,7 @@ export function TugasKelompokLibraryPanel({
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>Daftar 27 Mapel Terisi</span>
+            <span>Daftar 23 Mapel Terisi</span>
           </button>
           <button
             type="button"
@@ -482,12 +482,12 @@ export function TugasKelompokLibraryPanel({
 
       {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
 
-      {/* MODE 1: KATALOG 27 MAPEL */}
+      {/* MODE 1: KATALOG 23 MAPEL */}
       {panelMode === 'semua-mapel' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
             <h4 className="text-sm font-bold text-navy-900">
-              Katalog Tugas Kelompok Seluruh 27 Mata Pelajaran
+              Katalog Tugas Kelompok Seluruh 23 Mata Pelajaran
             </h4>
             <p className="text-xs text-slate-500">
               Klik mata pelajaran untuk membuka panduan Tugas Proyek / Praktik dan Tugas Presentasi yang siap diterbitkan ke Ruang Murid.

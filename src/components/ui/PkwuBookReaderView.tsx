@@ -156,6 +156,14 @@ import biologiXBab4Cover from '../../assets/images/biologi_x_ganjil_bab4_virus_1
 import biologiXGenapBab6Cover from '../../assets/images/biologi_x_genap_bab6_protistafungi_1798719083118.jpg';
 import biologiXGenapBab7Cover from '../../assets/images/biologi_x_genap_bab7_plantaeanimalia_1798719083664.jpg';
 import biologiXGenapBab8Cover from '../../assets/images/biologi_x_genap_bab8_ekosistem_1798719083584.jpg';
+import biologiXiBab1Cover from '../../assets/images/biologi_xi_ganjil_bab1_sel_1798721279906.jpg';
+import biologiXiBab3Cover from '../../assets/images/biologi_xi_ganjil_bab3_tumbuhan_1798721279092.jpg';
+import biologiXiBab4Cover from '../../assets/images/biologi_xi_ganjil_bab4_manusia_1798721279700.jpg';
+import biologiXiGenapBab6Cover from '../../assets/images/biologi_xi_genap_bab6_mobilitas_1798721280233.jpg';
+import biologiXiiBab1Cover from '../../assets/images/biologi_xii_bab1_enzim_1798793127413.jpg';
+import biologiXiiBab2Cover from '../../assets/images/biologi_xii_bab2_genetika_1798793128044.jpg';
+import biologiXiiBab3Cover from '../../assets/images/biologi_xii_bab3_evolusi_1798793128517.jpg';
+import biologiXiiBab4Cover from '../../assets/images/biologi_xii_bab4_bioteknologi_1798793128612.jpg';
 import type {
   BahanAjarHppData,
   BahanAjarMarketingData,
@@ -310,6 +318,14 @@ const COVER_MAP: Partial<Record<PkwuCoverKey, string>> = {
   biologi_x_genap_bab6: biologiXGenapBab6Cover,
   biologi_x_genap_bab7: biologiXGenapBab7Cover,
   biologi_x_genap_bab8: biologiXGenapBab8Cover,
+  biologi_xi_ganjil_bab1: biologiXiBab1Cover,
+  biologi_xi_ganjil_bab3: biologiXiBab3Cover,
+  biologi_xi_ganjil_bab4: biologiXiBab4Cover,
+  biologi_xi_genap_bab6: biologiXiGenapBab6Cover,
+  biologi_xii_ganjil_bab1: biologiXiiBab1Cover,
+  biologi_xii_ganjil_bab2: biologiXiiBab2Cover,
+  biologi_xii_genap_bab3: biologiXiiBab3Cover,
+  biologi_xii_genap_bab4: biologiXiiBab4Cover,
 };
 
 export function getPkwuCoverSrc(
@@ -2463,6 +2479,297 @@ export function PkwuCoverImage({
             <text x="248" y="273" fill="#065f46">3R &amp; KOMPOS</text>
             <rect x="299" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
             <text x="343" y="273" fill="#075985">BIOTEK HIJAU</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_xi_ganjil_bab2') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-teal-950 to-sky-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXiBab2Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="50%" stopColor="#115e59" />
+              <stop offset="100%" stopColor="#0c4a6e" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXiBab2Bg)" />
+          <text x="200" y="24" fill="#99f6e4" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">MEMBRAN PLASMA &amp; TRANSPOR ZAT</text>
+          <text x="200" y="42" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7.6" fontWeight="700" textAnchor="middle">EKSTRASELULER (LUAR SEL)</text>
+          {/* Fosfolipid bilayer */}
+          <g>
+            {[24, 48, 72, 96, 120, 144, 212, 236, 260, 284, 308, 332, 356, 380].map((cx) => (
+              <g key={`top-${cx}`}>
+                <line x1={cx - 3} y1="108" x2={cx - 4} y2="138" stroke="#fde68a" strokeWidth="2.2" opacity="0.85" />
+                <line x1={cx + 3} y1="108" x2={cx + 4} y2="138" stroke="#fde68a" strokeWidth="2.2" opacity="0.85" />
+                <circle cx={cx} cy="102" r="8" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.2" />
+              </g>
+            ))}
+            {[24, 48, 72, 96, 120, 144, 212, 236, 260, 284, 308, 332, 356, 380].map((cx) => (
+              <g key={`bot-${cx}`}>
+                <line x1={cx - 3} y1="176" x2={cx - 4} y2="146" stroke="#fde68a" strokeWidth="2.2" opacity="0.85" />
+                <line x1={cx + 3} y1="176" x2={cx + 4} y2="146" stroke="#fde68a" strokeWidth="2.2" opacity="0.85" />
+                <circle cx={cx} cy="182" r="8" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.2" />
+              </g>
+            ))}
+          </g>
+          {/* Protein kanal (tengah) */}
+          <g transform="translate(178,142)">
+            <rect x="-24" y="-56" width="16" height="112" rx="8" fill="#a855f7" stroke="#e9d5ff" strokeWidth="1.5" />
+            <rect x="8" y="-56" width="16" height="112" rx="8" fill="#a855f7" stroke="#e9d5ff" strokeWidth="1.5" />
+            <line x1="0" y1="-74" x2="0" y2="70" stroke="#34d399" strokeWidth="3" strokeDasharray="4 3" />
+            <polygon points="-6,64 6,64 0,76" fill="#34d399" />
+            <circle cx="0" cy="-68" r="5.5" fill="#6ee7b7" />
+            <circle cx="0" cy="-12" r="5" fill="#6ee7b7" />
+            <circle cx="0" cy="34" r="5" fill="#6ee7b7" />
+          </g>
+          {/* Difusi sederhana kiri */}
+          <g transform="translate(84,142)">
+            <line x1="0" y1="-70" x2="0" y2="66" stroke="#fbbf24" strokeWidth="2.6" strokeDasharray="3 3" />
+            <polygon points="-5,60 5,60 0,72" fill="#fbbf24" />
+            <circle cx="-10" cy="-68" r="4.5" fill="#fde047" />
+            <circle cx="10" cy="-62" r="4" fill="#fde047" />
+            <text x="0" y="-79" fill="#fef08a" fontFamily="sans-serif" fontSize="7.5" fontWeight="800" textAnchor="middle">O₂ / CO₂</text>
+          </g>
+          {/* Pompa ion ATP kanan */}
+          <g transform="translate(320,142)">
+            <rect x="-20" y="-52" width="40" height="104" rx="14" fill="#f97316" opacity="0.92" stroke="#fed7aa" strokeWidth="1.6" />
+            <text x="0" y="-12" fill="#fff7ed" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">Na⁺/K⁺</text>
+            <text x="0" y="6" fill="#fef08a" fontFamily="sans-serif" fontSize="10" fontWeight="900" textAnchor="middle">ATP</text>
+            <text x="0" y="22" fill="#ffedd5" fontFamily="sans-serif" fontSize="6.8" fontWeight="700" textAnchor="middle">AKTIF</text>
+            <line x1="-10" y1="68" x2="-10" y2="-66" stroke="#fb7185" strokeWidth="2.5" />
+            <polygon points="-15,-60 -5,-60 -10,-72" fill="#fb7185" />
+          </g>
+          <text x="200" y="222" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7.6" fontWeight="700" textAnchor="middle">INTRASELULER (DALAM SEL)</text>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#2dd4bf" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="58" y="273" fill="#92400e">DIFUSI</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="153" y="273" fill="#065f46">OSMOSIS</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#f3e8ff" />
+            <text x="248" y="273" fill="#6b21a8">KANAL ION</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#ffedd5" />
+            <text x="343" y="273" fill="#9a3412">POMPA ATP</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_xi_genap_bab5') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXiBab5Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#1e1b4b" />
+              <stop offset="52%" stopColor="#0f172a" />
+              <stop offset="100%" stopColor="#064e3b" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXiBab5Bg)" />
+          <text x="200" y="25" fill="#6ee7b7" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">3 LAPIS SISTEM PERTAHANAN TUBUH</text>
+          {/* Perisai imun tengah */}
+          <g transform="translate(200,130)">
+            <path d="M0,-76 L62,-50 L54,24 Q30,68 0,84 Q-30,68 -54,24 L-62,-50 Z" fill="#0d9488" opacity="0.28" stroke="#5eead4" strokeWidth="2.8" />
+            <path d="M0,-58 L46,-38 L40,18 Q22,52 0,64 Q-22,52 -40,18 L-46,-38 Z" fill="#0f766e" opacity="0.55" stroke="#99f6e4" strokeWidth="1.6" />
+            {/* Simbol antibodi Y di tengah perisai */}
+            <path d="M0,32 L0,-6 M0,-6 L-22,-28 M0,-6 L22,-28" fill="none" stroke="#fde047" strokeWidth="6" strokeLinecap="round" />
+            <circle cx="-25" cy="-31" r="6" fill="#fb7185" />
+            <circle cx="25" cy="-31" r="6" fill="#fb7185" />
+          </g>
+          {/* Kiri: Nonspesifik */}
+          <g transform="translate(64,126)">
+            <rect x="-46" y="-44" width="92" height="88" rx="12" fill="#0f172a" opacity="0.88" stroke="#38bdf8" strokeWidth="1.8" />
+            <text x="0" y="-20" fill="#7dd3fc" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">GARIS 1 &amp; 2</text>
+            <text x="0" y="-3" fill="#e2e8f0" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">Kulit &amp; Mukus</text>
+            <text x="0" y="12" fill="#e2e8f0" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">Fagositosis</text>
+            <text x="0" y="27" fill="#6ee7b7" fontFamily="sans-serif" fontSize="7.6" fontWeight="600" textAnchor="middle">Inflamasi &amp; Demam</text>
+          </g>
+          {/* Kanan: Spesifik */}
+          <g transform="translate(336,126)">
+            <rect x="-46" y="-44" width="92" height="88" rx="12" fill="#0f172a" opacity="0.88" stroke="#fbbf24" strokeWidth="1.8" />
+            <text x="0" y="-20" fill="#fde68a" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">GARIS 3</text>
+            <text x="0" y="-3" fill="#e2e8f0" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">Limfosit B &amp; T</text>
+            <text x="0" y="12" fill="#e2e8f0" fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">Antibodi Spesifik</text>
+            <text x="0" y="27" fill="#a7f3d0" fontFamily="sans-serif" fontSize="7.6" fontWeight="600" textAnchor="middle">Vaksin &amp; Memori</text>
+          </g>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#34d399" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="58" y="273" fill="#075985">NONSPESIFIK</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="153" y="273" fill="#92400e">ANTIBODI</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="248" y="273" fill="#065f46">VAKSINASI</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="343" y="273" fill="#9f1239">AUTOIMUN</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_xi_genap_bab7') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-950 to-rose-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXiBab7Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#1e293b" />
+              <stop offset="50%" stopColor="#3b0764" />
+              <stop offset="100%" stopColor="#881337" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXiBab7Bg)" />
+          <text x="200" y="24" fill="#f5d0fe" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">POROS ENDOKRIN &amp; SIKLUS HORMON</text>
+          {/* Kiri: Poros Hipotalamus -> Hipofisis -> Gonad */}
+          <g transform="translate(86,128)">
+            <rect x="-64" y="-76" width="128" height="34" rx="10" fill="#7c3aed" stroke="#ddd6fe" strokeWidth="1.5" />
+            <text x="0" y="-61" fill="#ffffff" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">HIPOTALAMUS</text>
+            <text x="0" y="-49" fill="#ede9fe" fontFamily="sans-serif" fontSize="7.4" fontWeight="600" textAnchor="middle">Hormon GnRH</text>
+            <line x1="0" y1="-42" x2="0" y2="-20" stroke="#fde047" strokeWidth="2.4" />
+            <polygon points="-5,-24 5,-24 0,-16" fill="#fde047" />
+            <rect x="-64" y="-16" width="128" height="34" rx="10" fill="#0284c7" stroke="#bae6fd" strokeWidth="1.5" />
+            <text x="0" y="-1" fill="#ffffff" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">HIPOFISIS</text>
+            <text x="0" y="11" fill="#e0f2fe" fontFamily="sans-serif" fontSize="7.4" fontWeight="600" textAnchor="middle">FSH &amp; LH</text>
+            <line x1="0" y1="18" x2="0" y2="40" stroke="#fde047" strokeWidth="2.4" />
+            <polygon points="-5,36 5,36 0,44" fill="#fde047" />
+            <rect x="-64" y="44" width="128" height="34" rx="10" fill="#e11d48" stroke="#fecdd3" strokeWidth="1.5" />
+            <text x="0" y="59" fill="#ffffff" fontFamily="sans-serif" fontSize="8.5" fontWeight="800" textAnchor="middle">GONAD</text>
+            <text x="0" y="71" fill="#ffe4e6" fontFamily="sans-serif" fontSize="7" fontWeight="600" textAnchor="middle">Estrogen · Prog · Testo</text>
+          </g>
+          {/* Kanan: Grafik Siklus 28 Hari */}
+          <g transform="translate(280,132)">
+            <rect x="-98" y="-76" width="196" height="148" rx="12" fill="#0f172a" opacity="0.88" stroke="#f0abfc" strokeWidth="1.5" />
+            <text x="0" y="-58" fill="#f5d0fe" fontFamily="sans-serif" fontSize="8" fontWeight="800" textAnchor="middle">KURVA SIKLUS 28 HARI</text>
+            <line x1="-80" y1="44" x2="82" y2="44" stroke="#64748b" strokeWidth="1.4" />
+            <line x1="-80" y1="-44" x2="-80" y2="44" stroke="#64748b" strokeWidth="1.4" />
+            {/* Garis ovulasi hari 14 */}
+            <line x1="0" y1="-44" x2="0" y2="44" stroke="#fde047" strokeWidth="1.2" strokeDasharray="3 3" />
+            <text x="0" y="-46" fill="#fde047" fontFamily="sans-serif" fontSize="6.4" fontWeight="800" textAnchor="middle">OVULASI</text>
+            {/* Kurva LH */}
+            <path d="M-78,34 L-20,32 L-8,12 L0,-34 L10,20 L28,33 L78,35" fill="none" stroke="#facc15" strokeWidth="2.2" />
+            {/* Kurva Estrogen */}
+            <path d="M-78,30 Q-30,26 -10,-12 Q4,20 34,2 Q60,12 78,30" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
+            {/* Kurva Progesteron */}
+            <path d="M-78,40 L-2,38 Q30,-22 52,-12 Q68,6 78,38" fill="none" stroke="#fb7185" strokeWidth="2.2" />
+            <text x="-76" y="58" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7" fontWeight="700">H-1</text>
+            <text x="-6" y="58" fill="#fde047" fontFamily="sans-serif" fontSize="7" fontWeight="700">H-14</text>
+            <text x="64" y="58" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7" fontWeight="700">H-28</text>
+          </g>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#e879f9" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#f3e8ff" />
+            <text x="58" y="273" fill="#6b21a8">GnRH</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="153" y="273" fill="#075985">FSH &amp; LH</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#ffe4e6" />
+            <text x="248" y="273" fill="#9f1239">SIKLUS HAID</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="343" y="273" fill="#92400e">HOMEOSTASIS</text>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (coverKey === 'biologi_xi_genap_bab8') {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-950 to-amber-950 ${className}`}
+      >
+        <svg viewBox="0 0 400 300" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bioXiBab8Bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#064e3b" />
+              <stop offset="55%" stopColor="#134e4a" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#bioXiBab8Bg)" />
+          <text x="200" y="24" fill="#fde68a" fontFamily="sans-serif" fontSize="10" fontWeight="800" textAnchor="middle">SIKLUS TUMBUH KEMBANG MAKHLUK HIDUP</text>
+          {/* 3 Panel: Tumbuhan, Hewan, Manusia */}
+          {/* Panel 1: Tumbuhan */}
+          <g transform="translate(70,130)">
+            <rect x="-54" y="-76" width="108" height="148" rx="14" fill="#0f172a" opacity="0.82" stroke="#34d399" strokeWidth="1.8" />
+            <text x="0" y="-56" fill="#6ee7b7" fontFamily="sans-serif" fontSize="8.6" fontWeight="800" textAnchor="middle">TUMBUHAN</text>
+            {/* Tanah */}
+            <rect x="-40" y="18" width="80" height="8" rx="4" fill="#92400e" />
+            {/* Tahap biji -> kecambah -> tunas */}
+            <ellipse cx="-26" cy="14" rx="7" ry="5" fill="#d97706" />
+            <path d="M-2,18 L-2,-6 Q-12,-14 -14,-6 Q-8,-2 -2,-4 Q6,-16 10,-6 Q4,0 -2,-2" fill="#4ade80" stroke="#16a34a" strokeWidth="1.2" />
+            <path d="M24,18 L24,-34" stroke="#22c55e" strokeWidth="3.5" strokeLinecap="round" />
+            <ellipse cx="16" cy="-22" rx="10" ry="6" transform="rotate(-25 16 -22)" fill="#4ade80" />
+            <ellipse cx="32" cy="-26" rx="10" ry="6" transform="rotate(25 32 -26)" fill="#86efac" />
+            <text x="0" y="44" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7.4" fontWeight="700" textAnchor="middle">Epigeal &amp; Hipogeal</text>
+            <text x="0" y="57" fill="#6ee7b7" fontFamily="sans-serif" fontSize="7" fontWeight="600" textAnchor="middle">Auksin · Giberelin</text>
+          </g>
+          {/* Panel 2: Hewan */}
+          <g transform="translate(200,130)">
+            <rect x="-54" y="-76" width="108" height="148" rx="14" fill="#0f172a" opacity="0.82" stroke="#38bdf8" strokeWidth="1.8" />
+            <text x="0" y="-56" fill="#7dd3fc" fontFamily="sans-serif" fontSize="8.6" fontWeight="800" textAnchor="middle">HEWAN</text>
+            {/* Lingkaran siklus metamorfosis */}
+            <circle cx="0" cy="-6" r="30" fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeDasharray="4 3" />
+            <circle cx="0" cy="-36" r="8" fill="#fde047" />
+            <circle cx="30" cy="-6" r="8" fill="#4ade80" />
+            <circle cx="0" cy="24" r="8" fill="#a78bfa" />
+            <circle cx="-30" cy="-6" r="9" fill="#fb923c" />
+            <text x="0" y="46" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7.4" fontWeight="700" textAnchor="middle">Telur → Larva → Pupa</text>
+            <text x="0" y="58" fill="#7dd3fc" fontFamily="sans-serif" fontSize="7" fontWeight="600" textAnchor="middle">→ Imago (Dewasa)</text>
+          </g>
+          {/* Panel 3: Manusia */}
+          <g transform="translate(330,130)">
+            <rect x="-54" y="-76" width="108" height="148" rx="14" fill="#0f172a" opacity="0.82" stroke="#fbbf24" strokeWidth="1.8" />
+            <text x="0" y="-56" fill="#fde68a" fontFamily="sans-serif" fontSize="8.6" fontWeight="800" textAnchor="middle">MANUSIA</text>
+            {/* Siluet bertahap naik tinggi */}
+            <g fill="#fbbf24">
+              <circle cx="-26" cy="4" r="6" />
+              <rect x="-32" y="11" width="12" height="14" rx="5" />
+              <circle cx="-2" cy="-12" r="7.5" fill="#fcd34d" />
+              <rect x="-9" y="-3" width="14" height="28" rx="6" fill="#fcd34d" />
+              <circle cx="24" cy="-28" r="9" fill="#fef08a" />
+              <rect x="15" y="-17" width="18" height="42" rx="7" fill="#fef08a" />
+            </g>
+            <text x="0" y="46" fill="#cbd5e1" fontFamily="sans-serif" fontSize="7.4" fontWeight="700" textAnchor="middle">Bayi → Remaja</text>
+            <text x="0" y="58" fill="#fde68a" fontFamily="sans-serif" fontSize="7" fontWeight="600" textAnchor="middle">→ Dewasa → Lansia</text>
+          </g>
+          {/* Label bawah */}
+          <rect x="0" y="242" width="400" height="58" fill="#0f172a" />
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#fbbf24" strokeWidth="2.5" />
+          <g fontFamily="sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">
+            <rect x="14" y="258" width="88" height="22" rx="11" fill="#d1fae5" />
+            <text x="58" y="273" fill="#065f46">FITOHORMON</text>
+            <rect x="109" y="258" width="88" height="22" rx="11" fill="#e0f2fe" />
+            <text x="153" y="273" fill="#075985">METAMORFOSIS</text>
+            <rect x="204" y="258" width="88" height="22" rx="11" fill="#fef3c7" />
+            <text x="248" y="273" fill="#92400e">PUBERTAS</text>
+            <rect x="299" y="258" width="88" height="22" rx="11" fill="#f3e8ff" />
+            <text x="343" y="273" fill="#6b21a8">GEN &amp; NUTRISI</text>
           </g>
         </svg>
       </div>

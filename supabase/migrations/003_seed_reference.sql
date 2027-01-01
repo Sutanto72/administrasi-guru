@@ -1,7 +1,7 @@
 -- =============================================================================
 -- ADMINISTRASI GURU SMAN 2 BUAY BAHUGA
 -- Migrasi 003: Data Referensi Resmi Awal (BUKAN DATA SISWA/GURU FIKTIF)
--- Berisi: Profil sekolah, Tahun Ajaran 2026/2027, 30 Rombel, 27 Mata Pelajaran,
+-- Berisi: Profil sekolah, Tahun Ajaran 2026/2027, 30 Rombel, 23 Mata Pelajaran,
 -- 9 Cabang OSN, 4 Ekstrakurikuler Inti, dan Ambang Peringatan Alpa.
 -- =============================================================================
 
@@ -48,13 +48,9 @@ begin
   end if;
 end $$;
 
--- 27 Mata Pelajaran
+-- 23 Mata Pelajaran
 insert into public.subjects (code, name, category) values
   ('PAI', 'Pendidikan Agama Islam', 'Wajib'),
-  ('PAK', 'Pendidikan Agama Kristen', 'Wajib'),
-  ('PAKT', 'Pendidikan Agama Katolik', 'Wajib'),
-  ('PAB', 'Pendidikan Agama Buddha', 'Wajib'),
-  ('PAH', 'Pendidikan Agama Hindu', 'Wajib'),
   ('PPKN', 'Pendidikan Pancasila/PKn', 'Wajib'),
   ('BIN', 'Bahasa Indonesia', 'Wajib'),
   ('MTK', 'Matematika Umum', 'Wajib'),

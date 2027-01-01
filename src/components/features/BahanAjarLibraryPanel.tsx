@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   FileSpreadsheet,
   FileText,
   Globe,
@@ -17,6 +18,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
@@ -29,13 +31,18 @@ import {
   getBahanAjarSummaryStats,
 } from '../../lib/bahanAjarLibrary';
 import {
+  createBahanBacaan,
   fetchBahanAjarReadings,
   fetchPublishedBahanAjar,
+  fileToBase64Payload,
+  formatBahanBacaanFileSize,
   loadDraftBahanAjar,
   publishBahanAjar,
   resetDraftBahanAjar,
   saveDraftBahanAjar,
+  triggerDirectFileDownload,
   unpublishBahanAjar,
+  updateBahanBacaan,
 } from '../../lib/bahanAjarStore';
 import type {
   BahanAjarModule,
@@ -46,6 +53,7 @@ import type { AuthUser } from '../../types/app';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { PkwuBookReaderView, PkwuCoverImage } from '../ui/PkwuBookReaderView';
 import { BahanAjarImportPanel, type BahanAjarImportChannel } from './BahanAjarImportPanel';
+import { RuangMuridBahanAjarPanel } from './RuangMuridBahanAjarPanel';
 
 interface BahanAjarLibraryPanelProps {
   selectedSubject: string;
@@ -67,6 +75,7 @@ export function BahanAjarLibraryPanel({
   user,
 }: BahanAjarLibraryPanelProps) {
   const [panelMode, setPanelMode] = useState<PanelMode>('kelola');
+  const [previewAsStudent, setPreviewAsStudent] = useState(false);
   const [pkwuShelfGrade, setPkwuShelfGrade] = useState<'X' | 'XI' | 'XII'>(selectedGrade);
   const [pkwuShelfSemester, setPkwuShelfSemester] = useState<'Ganjil' | 'Genap'>(selectedSemester);
   const [modules, setModules] = useState<BahanAjarModule[]>(() =>
@@ -77,10 +86,23 @@ export function BahanAjarLibraryPanel({
   const [readings, setReadings] = useState<BahanAjarReadingRecord[]>([]);
   const [loadingReadings, setLoadingReadings] = useState(false);
 
-  // Publikasi ke Ruang Murid
+  // Publikasi / Koleksi Tunggal bahan_bacaan
   const [targetClass, setTargetClass] = useState<string>('Semua Kelas');
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [confirmUnpublishId, setConfirmUnpublishId] = useState<string | null>(null);
+
+  // Upload / Edit Buku File ke Koleksi Tunggal bahan_bacaan
+  const [showUploadForm, setShowUploadForm] = useState(false);
+  const [editingUploadId, setEditingUploadId] = useState<string | null>(null);
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadGrade, setUploadGrade] = useState<'X' | 'XI' | 'XII' | 'Semua'>(selectedGrade);
+  const [uploadSemester, setUploadSemester] = useState<'Ganjil' | 'Genap'>(selectedSemester);
+  const [uploadChapter, setUploadChapter] = useState('Bab 1');
+  const [uploadTargetClass, setUploadTargetClass] = useState('Semua Kelas');
+  const [uploadSummary, setUploadSummary] = useState('');
+  const [uploadBodyText, setUploadBodyText] = useState('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadSubmitting, setUploadSubmitting] = useState(false);
 
   // Panel impor otomatis
   const [importChannel, setImportChannel] = useState<BahanAjarImportChannel | null>(null);
@@ -320,12 +342,108 @@ export function BahanAjarLibraryPanel({
     }
   }
 
+  function openUploadNewForm() {
+    setShowForm(false);
+    setImportChannel(null);
+    setEditingUploadId(null);
+    setUploadTitle('');
+    setUploadGrade(selectedGrade);
+    setUploadSemester(selectedSemester);
+    setUploadChapter(`Bab ${subjectCollection.length + 1}`);
+    setUploadTargetClass(targetClass || 'Semua Kelas');
+    setUploadSummary('');
+    setUploadBodyText('');
+    setUploadFile(null);
+    setShowUploadForm(true);
+  }
+
+  function openUploadEditForm(item: BahanAjarPublishedItem) {
+    setShowForm(false);
+    setImportChannel(null);
+    setEditingUploadId(item.id);
+    setUploadTitle(item.title);
+    setUploadGrade(item.gradeLevel || 'X');
+    setUploadSemester(item.semester);
+    setUploadChapter(item.chapterLabel || 'Bab 1');
+    setUploadTargetClass(item.targetClass || 'Semua Kelas');
+    setUploadSummary(item.summary || '');
+    setUploadBodyText(
+      (item.sections || []).map((s) => (s.heading ? `## ${s.heading}\n${s.body}` : s.body)).join('\n\n'),
+    );
+    setUploadFile(null);
+    setShowUploadForm(true);
+  }
+
+  async function handleSubmitUploadForm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!uploadTitle.trim()) {
+      setNotice({ variant: 'warning', message: 'Judul buku/materi wajib diisi.' });
+      return;
+    }
+    if (!editingUploadId && !uploadFile && !uploadBodyText.trim()) {
+      setNotice({ variant: 'warning', message: 'Pilih file PDF/dokumen atau isi teks bacaan terlebih dahulu.' });
+      return;
+    }
+    setUploadSubmitting(true);
+    setNotice(null);
+    try {
+      const filePayload = uploadFile ? await fileToBase64Payload(uploadFile) : undefined;
+      if (editingUploadId) {
+        const res = await updateBahanBacaan(editingUploadId, {
+          subjectName: selectedSubject,
+          gradeLevel: uploadGrade,
+          semester: uploadSemester,
+          targetClass: uploadTargetClass,
+          chapterLabel: uploadChapter.trim() || 'Bab 1',
+          title: uploadTitle.trim(),
+          summary: uploadSummary.trim(),
+          bodyText: uploadBodyText.trim() || undefined,
+          fileUpload: filePayload,
+        });
+        await loadPublished();
+        setShowUploadForm(false);
+        setEditingUploadId(null);
+        setUploadFile(null);
+        setNotice({ variant: 'success', message: res.message });
+      } else {
+        const res = await createBahanBacaan({
+          subjectName: selectedSubject,
+          gradeLevel: uploadGrade,
+          semester: uploadSemester,
+          targetClass: uploadTargetClass,
+          chapterNumber: subjectCollection.length + 1,
+          chapterLabel: uploadChapter.trim() || 'Bab 1',
+          title: uploadTitle.trim(),
+          summary: uploadSummary.trim(),
+          bodyText: uploadBodyText.trim() || undefined,
+          fileUpload: filePayload,
+        });
+        await loadPublished();
+        setShowUploadForm(false);
+        setUploadFile(null);
+        setNotice({ variant: 'success', message: res.message });
+      }
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal menyimpan buku ke bahan_bacaan.',
+      });
+    } finally {
+      setUploadSubmitting(false);
+    }
+  }
+
   async function handleUnpublish(id: string) {
     const res = await unpublishBahanAjar(id);
     setConfirmUnpublishId(null);
     await loadPublished();
-    setNotice({ variant: 'info', message: res.message });
+    setNotice({ variant: res.ok ? 'info' : 'error', message: res.message });
   }
+
+  const subjectCollection = useMemo(
+    () => publishedList.filter((p) => p.subjectName === selectedSubject),
+    [publishedList, selectedSubject],
+  );
 
   async function handleSaveImportedModule(mod: BahanAjarModule, publishImmediately: boolean) {
     const next = [mod, ...modules];
@@ -383,6 +501,17 @@ export function BahanAjarLibraryPanel({
     );
   }
 
+  if (previewAsStudent) {
+    return (
+      <RuangMuridBahanAjarPanel
+        user={null}
+        selectedSubject={selectedSubject}
+        isTeacherPreview
+        onExitPreview={() => setPreviewAsStudent(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Header Ringkasan */}
@@ -391,16 +520,13 @@ export function BahanAjarLibraryPanel({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
               <BookOpen className="h-3.5 w-3.5" />
-              <span>Bahan Ajar &amp; Bacaan Siswa Siap Pakai</span>
+              <span>Koleksi Tunggal bahan_bacaan · Ruang Guru &amp; Ruang Murid</span>
             </div>
             <h3 className="text-base font-bold text-navy-900 sm:text-lg">
               {selectedSubject} — Kelas {selectedGrade} (Semester {selectedSemester})
             </h3>
             <p className="max-w-2xl text-xs text-slate-600">
-              Seluruh <strong>{stats.subjectCount} mata pelajaran</strong> sudah terisi{' '}
-              <strong>{stats.totalModules} modul bacaan lengkap</strong> ({stats.ganjilCount} Ganjil + {stats.genapCount} Genap)
-              lengkap dengan tujuan pembelajaran, glosarium, contoh kasus, refleksi, dan tugas mandiri. Guru tinggal klik{' '}
-              <strong>Publikasikan ke Ruang Murid</strong> atau tambah lewat <strong>Impor / Link / Foto</strong>.
+              Cukup <strong>1 penyimpanan tunggal</strong> (<code>bahan_bacaan</code>) tanpa duplikasi file. Upload, edit, atau hapus 1 buku di sini akan <strong>otomatis berubah di Ruang Murid</strong> dan langsung dapat diunduh siswa tanpa login Drive.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
@@ -410,11 +536,11 @@ export function BahanAjarLibraryPanel({
             </div>
             <div className="rounded-lg border border-blue-200 bg-white px-3 py-2">
               <p className="font-mono text-lg font-extrabold text-blue-700 tabular-nums">{stats.totalModules}</p>
-              <p className="text-[10px] font-semibold text-slate-600">Modul Siap Baca</p>
+              <p className="text-[10px] font-semibold text-slate-600">Buku Acuan</p>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2">
               <p className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">{publishedList.length}</p>
-              <p className="text-[10px] font-semibold text-slate-600">Dipublikasikan</p>
+              <p className="text-[10px] font-semibold text-slate-600">Di bahan_bacaan</p>
             </div>
           </div>
         </div>
@@ -438,7 +564,7 @@ export function BahanAjarLibraryPanel({
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>Daftar 27 Mapel Terisi</span>
+            <span>Daftar 23 Mapel Terisi</span>
           </button>
           <button
             type="button"
@@ -450,16 +576,24 @@ export function BahanAjarLibraryPanel({
             <Users className="h-3.5 w-3.5" />
             <span>Progres Baca &amp; Refleksi Siswa</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setPreviewAsStudent(true)}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-800 cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Lihat Sebagai Murid</span>
+          </button>
         </div>
       </div>
 
       {notice && <NoticeBanner variant={notice.variant} message={notice.message} />}
 
-      {/* MODE 1: KATALOG 27 MAPEL */}
+      {/* MODE 1: KATALOG 23 MAPEL */}
       {panelMode === 'semua-mapel' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-navy-900">Katalog Bahan Ajar Seluruh 27 Mata Pelajaran</h4>
+            <h4 className="text-sm font-bold text-navy-900">Katalog Bahan Ajar Seluruh 23 Mata Pelajaran</h4>
             <p className="text-xs text-slate-500">
               Klik mata pelajaran untuk membuka modul bacaan Semester Ganjil dan Genap yang sudah siap diterbitkan ke Ruang Murid.
             </p>
@@ -498,9 +632,9 @@ export function BahanAjarLibraryPanel({
                                   ? '18 buku bergambar (Kelas X–XII)'
                                   : subject === 'Fisika'
                                     ? '24 buku bergambar (Kelas X–XII)'
-                                    : subject === 'Biologi'
-                                      ? '9 buku bergambar (Kelas X)'
-                                      : '2 modul lengkap (Ganjil & Genap)'}
+                                      : subject === 'Biologi'
+                                        ? '21 buku bergambar (Kelas X–XII)'
+                                        : '2 modul lengkap (Ganjil & Genap)'}
                     </p>
                   </div>
                   <span
@@ -617,8 +751,17 @@ export function BahanAjarLibraryPanel({
               </button>
               <button
                 type="button"
+                onClick={openUploadNewForm}
+                className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload Buku / PDF</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setShowForm(false);
+                  setShowUploadForm(false);
                   setImportChannel((prev) => (prev === 'impor' ? null : 'impor'));
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
@@ -632,6 +775,7 @@ export function BahanAjarLibraryPanel({
                 type="button"
                 onClick={() => {
                   setShowForm(false);
+                  setShowUploadForm(false);
                   setImportChannel((prev) => (prev === 'link' ? null : 'link'));
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
@@ -645,6 +789,7 @@ export function BahanAjarLibraryPanel({
                 type="button"
                 onClick={() => {
                   setShowForm(false);
+                  setShowUploadForm(false);
                   setImportChannel((prev) => (prev === 'foto' ? null : 'foto'));
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
@@ -678,6 +823,256 @@ export function BahanAjarLibraryPanel({
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Form Upload / Edit Buku PDF ke Koleksi Tunggal bahan_bacaan */}
+          {showUploadForm && (
+            <form
+              onSubmit={handleSubmitUploadForm}
+              className="rounded-xl border-2 border-rose-200 bg-rose-50/40 p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-navy-900">
+                  {editingUploadId ? 'Edit Buku di bahan_bacaan' : 'Upload Buku / PDF Baru ke bahan_bacaan'} — {selectedSubject}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUploadForm(false);
+                    setEditingUploadId(null);
+                  }}
+                  className="rounded p-1 text-slate-500 hover:bg-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600">
+                File disimpan <strong>1 kali saja</strong> di koleksi <code>bahan_bacaan</code> dan otomatis muncul di Ruang Murid untuk langsung dibaca &amp; diunduh tanpa login Drive.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-5">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Judul Buku / Materi</label>
+                  <input
+                    value={uploadTitle}
+                    onChange={(e) => setUploadTitle(e.target.value)}
+                    placeholder="Contoh: Modul Sel & Transpor Membran (PDF)"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Kelas</label>
+                  <select
+                    value={uploadGrade}
+                    onChange={(e) => setUploadGrade(e.target.value as 'X' | 'XI' | 'XII' | 'Semua')}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="X">Kelas X</option>
+                    <option value="XI">Kelas XI</option>
+                    <option value="XII">Kelas XII</option>
+                    <option value="Semua">Semua Kelas</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Semester</label>
+                  <select
+                    value={uploadSemester}
+                    onChange={(e) => setUploadSemester(e.target.value as 'Ganjil' | 'Genap')}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Label Bab</label>
+                  <input
+                    value={uploadChapter}
+                    onChange={(e) => setUploadChapter(e.target.value)}
+                    placeholder="Bab 1"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Pilih File Buku (PDF, DOC/DOCX, PPT/PPTX, TXT, Gambar — maks 10 MB)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
+                    onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs file:mr-2 file:rounded file:border-0 file:bg-rose-600 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
+                  />
+                  {uploadFile && (
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                      Dipilih: {uploadFile.name} ({formatBahanBacaanFileSize(uploadFile.size)})
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Target Rombel</label>
+                  <select
+                    value={uploadTargetClass}
+                    onChange={(e) => setUploadTargetClass(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="Semua Kelas">Semua Kelas (X1–XII10)</option>
+                    {CLASSROOM_NAMES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Ringkasan Singkat</label>
+                <input
+                  value={uploadSummary}
+                  onChange={(e) => setUploadSummary(e.target.value)}
+                  placeholder="Penjelasan singkat isi buku untuk memudahkan siswa..."
+                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Isi Teks Tambahan (Opsional)</label>
+                <textarea
+                  rows={3}
+                  value={uploadBodyText}
+                  onChange={(e) => setUploadBodyText(e.target.value)}
+                  placeholder="Isi ringkas atau catatan guru yang tampil langsung saat siswa membuka buku..."
+                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUploadForm(false);
+                    setEditingUploadId(null);
+                  }}
+                  className="rounded-md border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={uploadSubmitting}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {uploadSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                  <span>{editingUploadId ? 'Simpan Perubahan' : 'Simpan ke bahan_bacaan'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Koleksi Tunggal bahan_bacaan yang Sedang Tayang di Ruang Murid */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+                  Koleksi Tersimpan di <code>bahan_bacaan</code> — {selectedSubject} ({subjectCollection.length} buku)
+                </h4>
+                <p className="text-[11px] text-emerald-800">
+                  Data di bawah ini <strong>langsung identik</strong> dengan yang tampil di Ruang Murid. Hapus di sini otomatis hilang di Ruang Murid.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadPublished()}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50 cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>Segarkan</span>
+              </button>
+            </div>
+            {subjectCollection.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-emerald-300 bg-white/70 px-3 py-3 text-xs text-slate-600">
+                Belum ada file atau buku khusus yang diunggah ke <code>bahan_bacaan</code> untuk {selectedSubject}. Klik <strong>Upload Buku / PDF</strong> atau pilih buku di bawah untuk langsung menyimpannya ke koleksi tunggal.
+              </p>
+            ) : (
+              <div className="grid gap-2 md:grid-cols-2">
+                {subjectCollection.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          Kelas {item.gradeLevel || item.bookGrade || 'Semua'}
+                        </span>
+                        <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                          {item.semester}
+                        </span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                          {item.chapterLabel}
+                        </span>
+                        {item.hasDirectFile && item.fileName && (
+                          <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            <FileText className="h-3 w-3" />
+                            <span>{formatBahanBacaanFileSize(item.fileSize) || 'File'}</span>
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-navy-900">{item.title}</p>
+                      <p className="line-clamp-1 text-[11px] text-slate-600">{item.summary}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-100 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.hasDirectFile) {
+                            triggerDirectFileDownload(item);
+                          } else {
+                            handleExportDoc('pdf', item);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Unduh</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openUploadEditForm(item)}
+                        className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      {confirmUnpublishId === item.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleUnpublish(item.id)}
+                            className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                          >
+                            Ya, Hapus
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnpublishId(null)}
+                            className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-600 cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmUnpublishId(item.id)}
+                          className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Panel Pembuat Otomatis */}
@@ -877,7 +1272,7 @@ export function BahanAjarLibraryPanel({
                                 : isFisikaShelf
                                   ? `Pilih 1 Buku per BAB — Fisika Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
                                   : isBiologiShelf
-                                    ? `Pilih 1 Buku per Topik — Biologi Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
+                                    ? `Pilih 1 Buku ${effectiveGrade === 'X' ? 'per Topik' : 'per BAB'} — Biologi Kelas ${effectiveGrade} Semester ${effectiveSemester} (Siap Publikasi)`
                                     : isEconShelf
                                 ? effectiveGrade === 'XI'
                                   ? `Pilih 1 Buku per Topik — Ekonomi Kelas XI Semester ${effectiveSemester} (Siap Publikasi)`

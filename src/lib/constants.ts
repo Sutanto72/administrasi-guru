@@ -49,10 +49,6 @@ export const CLASSROOM_NAMES: string[] = [
 
 export const SUBJECT_NAMES: string[] = [
   'Pendidikan Agama Islam',
-  'Pendidikan Agama Kristen',
-  'Pendidikan Agama Katolik',
-  'Pendidikan Agama Buddha',
-  'Pendidikan Agama Hindu',
   'Pendidikan Pancasila/PKn',
   'Bahasa Indonesia',
   'Matematika Umum',

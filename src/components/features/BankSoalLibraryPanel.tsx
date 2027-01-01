@@ -35,7 +35,6 @@ import {
   formatPacketForExport,
   getPresetMeta,
   isSemesterExamPreset,
-  isTokenProtectedExamPreset,
   TKA_REFERENCE_URL,
 } from '../../lib/bankSoalLibrary';
 import {
@@ -556,8 +555,12 @@ export function BankSoalLibraryPanel({
     }
   }
 
+  useEffect(() => {
+    setIssuedTokenInfo(null);
+  }, [presetId, selectedSubject]);
+
   async function handleIssueQuickToken() {
-    if (!tokenClass) return;
+    if (!tokenClass || presetId !== 'uts') return;
     setIssuingToken(true);
     setNotice(null);
     try {
@@ -1139,8 +1142,8 @@ export function BankSoalLibraryPanel({
               )}
             </div>
 
-            {/* Token Cepat untuk UTS / UAS Ganjil / UAS Genap */}
-            {isTokenProtectedExamPreset(presetId) && (
+            {/* Token 6 Digit: khusus UTS di sini; Ujian Semester Ganjil & Genap tetap diterbitkan Pengawas Ujian */}
+            {presetId === 'uts' && (
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
@@ -1181,6 +1184,17 @@ export function BankSoalLibraryPanel({
                     </span>
                   </div>
                 )}
+              </div>
+            )}
+
+            {isSemesterExamPreset(presetId) && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+                <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <p>
+                  <strong>Token Ujian Diterbitkan Pengawas:</strong> Untuk menjaga keamanan dan mencegah kesalahan jadwal, penerbitan token 6 digit{' '}
+                  <strong>{presetMeta.label}</strong> tidak dilakukan di Bank Soal Guru. Token tetap diterbitkan khusus oleh{' '}
+                  <strong>Pengawas Ujian</strong> melalui menu <strong>Ruang Pengawas Ujian</strong> saat jam ujian berlangsung.
+                </p>
               </div>
             )}
 

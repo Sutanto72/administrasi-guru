@@ -22,7 +22,13 @@ import { apiFetch } from '../../lib/api';
 import { useGoogleDrive } from '../../contexts/GoogleDriveContext';
 import { buildWhatsAppShareUrl } from '../../lib/exportShareBridge';
 import { MENU_THEMES } from '../../lib/menuColors';
-import { isDriveUnauthorizedError, uploadBlobToUserDrive } from '../../lib/googleDrive';
+import { isDriveUnauthorizedError, uploadBlobToCustomFolder, uploadBlobToUserDrive } from '../../lib/googleDrive';
+import {
+  clearPendingPanitiaDriveItem,
+  loadPendingPanitiaDriveQueue,
+  markSubmissionsDriveSynced,
+} from '../../lib/bankSoalStore';
+import { buildRowsExcelBlob, buildTablePdfBlob } from '../../lib/tableExports';
 import { resizeStampFileToDataUrl } from '../../lib/kartuPelajarGenerator';
 import {
   LOGO_LAMPUNG_DATA_URL,
@@ -104,6 +110,16 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
   const [confirmClearBerita, setConfirmClearBerita] = useState(false);
   const [confirmClearResults, setConfirmClearResults] = useState(false);
   const [deletingArchive, setDeletingArchive] = useState(false);
+  const [syncingGradesDrive, setSyncingGradesDrive] = useState(false);
+  const [driveSyncedClasses, setDriveSyncedClasses] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('sman2bb_panitia_drive_synced_classes_v1');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [pendingDriveCount, setPendingDriveCount] = useState<number>(() => loadPendingPanitiaDriveQueue().length);
 
   // Sekretaris: Form Tambah Jadwal
   const [schedForm, setSchedForm] = useState({
@@ -207,12 +223,19 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
         [...(res.results || []), ...localRes].forEach((r) => {
           if (r && r.id && !resMap.has(r.id)) resMap.set(r.id, r);
         });
+        const mergedResults = Array.from(resMap.values());
         setBeritaList(Array.from(baMap.values()));
-        setResultList(Array.from(resMap.values()));
+        setResultList(mergedResults);
+        try {
+          localStorage.setItem('sman2bb_panitia_results_device_v1', JSON.stringify(mergedResults.slice(0, 500)));
+        } catch {
+          // ignore quota
+        }
       } else {
         setBeritaList(localBa);
         setResultList(localRes);
       }
+      setPendingDriveCount(loadPendingPanitiaDriveQueue().length);
     } finally {
       setLoadingArchives(false);
     }
@@ -221,6 +244,111 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
   useEffect(() => {
     void refreshArchives();
   }, [user?.id, dbConnected]);
+
+  async function syncResultsToKetuaDrive(autoTriggered = false) {
+    if (syncingGradesDrive || resultList.length === 0) return;
+    setSyncingGradesDrive(true);
+    try {
+      const ok = driveConnected ? true : autoTriggered ? false : await connectDrive();
+      if (!ok) {
+        if (!autoTriggered) {
+          setNotice({
+            variant: 'warning',
+            message: 'Nilai tetap aman tersimpan di HP Ketua. Hubungkan Google Drive Ketua agar otomatis tersinkron ke folder resmi.',
+          });
+        }
+        return;
+      }
+
+      const sem = state.semester === 'Genap' ? 'Genap' : 'Ganjil';
+      const yr = state.academicYear || '2026/2027';
+      const folderName = `Nilai Ujian Semester ${sem} - Tahun Ajaran ${yr.replace(/\//g, '-')}`;
+
+      const byClass = new Map<string, ExamResultRecord[]>();
+      resultList.forEach((r) => {
+        const cls = r.className || 'Umum';
+        const arr = byClass.get(cls) || [];
+        arr.push(r);
+        byClass.set(cls, arr);
+      });
+
+      const uploadedClasses: string[] = [];
+      for (const [cls, rows] of byClass.entries()) {
+        const excelRows = rows.map((r, i) => ({
+          No: i + 1,
+          'No. Ujian': r.examNumber,
+          'Nama Siswa': r.studentName,
+          Kelas: r.className,
+          'Mata Pelajaran': r.subjectName,
+          'Guru Mapel': r.teacherName,
+          Nilai: r.score,
+          'Waktu Kirim': new Date(r.submittedAt).toLocaleString('id-ID'),
+        }));
+        const excelBlob = buildRowsExcelBlob(`Nilai ${cls}`, excelRows);
+        const safeYr = yr.replace(/[^0-9-]/g, '-');
+        const excelRes = await uploadBlobToCustomFolder({
+          blob: excelBlob,
+          fileName: `Rekap_Nilai_${sem}_${cls}_${safeYr}.xlsx`,
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          folderName,
+          description: `Rekap Excel Nilai Ujian Semester ${sem} Kelas ${cls} (${yr})`,
+        });
+
+        const pdfBlob = buildTablePdfBlob({
+          title: `Rekap Nilai Ujian Semester ${sem} — Kelas ${cls}`,
+          subtitle: `Tahun Ajaran ${yr} · Ketua Panitia: ${user?.fullName || state.officers.ketuaName}`,
+          head: ['No', 'No. Ujian', 'Nama Siswa', 'Mata Pelajaran', 'Guru Mapel', 'Nilai'],
+          body: rows.map((r, i) => [i + 1, r.examNumber, r.studentName, r.subjectName, r.teacherName, r.score]),
+        });
+        await uploadBlobToCustomFolder({
+          blob: pdfBlob,
+          fileName: `Rekap_Nilai_${sem}_${cls}_${safeYr}.pdf`,
+          mimeType: 'application/pdf',
+          folderName,
+          description: `Rekap PDF Nilai Ujian Semester ${sem} Kelas ${cls} (${yr})`,
+        });
+
+        clearPendingPanitiaDriveItem(sem, yr, cls);
+        const subIds = rows.map((r) => r.id).filter(Boolean);
+        await markSubmissionsDriveSynced({
+          submissionIds: subIds,
+          driveFileUrl: excelRes.webViewLink,
+        });
+        uploadedClasses.push(cls);
+      }
+
+      const merged = Array.from(new Set([...driveSyncedClasses, ...uploadedClasses]));
+      setDriveSyncedClasses(merged);
+      setPendingDriveCount(loadPendingPanitiaDriveQueue().length);
+      try {
+        localStorage.setItem('sman2bb_panitia_drive_synced_classes_v1', JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
+      setNotice({
+        variant: 'success',
+        message: `Rekap Excel & PDF untuk ${uploadedClasses.length} kelas otomatis tersimpan di Google Drive Ketua (folder: "${folderName}").`,
+      });
+    } catch (err) {
+      if (isDriveUnauthorizedError(err)) markUnauthorized();
+      if (!autoTriggered) {
+        setNotice({
+          variant: 'error',
+          message: err instanceof Error ? err.message : 'Gagal menyinkronkan nilai ke Google Drive Ketua.',
+        });
+      }
+    } finally {
+      setSyncingGradesDrive(false);
+    }
+  }
+
+  // Sinkron otomatis ke Google Drive Ketua begitu Drive terhubung & masih ada antrean nilai
+  useEffect(() => {
+    if (!driveConnected || resultList.length === 0) return;
+    if (loadPendingPanitiaDriveQueue().length > 0) {
+      void syncResultsToKetuaDrive(true);
+    }
+  }, [driveConnected, resultList.length]);
 
   function commit(next: ExamCommitteeState) {
     setState(next);
@@ -1209,9 +1337,31 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
           {/* Arsip Hasil Ujian otomatis per Guru Mapel */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-bold text-navy-900 uppercase tracking-wide">
-                Arsip Hasil Nilai Ujian — Terhubung Guru Mapel ({filteredResults.length})
-              </h4>
+              <div className="space-y-1">
+                <h4 className="font-bold text-navy-900 uppercase tracking-wide">
+                  Arsip Hasil Nilai Ujian — Terhubung Guru Mapel ({filteredResults.length})
+                </h4>
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                  <span className="rounded bg-sky-100 px-2 py-0.5 text-sky-800">
+                    Tersimpan di HP Ketua
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 ${
+                      driveConnected && pendingDriveCount === 0 && driveSyncedClasses.length > 0
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {driveConnected
+                      ? pendingDriveCount > 0
+                        ? `${pendingDriveCount} Antrean Drive`
+                        : driveSyncedClasses.length > 0
+                          ? `Tersimpan di Drive (${driveSyncedClasses.length} Kelas)`
+                          : 'Siap Sinkron Drive'
+                      : 'Menunggu Koneksi Drive Ketua'}
+                  </span>
+                </div>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={resultSubjectFilter}
@@ -1221,6 +1371,15 @@ export function KepanitiaanUjianPanel({ user, dbConnected }: KepanitiaanUjianPan
                   <option value="Semua">Semua Mata Pelajaran</option>
                   {resultSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
+                <button
+                  type="button"
+                  onClick={() => void syncResultsToKetuaDrive(false)}
+                  disabled={syncingGradesDrive || resultList.length === 0}
+                  className="inline-flex items-center gap-1 rounded border border-violet-300 bg-violet-50 px-2.5 py-1 font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-50 cursor-pointer"
+                >
+                  {syncingGradesDrive ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CloudUpload className="h-3.5 w-3.5" />}
+                  <span>{syncingGradesDrive ? 'Menyinkron...' : 'Sinkronkan Nilai ke Drive Ketua'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => exportRekapNilaiUjianExcel(filteredResults, resultSubjectFilter)}

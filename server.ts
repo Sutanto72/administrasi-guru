@@ -4111,6 +4111,10 @@ function isSemesterExamPreset(presetId?: string): boolean {
   return presetId === 'uas_ganjil' || presetId === 'uas_genap';
 }
 
+function isTokenProtectedExamPreset(presetId?: string): boolean {
+  return presetId === 'uts' || presetId === 'uas_ganjil' || presetId === 'uas_genap';
+}
+
 function packetTargetsClass(packet: ServerBankSoalPacket, className: string): boolean {
   if (!className || className === 'Semua Kelas') return true;
   if (Array.isArray(packet.targetClasses) && packet.targetClasses.length > 0) {
@@ -6141,22 +6145,35 @@ app.post('/api/exam-committee/result', async (req, res) => {
 });
 
 // -----------------------------------------------------------------------------
-// BANK SOAL SIAP PAKAI (PUBLIKASI KE RUANG MURID & PENILAIAN OTOMATIS SERVER)
-// Menggunakan curriculum_workspace_state (key='bank_soal_published') dan
-// app_user_documents (doc_type='bank_soal_submission') dari Migrasi 010.
+// BANK SOAL — SATU SUMBER TUNGGAL (`bank_soal`)
+// Mengutamakan tabel public.bank_soal, public.bank_soal_attempts, dan
+// public.bank_soal_submissions (Migrasi 013). Bila Migrasi 013 belum dijalankan,
+// otomatis fallback ke curriculum_workspace_state ('bank_soal') dan
+// app_user_documents tanpa duplikasi.
 // Kunci jawaban TIDAK PERNAH dikirim ke browser siswa sebelum submit.
 // -----------------------------------------------------------------------------
+interface ServerBankSoalStatement {
+  id: string;
+  text: string;
+  isTrue?: boolean;
+}
+
 interface ServerBankSoalQuestion {
   id: string;
   subjectName: string;
   type: 'PG' | 'Uraian';
+  questionFormat?: 'PG' | 'PG_KOMPLEKS' | 'PG_KATEGORI' | 'Uraian';
   difficulty: 'Mudah' | 'Sedang' | 'Sulit';
   topic: string;
   tpCode?: string;
   semesterTag?: 'Ganjil' | 'Genap' | 'Semua';
+  sourceScope?: 'buku' | 'nasional' | 'tka';
+  cognitiveLevel?: 'Pemahaman' | 'Aplikasi' | 'Penalaran';
   questionText: string;
   options?: Array<{ key: 'A' | 'B' | 'C' | 'D' | 'E'; text: string }>;
   correctAnswer?: 'A' | 'B' | 'C' | 'D' | 'E';
+  correctAnswers?: Array<'A' | 'B' | 'C' | 'D' | 'E'>;
+  statements?: ServerBankSoalStatement[];
   explanation?: string;
   rubric?: string;
   modelAnswer?: string;
@@ -6169,86 +6186,279 @@ interface ServerBankSoalPacket {
   subjectName: string;
   presetId: string;
   presetLabel: string;
+  status?: 'draft' | 'published';
   gradeLevel: string;
   targetClass: string;
   targetClasses?: string[];
   semester: 'Ganjil' | 'Genap';
   academicYear: string;
+  bookId: string;
+  bookTitle: string;
+  bookChapterLabel: string;
+  bookGradeLevel?: string;
+  bookSemester?: string;
   durationMinutes: number;
   kktp: number;
   instructions: string;
   showExplanationAfterSubmit: boolean;
+  requiresToken?: boolean;
   publishedByName: string;
   publishedByEmail?: string;
   publishedAt: string;
+  updatedAt?: string;
   questions: ServerBankSoalQuestion[];
+}
+
+interface ServerBankSoalAttempt {
+  id: string;
+  packetId: string;
+  studentKey: string;
+  studentName: string;
+  className: string;
+  nisn?: string;
+  examNumber?: string;
+  remainingSeconds: number;
+  totalSeconds: number;
+  status: 'in_progress' | 'paused' | 'submitted' | 'unlocked';
+  pgAnswers: Record<string, string>;
+  uraianAnswers: Record<string, string>;
+  complexAnswers: Record<string, string[]>;
+  kategoriAnswers: Record<string, Record<string, boolean>>;
+  flaggedIds: Record<string, boolean>;
+  pausedAt?: string;
+  lastSavedAt: string;
 }
 
 const memoryBankSoalFallback: {
   packets: ServerBankSoalPacket[];
+  attempts: Map<string, ServerBankSoalAttempt>;
   submissions: Array<Record<string, unknown>>;
 } = {
   packets: [],
+  attempts: new Map(),
   submissions: [],
 };
 
-async function readPublishedBankSoalPackets(): Promise<ServerBankSoalPacket[]> {
-  const cached = getCachedResponse<ServerBankSoalPacket[]>('bank_soal_published_internal');
+function buildServerStudentKey(params: {
+  className: string;
+  studentName: string;
+  nisn?: string;
+  examNumber?: string;
+  studentKey?: string;
+}): string {
+  if (params.studentKey && params.studentKey.trim()) return params.studentKey.trim().toLowerCase();
+  const no = String(params.examNumber || params.nisn || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (no) return `id:${no}`;
+  const cls = String(params.className || '').trim().toLowerCase().replace(/\s+/g, '');
+  const name = String(params.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `name:${cls}:${name}`;
+}
+
+function mapDbRowToBankSoalPacket(row: Record<string, unknown>): ServerBankSoalPacket {
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    subjectName: String(row.subject_name || ''),
+    presetId: String(row.preset_id || 'kuis'),
+    presetLabel: String(row.preset_label || 'Quiz'),
+    status: row.status === 'published' ? 'published' : 'draft',
+    gradeLevel: String(row.grade_level || 'X'),
+    targetClass: String(row.target_class || 'Semua Kelas'),
+    targetClasses: Array.isArray(row.target_classes) ? (row.target_classes as string[]) : undefined,
+    semester: row.semester === 'Genap' ? 'Genap' : 'Ganjil',
+    academicYear: String(row.academic_year || '2026/2027'),
+    bookId: String(row.book_id || ''),
+    bookTitle: String(row.book_title || ''),
+    bookChapterLabel: String(row.book_chapter_label || 'Bab 1'),
+    bookGradeLevel: row.book_grade_level ? String(row.book_grade_level) : undefined,
+    bookSemester: row.book_semester ? String(row.book_semester) : undefined,
+    durationMinutes: Number(row.duration_minutes || 15),
+    kktp: Number(row.kktp || 75),
+    instructions: String(row.instructions || ''),
+    showExplanationAfterSubmit: row.show_explanation_after_submit !== false,
+    requiresToken: Boolean(row.requires_token || isTokenProtectedExamPreset(String(row.preset_id || ''))),
+    publishedByName: String(row.published_by_name || row.created_by_name || 'Guru'),
+    publishedByEmail: row.published_by_email ? String(row.published_by_email) : row.created_by_email ? String(row.created_by_email) : undefined,
+    publishedAt: String(row.published_at || ''),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+    questions: Array.isArray(row.questions_json) ? (row.questions_json as ServerBankSoalQuestion[]) : [],
+  };
+}
+
+async function readAllBankSoalPackets(): Promise<ServerBankSoalPacket[]> {
+  const cached = getCachedResponse<ServerBankSoalPacket[]>('bank_soal_single_source');
   if (cached) return cached;
 
   const admin = createSupabaseAdminClient();
   if (!admin) return memoryBankSoalFallback.packets;
 
-  const { data, error } = await admin
-    .from('curriculum_workspace_state')
-    .select('state_json')
-    .eq('workspace_key', 'bank_soal_published')
-    .maybeSingle();
-
-  if (error || !data?.state_json) {
-    return memoryBankSoalFallback.packets;
+  // 1) Utamakan tabel tunggal public.bank_soal (Migrasi 013)
+  try {
+    const { data, error } = await admin
+      .from('bank_soal')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(300);
+    if (!error && Array.isArray(data)) {
+      const packets = data.map((row) => mapDbRowToBankSoalPacket(row as Record<string, unknown>));
+      if (packets.length > 0) {
+        setCachedResponse('bank_soal_single_source', packets, 8_000);
+        return packets;
+      }
+    }
+  } catch {
+    // Fallback ke workspace_state sebelum Migrasi 013 dijalankan
   }
 
-  const stateJson = data.state_json as { packets?: ServerBankSoalPacket[] };
-  const packets = Array.isArray(stateJson.packets) ? stateJson.packets : [];
-  setCachedResponse('bank_soal_published_internal', packets, 10_000);
-  return packets;
+  // 2) Fallback satu key curriculum_workspace_state ('bank_soal', migrasi otomatis dari 'bank_soal_published')
+  for (const key of ['bank_soal', 'bank_soal_published']) {
+    const { data, error } = await admin
+      .from('curriculum_workspace_state')
+      .select('state_json')
+      .eq('workspace_key', key)
+      .maybeSingle();
+    if (!error && data?.state_json) {
+      const stateJson = data.state_json as { packets?: ServerBankSoalPacket[] };
+      const packets = (Array.isArray(stateJson.packets) ? stateJson.packets : []).map((p) => ({
+        ...p,
+        status: (p.status || 'published') as 'draft' | 'published',
+        bookId: p.bookId || `legacy-${p.subjectName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        bookTitle: p.bookTitle || `Buku Bacaan ${p.subjectName}`,
+        bookChapterLabel: p.bookChapterLabel || 'Bab 1',
+        requiresToken: isTokenProtectedExamPreset(p.presetId),
+      }));
+      setCachedResponse('bank_soal_single_source', packets, 8_000);
+      return packets;
+    }
+  }
+
+  return memoryBankSoalFallback.packets;
 }
 
-async function writePublishedBankSoalPackets(
-  packets: ServerBankSoalPacket[],
-  actor: { id?: string; email?: string },
-): Promise<{ persistedRemote: boolean; errorMessage?: string }> {
-  memoryBankSoalFallback.packets = packets;
-  invalidateCachedResponse('bank_soal_published_internal');
+async function readPublishedBankSoalPackets(): Promise<ServerBankSoalPacket[]> {
+  const all = await readAllBankSoalPackets();
+  return all.filter((p) => (p.status || 'published') === 'published');
+}
+
+async function upsertSingleBankSoalPacket(
+  packet: ServerBankSoalPacket,
+  actor: { id?: string; email?: string; fullName?: string },
+): Promise<{ persistedRemote: boolean; storageSource: 'bank_soal_table' | 'workspace_bank_soal' | 'memory'; errorMessage?: string }> {
+  const normalized: ServerBankSoalPacket = {
+    ...packet,
+    status: packet.status === 'published' ? 'published' : 'draft',
+    requiresToken: isTokenProtectedExamPreset(packet.presetId),
+    updatedAt: new Date().toISOString(),
+  };
+  memoryBankSoalFallback.packets = [
+    normalized,
+    ...memoryBankSoalFallback.packets.filter((p) => p.id !== normalized.id),
+  ].slice(0, 300);
+  invalidateCachedResponse('bank_soal_single_source');
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return { persistedRemote: false, errorMessage: 'Supabase belum dikonfigurasi.' };
+  if (!admin) return { persistedRemote: false, storageSource: 'memory', errorMessage: 'Supabase belum dikonfigurasi.' };
 
+  // 1) Utamakan public.bank_soal (Migrasi 013)
+  try {
+    const { error } = await admin.from('bank_soal').upsert(
+      {
+        id: normalized.id,
+        title: normalized.title,
+        subject_name: normalized.subjectName,
+        preset_id: normalized.presetId,
+        preset_label: normalized.presetLabel,
+        status: normalized.status,
+        grade_level: normalized.gradeLevel,
+        target_class: normalized.targetClass,
+        target_classes: normalized.targetClasses || [],
+        semester: normalized.semester,
+        academic_year: normalized.academicYear,
+        book_id: normalized.bookId,
+        book_title: normalized.bookTitle,
+        book_chapter_label: normalized.bookChapterLabel,
+        book_grade_level: normalized.bookGradeLevel || normalized.gradeLevel,
+        book_semester: normalized.bookSemester || normalized.semester,
+        duration_minutes: normalized.durationMinutes,
+        kktp: normalized.kktp,
+        instructions: normalized.instructions,
+        show_explanation_after_submit: normalized.showExplanationAfterSubmit,
+        requires_token: normalized.requiresToken,
+        questions_json: normalized.questions,
+        created_by_name: normalized.publishedByName || actor.fullName || 'Guru',
+        created_by_email: actor.email || normalized.publishedByEmail || null,
+        published_by_name: normalized.status === 'published' ? normalized.publishedByName || actor.fullName || 'Guru' : null,
+        published_by_email: normalized.status === 'published' ? actor.email || normalized.publishedByEmail || null : null,
+        published_at: normalized.status === 'published' ? normalized.publishedAt || normalized.updatedAt : null,
+        updated_at: normalized.updatedAt,
+      },
+      { onConflict: 'id' },
+    );
+    if (!error) {
+      return { persistedRemote: true, storageSource: 'bank_soal_table' };
+    }
+  } catch {
+    // fallback ke workspace_state
+  }
+
+  // 2) Fallback curriculum_workspace_state ('bank_soal')
+  const current = await readAllBankSoalPackets();
+  const updated = [normalized, ...current.filter((p) => p.id !== normalized.id)].slice(0, 300);
   const nowIso = new Date().toISOString();
   const { error } = await admin.from('curriculum_workspace_state').upsert(
     {
-      workspace_key: 'bank_soal_published',
+      workspace_key: 'bank_soal',
       owner_email: actor.email || PRIMARY_OWNER_EMAILS[0],
       owner_group: PRIMARY_OWNER_GROUP,
       revision_code: `BS-${Date.now()}`,
-      state_json: { packets, updatedAt: nowIso },
+      state_json: { packets: updated, updatedAt: nowIso },
       updated_by_email: actor.email || null,
       updated_at: nowIso,
     },
     { onConflict: 'workspace_key' },
   );
+  if (error) return { persistedRemote: false, storageSource: 'memory', errorMessage: error.message };
+  return { persistedRemote: true, storageSource: 'workspace_bank_soal' };
+}
 
-  if (error) {
-    return { persistedRemote: false, errorMessage: error.message };
+async function removeBankSoalPacketById(
+  targetId: string,
+  actor: { email?: string },
+): Promise<boolean> {
+  memoryBankSoalFallback.packets = memoryBankSoalFallback.packets.filter((p) => p.id !== targetId);
+  invalidateCachedResponse('bank_soal_single_source');
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) return true;
+
+  try {
+    const { error } = await admin.from('bank_soal').delete().eq('id', targetId);
+    if (!error) return true;
+  } catch {
+    // fallback
   }
-  return { persistedRemote: true };
+
+  const current = await readAllBankSoalPackets();
+  const updated = current.filter((p) => p.id !== targetId);
+  await admin.from('curriculum_workspace_state').upsert(
+    {
+      workspace_key: 'bank_soal',
+      owner_email: actor.email || PRIMARY_OWNER_EMAILS[0],
+      owner_group: PRIMARY_OWNER_GROUP,
+      revision_code: `BS-${Date.now()}`,
+      state_json: { packets: updated, updatedAt: new Date().toISOString() },
+      updated_by_email: actor.email || null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'workspace_key' },
+  );
+  return true;
 }
 
 function stripBankSoalKeys(packet: ServerBankSoalPacket, options?: { hideQuestions?: boolean }) {
   const pgCount = packet.questions.filter((q) => q.type === 'PG').length;
   const uraianCount = packet.questions.filter((q) => q.type === 'Uraian').length;
-  const requiresToken = isSemesterExamPreset(packet.presetId);
+  const requiresToken = isTokenProtectedExamPreset(packet.presetId);
   const omitQuestions = Boolean(options?.hideQuestions && requiresToken);
   return {
     id: packet.id,
@@ -6256,17 +6466,24 @@ function stripBankSoalKeys(packet: ServerBankSoalPacket, options?: { hideQuestio
     subjectName: packet.subjectName,
     presetId: packet.presetId,
     presetLabel: packet.presetLabel,
+    status: packet.status || 'published',
     gradeLevel: packet.gradeLevel,
     targetClass: packet.targetClass,
     targetClasses: packet.targetClasses,
     semester: packet.semester,
     academicYear: packet.academicYear,
+    bookId: packet.bookId,
+    bookTitle: packet.bookTitle,
+    bookChapterLabel: packet.bookChapterLabel,
+    bookGradeLevel: packet.bookGradeLevel,
+    bookSemester: packet.bookSemester,
     durationMinutes: packet.durationMinutes,
     kktp: packet.kktp,
     instructions: packet.instructions,
     showExplanationAfterSubmit: packet.showExplanationAfterSubmit,
     publishedByName: packet.publishedByName,
     publishedAt: packet.publishedAt,
+    updatedAt: packet.updatedAt,
     questionCount: packet.questions.length,
     pgCount,
     uraianCount,
@@ -6277,71 +6494,220 @@ function stripBankSoalKeys(packet: ServerBankSoalPacket, options?: { hideQuestio
           id: q.id,
           subjectName: q.subjectName,
           type: q.type,
+          questionFormat: q.questionFormat || (q.type === 'Uraian' ? 'Uraian' : 'PG'),
           difficulty: q.difficulty,
           topic: q.topic,
           tpCode: q.tpCode,
+          sourceScope: q.sourceScope,
+          cognitiveLevel: q.cognitiveLevel,
           questionText: q.questionText,
           options: q.options,
+          statements: q.statements?.map((st) => ({ id: st.id, text: st.text })),
         })),
   };
 }
 
-async function hasCompletedSemesterExam(params: {
-  packetId: string;
-  className: string;
-  examNumber?: string;
-  studentName: string;
-}): Promise<boolean> {
-  const targetKeys = buildExamLockKeys(params);
-  if (targetKeys.some((k) => memoryCompletedExamLocks.has(k))) {
-    return true;
-  }
-
-  const normNo = String(params.examNumber || '').trim().toLowerCase().replace(/\s+/g, '');
-  const normCls = params.className.trim().toLowerCase();
-  const normName = params.studentName.trim().toLowerCase().replace(/\s+/g, ' ');
-
-  const matchesRecord = (rec: Record<string, unknown>) => {
-    if (String(rec.packetId || '') !== params.packetId) return false;
-    const recNo = String(rec.nisn || rec.examNumber || '').trim().toLowerCase().replace(/\s+/g, '');
-    const recCls = String(rec.className || '').trim().toLowerCase();
-    const recName = String(rec.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    if (normNo && recNo && normNo === recNo) return true;
-    if (normCls && normName && recCls === normCls && recName === normName) return true;
-    return false;
-  };
-
-  if (memoryBankSoalFallback.submissions.some(matchesRecord)) {
-    targetKeys.forEach((k) => memoryCompletedExamLocks.add(k));
-    return true;
-  }
+async function readAttemptFromStore(packetId: string, studentKey: string): Promise<ServerBankSoalAttempt | null> {
+  const mapKey = `${packetId}__${studentKey}`;
+  const mem = memoryBankSoalFallback.attempts.get(mapKey);
+  if (mem && (mem.status === 'in_progress' || mem.status === 'paused')) return mem;
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return false;
+  if (!admin) return null;
 
   try {
     const { data, error } = await admin
-      .from('app_user_documents')
-      .select('content_json')
-      .eq('doc_type', 'bank_soal_submission')
-      .order('updated_at', { ascending: false })
-      .limit(500);
-
-    if (error || !Array.isArray(data)) return false;
-    const found = data.some((row) =>
-      row.content_json && typeof row.content_json === 'object'
-        ? matchesRecord(row.content_json as Record<string, unknown>)
-        : false,
-    );
-    if (found) {
-      targetKeys.forEach((k) => memoryCompletedExamLocks.add(k));
+      .from('bank_soal_attempts')
+      .select('*')
+      .eq('packet_id', packetId)
+      .eq('student_key', studentKey)
+      .in('status', ['in_progress', 'paused'])
+      .maybeSingle();
+    if (!error && data) {
+      return {
+        id: String(data.id),
+        packetId: String(data.packet_id),
+        studentKey: String(data.student_key),
+        studentName: String(data.student_name),
+        className: String(data.class_name),
+        nisn: data.nisn ? String(data.nisn) : undefined,
+        examNumber: data.exam_number ? String(data.exam_number) : undefined,
+        remainingSeconds: Number(data.remaining_seconds || 0),
+        totalSeconds: Number(data.total_seconds || 0),
+        status: data.status === 'paused' ? 'paused' : 'in_progress',
+        pgAnswers: (data.pg_answers || {}) as Record<string, string>,
+        uraianAnswers: (data.uraian_answers || {}) as Record<string, string>,
+        complexAnswers: (data.complex_answers || {}) as Record<string, string[]>,
+        kategoriAnswers: (data.kategori_answers || {}) as Record<string, Record<string, boolean>>,
+        flaggedIds: (data.flagged_ids || {}) as Record<string, boolean>,
+        pausedAt: data.paused_at ? String(data.paused_at) : undefined,
+        lastSavedAt: String(data.last_saved_at || new Date().toISOString()),
+      };
     }
-    return found;
   } catch {
-    return false;
+    // fallback ke memory
+  }
+  return mem && (mem.status === 'in_progress' || mem.status === 'paused') ? mem : null;
+}
+
+async function saveAttemptToStore(attempt: ServerBankSoalAttempt): Promise<void> {
+  const mapKey = `${attempt.packetId}__${attempt.studentKey}`;
+  memoryBankSoalFallback.attempts.set(mapKey, attempt);
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
+  try {
+    await admin.from('bank_soal_attempts').upsert(
+      {
+        id: attempt.id || `att-${attempt.packetId}-${attempt.studentKey}`.slice(0, 180),
+        packet_id: attempt.packetId,
+        student_key: attempt.studentKey,
+        student_name: attempt.studentName,
+        class_name: attempt.className,
+        nisn: attempt.nisn || null,
+        exam_number: attempt.examNumber || null,
+        remaining_seconds: Math.max(0, Math.round(attempt.remainingSeconds)),
+        total_seconds: Math.max(0, Math.round(attempt.totalSeconds)),
+        status: attempt.status,
+        pg_answers: attempt.pgAnswers,
+        uraian_answers: attempt.uraianAnswers,
+        complex_answers: attempt.complexAnswers,
+        kategori_answers: attempt.kategoriAnswers,
+        flagged_ids: attempt.flaggedIds,
+        paused_at: attempt.status === 'paused' ? attempt.pausedAt || attempt.lastSavedAt : null,
+        last_saved_at: attempt.lastSavedAt,
+      },
+      { onConflict: 'packet_id,student_key' },
+    );
+  } catch {
+    // fallback tetap aman di memory & localStorage murid
   }
 }
 
+async function readAllSubmissionsRaw(): Promise<Array<Record<string, unknown>>> {
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    // 1) Utamakan public.bank_soal_submissions (Migrasi 013)
+    try {
+      const { data, error } = await admin
+        .from('bank_soal_submissions')
+        .select('*')
+        .order('submitted_at', { ascending: false })
+        .limit(500);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data.map((row) => {
+          const content = (row.content_json || {}) as Record<string, unknown>;
+          return {
+            ...content,
+            id: String(row.id),
+            packetId: String(row.packet_id),
+            studentKey: String(row.student_key),
+            isLocked: row.is_locked !== false,
+            unlockedAt: row.unlocked_at || undefined,
+            unlockedByName: row.unlocked_by_name || undefined,
+            deliveryStatus: {
+              sentToTeacher: row.sent_to_teacher !== false,
+              savedTeacherDevice: true,
+              sentToCommittee: Boolean(row.sent_to_committee),
+              savedCommitteeDevice: Boolean(row.sent_to_committee),
+              savedKetuaDrive: Boolean(row.drive_synced),
+              driveFileUrl: row.drive_file_url || undefined,
+              driveSyncedAt: row.drive_synced_at || undefined,
+            },
+          };
+        });
+      }
+    } catch {
+      // fallback ke app_user_documents
+    }
+
+    try {
+      const { data, error } = await admin
+        .from('app_user_documents')
+        .select('id, content_json, updated_at')
+        .eq('doc_type', 'bank_soal_submission')
+        .order('updated_at', { ascending: false })
+        .limit(500);
+      if (!error && Array.isArray(data)) {
+        return data.map((d) => {
+          const payload = (d.content_json || {}) as Record<string, unknown>;
+          return {
+            ...payload,
+            id: String(d.id),
+            isLocked: payload.isLocked !== false,
+          };
+        });
+      }
+    } catch {
+      // fallback
+    }
+  }
+  return memoryBankSoalFallback.submissions;
+}
+
+async function hasActiveSubmissionLock(params: {
+  packetId: string;
+  className: string;
+  examNumber?: string;
+  nisn?: string;
+  studentName: string;
+  studentKey?: string;
+}): Promise<{ isLocked: boolean; submission?: Record<string, unknown> }> {
+  const sKey = buildServerStudentKey(params);
+  const normNo = String(params.examNumber || params.nisn || '').trim().toLowerCase().replace(/\s+/g, '');
+  const normCls = params.className.trim().toLowerCase();
+  const normName = params.studentName.trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const allSubs = await readAllSubmissionsRaw();
+  const match = allSubs.find((rec) => {
+    if (String(rec.packetId || '') !== params.packetId) return false;
+    if (rec.isLocked === false) return false;
+    const recKey = String(rec.studentKey || '').trim().toLowerCase();
+    if (sKey && recKey && recKey === sKey) return true;
+    const recNo = String(rec.nisn || rec.examNumber || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (normNo && recNo && normNo === recNo) return true;
+    const recCls = String(rec.className || '').trim().toLowerCase();
+    const recName = String(rec.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return Boolean(normCls && normName && recCls === normCls && recName === normName);
+  });
+
+  if (match) {
+    return { isLocked: true, submission: match };
+  }
+  return { isLocked: false };
+}
+
+function isStaffUser(user?: AuthenticatedUser | null): boolean {
+  if (!user) return false;
+  return isPrimaryOwnerEmail(user.email) || user.roles.some((r) => r !== 'murid');
+}
+
+// 1) GET /api/bank-soal (Guru/Admin — SELURUH paket draf & dipublikasikan lengkap kunci)
+app.get('/api/bank-soal', requireAuth, async (req, res) => {
+  if (!isStaffUser(req.authUser)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya guru/staf yang dapat membuka seluruh koleksi bank_soal beserta kunci jawaban.',
+    });
+    return;
+  }
+  const subject = String(req.query.subject || '').trim();
+  const gradeLevel = String(req.query.gradeLevel || '').trim();
+  const semester = String(req.query.semester || '').trim();
+  const presetId = String(req.query.presetId || '').trim();
+
+  let list = await readAllBankSoalPackets();
+  if (subject) list = list.filter((p) => p.subjectName === subject);
+  if (gradeLevel && gradeLevel !== 'Semua') {
+    list = list.filter((p) => p.gradeLevel === gradeLevel || p.gradeLevel === 'Semua');
+  }
+  if (semester && semester !== 'Semua') list = list.filter((p) => p.semester === semester);
+  if (presetId) list = list.filter((p) => p.presetId === presetId);
+
+  res.json({ data: list, collection: 'bank_soal' });
+});
+
+// 2) GET /api/bank-soal/published (Murid — HANYA status 'published', kunci dibuang, soal UTS/UAS disembunyikan sampai token valid)
 app.get('/api/bank-soal/published', async (req, res) => {
   const subject = String(req.query.subject || '').trim();
   const className = String(req.query.className || '').trim();
@@ -6354,11 +6720,13 @@ app.get('/api/bank-soal/published', async (req, res) => {
   }
   if (presetId) list = list.filter((p) => p.presetId === presetId);
 
-  // Wajib buang kunci jawaban & pembahasan, serta sembunyikan butir soal Ujian Semester Ganjil/Genap sampai siswa memverifikasi token Pengawas
-  res.json({ data: list.map((p) => stripBankSoalKeys(p, { hideQuestions: true })) });
+  res.json({
+    data: list.map((p) => stripBankSoalKeys(p, { hideQuestions: true })),
+    collection: 'bank_soal',
+  });
 });
 
-// Daftar metadata Ujian Semester Ganjil/Genap (tanpa butir soal) untuk Ruang Ujian Semester Murid
+// 3) Daftar metadata Ujian Semester Ganjil/Genap (tanpa butir soal)
 app.get('/api/ujian-semester/packets', async (req, res) => {
   const className = String(req.query.className || '').trim();
   const semester = String(req.query.semester || '').trim();
@@ -6370,21 +6738,24 @@ app.get('/api/ujian-semester/packets', async (req, res) => {
   if (className && className !== 'Semua Kelas') {
     list = list.filter((p) => packetTargetsClass(p, className));
   }
-
   res.json({ data: list.map((p) => stripBankSoalKeys(p, { hideQuestions: true })) });
 });
 
-// Verifikasi token Pengawas & pembukaan Ruang Ujian Semester (sekali masuk/kerjakan, cek absensi & tanda tangan)
-app.post('/api/ujian-semester/verify-entry', async (req, res) => {
+// Shared helper verifikasi token 6 digit untuk UTS, UAS Ganjil, dan UAS Genap
+async function handleVerifyTokenEntry(
+  req: express.Request,
+  res: express.Response,
+  options: { semesterOnly: boolean },
+): Promise<void> {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
     .split(',')[0]
     .trim();
   const nowMs = Date.now();
   const tracker = examVerifyAttemptTracker.get(ip);
-  if (tracker && tracker.resetAt > nowMs && tracker.count >= 20) {
+  if (tracker && tracker.resetAt > nowMs && tracker.count >= 25) {
     res.status(429).json({
       error: 'TOO_MANY_ATTEMPTS',
-      message: 'Terlalu banyak percobaan token yang salah. Tunggu beberapa menit lalu minta token terbaru dari Pengawas Ujian.',
+      message: 'Terlalu banyak percobaan token yang salah. Tunggu beberapa menit lalu minta token terbaru dari Pengawas.',
     });
     return;
   }
@@ -6392,10 +6763,10 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
   const schema = z.object({
     packetId: z.string().min(1).max(180),
     studentName: z.string().trim().min(2, 'Nama lengkap siswa wajib diisi.').max(120),
-    examNumber: z.string().trim().min(1, 'Nomor Peserta Ujian / NISN wajib diisi.').max(50),
+    examNumber: z.string().trim().min(1, 'Nomor Peserta / NISN wajib diisi.').max(50),
     className: z.string().trim().min(1, 'Kelas wajib dipilih.').max(30),
     semester: z.enum(['Ganjil', 'Genap']).optional(),
-    token: z.string().trim().min(4, 'Masukkan token ujian dari Pengawas Ujian.').max(24),
+    token: z.string().trim().min(4, 'Masukkan token ujian 6 digit dari Pengawas Ujian.').max(24),
     signatureDataUrl: z.string().max(800_000).optional(),
   });
 
@@ -6410,10 +6781,10 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
 
   const packets = await readPublishedBankSoalPackets();
   const packet = packets.find((p) => p.id === parsed.data.packetId);
-  if (!packet || !isSemesterExamPreset(packet.presetId)) {
+  if (!packet || (options.semesterOnly ? !isSemesterExamPreset(packet.presetId) : !isTokenProtectedExamPreset(packet.presetId))) {
     res.status(404).json({
       error: 'PACKET_NOT_FOUND',
-      message: 'Paket Ujian Semester tidak ditemukan atau belum dipublikasikan oleh guru.',
+      message: 'Paket ujian tidak ditemukan atau belum dipublikasikan oleh guru.',
     });
     return;
   }
@@ -6421,27 +6792,26 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
   if (!packetTargetsClass(packet, parsed.data.className)) {
     res.status(403).json({
       error: 'CLASS_MISMATCH',
-      message: `Paket ujian ini tidak ditujukan untuk kelas ${parsed.data.className}. Periksa kembali pilihan kelas Anda.`,
+      message: `Paket ujian ini tidak ditujukan untuk kelas ${parsed.data.className}.`,
     });
     return;
   }
 
-  // Cek kunci sekali kerjakan
-  const alreadyDone = await hasCompletedSemesterExam({
+  // Cek kunci per murid (bila sudah submit dan belum dibuka guru)
+  const lockCheck = await hasActiveSubmissionLock({
     packetId: packet.id,
     className: parsed.data.className,
     examNumber: parsed.data.examNumber,
     studentName: parsed.data.studentName,
   });
-  if (alreadyDone) {
+  if (lockCheck.isLocked) {
     res.status(409).json({
       error: 'ALREADY_COMPLETED',
-      message: 'Anda sudah menyelesaikan ujian semester ini dan tidak dapat masuk kembali.',
+      message: 'Ujian ini sudah Anda kerjakan dan terkunci. Hubungi Guru Mata Pelajaran untuk reset ulang bila diperlukan.',
     });
     return;
   }
 
-  // Verifikasi token aktif yang diterbitkan Pengawas Ujian (wajib sesuai kelas yang diawas)
   const activeTokens = await readActiveExamTokens();
   const inputToken = normalizeExamToken(parsed.data.token);
   const rawMatch = activeTokens.find((t) => safeTokenEquals(t.token, inputToken));
@@ -6465,49 +6835,35 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
   if (!matchedToken) {
     const prev = tracker && tracker.resetAt > nowMs ? tracker : { count: 0, resetAt: nowMs + 5 * 60_000 };
     examVerifyAttemptTracker.set(ip, { count: prev.count + 1, resetAt: prev.resetAt });
-
     let errorMessage =
-      'Token ujian tidak valid atau sudah kedaluwarsa. Pastikan kode token benar atau minta token aktif khusus kelas Anda kepada Pengawas Ujian.';
+      'Token ujian tidak valid atau sudah kedaluwarsa. Minta token aktif 6 digit dari Pengawas Ujian / Guru.';
     if (rawMatch && !isSemesterAllowed(rawMatch)) {
       errorMessage = `Token ${rawMatch.token} hanya berlaku untuk Semester ${rawMatch.semester}. Paket ini adalah Semester ${packet.semester}.`;
     } else if (rawMatch && !isClassAllowed(rawMatch)) {
-      errorMessage =
-        rawMatch.className && rawMatch.className.toLowerCase() !== 'semua kelas'
-          ? `Token ${rawMatch.token} khusus untuk Kelas ${rawMatch.className} dan tidak dapat digunakan di Kelas ${parsed.data.className}. Minta token khusus Kelas ${parsed.data.className} kepada Pengawas Ujian di ruang Anda.`
-          : `Token ${rawMatch.token} tidak memiliki cakupan kelas spesifik. Minta Pengawas Ujian menerbitkan token baru khusus Kelas ${parsed.data.className}.`;
+      errorMessage = `Token ${rawMatch.token} khusus untuk Kelas ${rawMatch.className}, bukan Kelas ${parsed.data.className}.`;
     }
-
-    res.status(403).json({
-      error: 'INVALID_TOKEN',
-      message: errorMessage,
-    });
+    res.status(403).json({ error: 'INVALID_TOKEN', message: errorMessage });
     return;
   }
 
-  // Reset rate limiter on success
   examVerifyAttemptTracker.delete(ip);
-
   const nowIso = new Date().toISOString();
   const roomCode = matchedToken.roomCode || 'R01';
   const proctorName = matchedToken.proctorName || 'Pengawas Ujian';
 
-  // Catat kehadiran + tanda tangan siswa otomatis ke Absensi Pengawas & Ketua Panitia
+  // Catat kehadiran otomatis untuk ujian semester / UTS
   const admin = createSupabaseAdminClient();
-  if (admin) {
+  if (admin && isSemesterExamPreset(packet.presetId)) {
     try {
       const { data: activeCommittee } = await admin
         .from('curriculum_workspace_state')
         .select('owner_email, owner_group')
         .eq('workspace_key', 'exam_committee')
         .maybeSingle();
-
-      const targetOwnerEmail = String(activeCommittee?.owner_email || PRIMARY_OWNER_EMAILS[0]);
-      const targetOwnerGroup = String(activeCommittee?.owner_group || PRIMARY_OWNER_GROUP);
-
       await admin.from('app_user_documents').insert({
         owner_user_id: null,
-        owner_email: targetOwnerEmail,
-        owner_group: targetOwnerGroup,
+        owner_email: String(activeCommittee?.owner_email || PRIMARY_OWNER_EMAILS[0]),
+        owner_group: String(activeCommittee?.owner_group || PRIMARY_OWNER_GROUP),
         doc_type: 'exam_student_checkin',
         title: `Absensi ${packet.presetLabel} ${parsed.data.className} — ${parsed.data.studentName} (${packet.subjectName})`,
         class_name: parsed.data.className,
@@ -6523,17 +6879,24 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
           proctorName,
           status: 'Hadir',
           signatureDataUrl: parsed.data.signatureDataUrl || undefined,
-          source: 'Ruang Ujian Semester (Token Pengawas)',
+          source: 'Bank Soal / Ruang Ujian Semester (Token Pengawas)',
           checkedInAt: nowIso,
         },
         updated_at: nowIso,
       });
     } catch {
-      // Tetap izinkan siswa masuk apabila arsip absensi panitia sementara sibuk
+      // Tetap lanjut bila arsip absensi sementara sibuk
     }
   }
 
-  const expiresAtMs = Date.now() + (packet.durationMinutes + 15) * 60 * 1000;
+  const studentKey = buildServerStudentKey({
+    className: parsed.data.className,
+    studentName: parsed.data.studentName,
+    examNumber: parsed.data.examNumber,
+  });
+  const activeAttempt = await readAttemptFromStore(packet.id, studentKey);
+
+  const expiresAtMs = Date.now() + (packet.durationMinutes + 30) * 60 * 1000;
   const sessionToken = signExamSessionToken({
     packetId: packet.id,
     className: parsed.data.className,
@@ -6550,64 +6913,502 @@ app.post('/api/ujian-semester/verify-entry', async (req, res) => {
     roomCode,
     proctorName,
     packet: stripBankSoalKeys(packet, { hideQuestions: false }),
-    message: `Token terverifikasi! Selamat mengerjakan ${packet.title}. Kehadiran Anda otomatis tercatat di Ruang Pengawas (${roomCode}).`,
+    activeAttempt,
+    message: activeAttempt
+      ? `Ujian dilanjutkan, sisa waktu Anda ${Math.max(1, Math.ceil(activeAttempt.remainingSeconds / 60))} Menit.`
+      : `Token terverifikasi! Selamat mengerjakan ${packet.title}.`,
   });
-});
+}
 
-app.post('/api/bank-soal/publish', requireAuth, async (req, res) => {
-  const user = req.authUser!;
-  const allowed =
-    isPrimaryOwnerEmail(user.email) ||
-    user.roles.some((r) => r !== 'murid');
-  if (!allowed) {
-    res.status(403).json({
-      error: 'FORBIDDEN',
-      message: 'Hanya Guru, Wali Kelas, Waka, atau Admin sekolah yang dapat mempublikasikan paket soal ke Ruang Murid.',
+app.post('/api/ujian-semester/verify-entry', (req, res) => void handleVerifyTokenEntry(req, res, { semesterOnly: true }));
+app.post('/api/bank-soal/verify-token', (req, res) => void handleVerifyTokenEntry(req, res, { semesterOnly: false }));
+
+// 4) Generator otomatis dari 1 Buku Bacaan Siswa (Gemini Interactions API)
+app.post('/api/bank-soal/generate-from-book', requireAuth, async (req, res) => {
+  if (!isStaffUser(req.authUser)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat membuat soal otomatis.' });
+    return;
+  }
+
+  const schema = z.object({
+    bookId: z.string().min(1).max(200),
+    bookTitle: z.string().min(2).max(260),
+    bookChapterLabel: z.string().min(1).max(80),
+    bookContentText: z.string().min(20).max(24000),
+    subjectName: z.string().min(2).max(120),
+    gradeLevel: z.enum(['X', 'XI', 'XII']),
+    semester: z.enum(['Ganjil', 'Genap']),
+    presetId: z.enum(['kuis', 'uji_kompetensi', 'remedial', 'pengayaan', 'uts', 'uas_ganjil', 'uas_genap', 'tka']),
+    batchType: z.enum([
+      'pg_buku',
+      'pg_nasional',
+      'uraian_mudah',
+      'uraian_sedang',
+      'uraian_hots',
+      'tka_biasa',
+      'tka_kompleks',
+      'tka_kategori',
+    ]),
+    count: z.number().int().min(1).max(15),
+    startNumber: z.number().int().min(1).max(100).default(1),
+  });
+
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Parameter pembuatan soal dari buku tidak valid.',
     });
     return;
   }
 
-  const questionSchema = z.object({
-    id: z.string().min(1).max(160),
+  const {
+    bookId,
+    bookTitle,
+    bookChapterLabel,
+    bookContentText,
+    subjectName,
+    gradeLevel,
+    semester,
+    presetId,
+    batchType,
+    count,
+    startNumber,
+  } = parsed.data;
+
+  try {
+    let prompt = '';
+    let jsonSchema: Record<string, unknown> = {};
+
+    const isPgBatch = batchType === 'pg_buku' || batchType === 'pg_nasional' || batchType === 'tka_biasa';
+    const isKompleksBatch = batchType === 'tka_kompleks';
+    const isKategoriBatch = batchType === 'tka_kategori';
+
+    if (isPgBatch) {
+      const sourceInstruction =
+        batchType === 'pg_buku'
+          ? 'SELURUH soal WAJIB bersumber langsung dari ISI BUKU BACAAN di bawah ini. Jangan mengarang materi di luar buku tersebut.'
+          : batchType === 'pg_nasional'
+            ? `Soal merupakan MATERI UMUM / TARAF NASIONAL Kurikulum Merdeka SMA mata pelajaran ${subjectName} Kelas ${gradeLevel} Semester ${semester} yang masih relevan dengan capaian pembelajaran bab "${bookTitle}".`
+            : `Latihan TKA (Tes Kemampuan Akademik) Khusus Kelas XII mengacu Kerangka Asesmen Pusmendik Kemendikdasmen (https://pusmendik.kemendikdasmen.go.id/tka/kerangka/sma/) berbentuk Pilihan Ganda Biasa (1 jawaban benar) berbasis penalaran tingkat tinggi (HOTS), stimulus kontekstual, dan analisis.`;
+
+      prompt = [
+        `Buat TEPAT ${count} butir soal Pilihan Ganda (opsi A, B, C, D, E) nomor ${startNumber} s.d. ${startNumber + count - 1}.`,
+        `Mata Pelajaran: ${subjectName} | Kelas: ${gradeLevel} | Semester: ${semester}`,
+        `Buku Bacaan Terhubung: ${bookChapterLabel} — ${bookTitle}`,
+        sourceInstruction,
+        'WAJIB menyertakan correctAnswer (A/B/C/D/E) dan explanation (pembahasan jelas dan akurat).',
+        'Sebar kunci jawaban secara merata di antara A, B, C, D, dan E. Jangan ada teks markdown aneh.',
+        '',
+        'ISI BUKU BACAAN:',
+        bookContentText.slice(0, 14000),
+      ].join('\n');
+
+      jsonSchema = {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                topic: { type: 'string' },
+                difficulty: { type: 'string', enum: ['Mudah', 'Sedang', 'Sulit'] },
+                cognitiveLevel: { type: 'string', enum: ['Pemahaman', 'Aplikasi', 'Penalaran'] },
+                questionText: { type: 'string' },
+                optionA: { type: 'string' },
+                optionB: { type: 'string' },
+                optionC: { type: 'string' },
+                optionD: { type: 'string' },
+                optionE: { type: 'string' },
+                correctAnswer: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E'] },
+                explanation: { type: 'string' },
+              },
+              required: [
+                'topic',
+                'difficulty',
+                'questionText',
+                'optionA',
+                'optionB',
+                'optionC',
+                'optionD',
+                'optionE',
+                'correctAnswer',
+                'explanation',
+              ],
+            },
+          },
+        },
+        required: ['items'],
+      };
+
+      const aiRes = await generateJsonWithGemini<{
+        items: Array<{
+          topic: string;
+          difficulty: 'Mudah' | 'Sedang' | 'Sulit';
+          cognitiveLevel?: 'Pemahaman' | 'Aplikasi' | 'Penalaran';
+          questionText: string;
+          optionA: string;
+          optionB: string;
+          optionC: string;
+          optionD: string;
+          optionE: string;
+          correctAnswer: 'A' | 'B' | 'C' | 'D' | 'E';
+          explanation: string;
+        }>;
+      }>({
+        prompt,
+        systemInstruction:
+          'Anda adalah penyusun soal profesional SMA Indonesia (Kurikulum Merdeka & Pusmendik Kemendikdasmen). Gunakan Bahasa Indonesia baku, rapi, bebas kesalahan ketik, notasi Unicode rapi (tanpa LaTeX mentah).',
+        schema: jsonSchema,
+        thinkingLevel: 'low',
+      });
+
+      const questions: ServerBankSoalQuestion[] = (aiRes.items || []).slice(0, count).map((it, idx) => ({
+        id: `auto-${presetId}-${batchType}-${Date.now()}-${startNumber + idx}`,
+        subjectName,
+        type: 'PG',
+        questionFormat: 'PG',
+        difficulty: it.difficulty || (batchType === 'tka_biasa' ? 'Sulit' : 'Sedang'),
+        topic: it.topic || bookTitle,
+        tpCode: `TP.${startNumber + idx}`,
+        semesterTag: semester,
+        sourceScope: batchType === 'pg_nasional' ? 'nasional' : batchType === 'tka_biasa' ? 'tka' : 'buku',
+        cognitiveLevel: it.cognitiveLevel || (batchType === 'tka_biasa' ? 'Penalaran' : 'Pemahaman'),
+        questionText: it.questionText,
+        options: [
+          { key: 'A', text: it.optionA },
+          { key: 'B', text: it.optionB },
+          { key: 'C', text: it.optionC },
+          { key: 'D', text: it.optionD },
+          { key: 'E', text: it.optionE },
+        ],
+        correctAnswer: it.correctAnswer,
+        explanation: it.explanation,
+        isAiGenerated: true,
+      }));
+      res.json({ questions, bookId });
+      return;
+    }
+
+    if (isKompleksBatch) {
+      prompt = [
+        `Buat TEPAT ${count} butir soal Latihan TKA (Tes Kemampuan Akademik) Khusus Kelas XII format PILIHAN GANDA KOMPLEKS (MCMA — lebih dari 1 jawaban benar, antara 2 atau 3 opsi benar dari A–E) nomor ${startNumber} s.d. ${startNumber + count - 1}.`,
+        `Mengacu Kerangka Asesmen TKA SMA Pusmendik Kemendikdasmen (https://pusmendik.kemendikdasmen.go.id/tka/kerangka/sma/).`,
+        `Mata Pelajaran: ${subjectName} | Buku Terhubung: ${bookChapterLabel} — ${bookTitle}.`,
+        'WAJIB menyertakan correctAnswers (array 2-3 huruf benar dari A..E) dan explanation lengkap.',
+        '',
+        'ISI BUKU REFERENSI:',
+        bookContentText.slice(0, 14000),
+      ].join('\n');
+
+      jsonSchema = {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                topic: { type: 'string' },
+                cognitiveLevel: { type: 'string', enum: ['Aplikasi', 'Penalaran'] },
+                questionText: { type: 'string' },
+                optionA: { type: 'string' },
+                optionB: { type: 'string' },
+                optionC: { type: 'string' },
+                optionD: { type: 'string' },
+                optionE: { type: 'string' },
+                correctAnswers: {
+                  type: 'array',
+                  items: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E'] },
+                },
+                explanation: { type: 'string' },
+              },
+              required: ['topic', 'questionText', 'optionA', 'optionB', 'optionC', 'optionD', 'optionE', 'correctAnswers', 'explanation'],
+            },
+          },
+        },
+        required: ['items'],
+      };
+
+      const aiRes = await generateJsonWithGemini<{
+        items: Array<{
+          topic: string;
+          cognitiveLevel?: 'Aplikasi' | 'Penalaran';
+          questionText: string;
+          optionA: string;
+          optionB: string;
+          optionC: string;
+          optionD: string;
+          optionE: string;
+          correctAnswers: Array<'A' | 'B' | 'C' | 'D' | 'E'>;
+          explanation: string;
+        }>;
+      }>({
+        prompt,
+        systemInstruction: 'Anda adalah penyusun soal TKA SMA Pusmendik Kemendikdasmen. Pastikan soal MCMA memiliki minimal 2 opsi benar dan penjelasan runtut.',
+        schema: jsonSchema,
+        thinkingLevel: 'low',
+      });
+
+      const questions: ServerBankSoalQuestion[] = (aiRes.items || []).slice(0, count).map((it, idx) => ({
+        id: `auto-tka-mcma-${Date.now()}-${startNumber + idx}`,
+        subjectName,
+        type: 'PG',
+        questionFormat: 'PG_KOMPLEKS',
+        difficulty: 'Sulit',
+        topic: it.topic || bookTitle,
+        tpCode: `TKA.${startNumber + idx}`,
+        semesterTag: semester,
+        sourceScope: 'tka',
+        cognitiveLevel: it.cognitiveLevel || 'Penalaran',
+        questionText: it.questionText,
+        options: [
+          { key: 'A', text: it.optionA },
+          { key: 'B', text: it.optionB },
+          { key: 'C', text: it.optionC },
+          { key: 'D', text: it.optionD },
+          { key: 'E', text: it.optionE },
+        ],
+        correctAnswers: Array.from(new Set(it.correctAnswers)).slice(0, 4),
+        correctAnswer: it.correctAnswers[0] || 'A',
+        explanation: it.explanation,
+        isAiGenerated: true,
+      }));
+      res.json({ questions, bookId });
+      return;
+    }
+
+    if (isKategoriBatch) {
+      prompt = [
+        `Buat TEPAT ${count} butir soal Latihan TKA Khusus Kelas XII format PILIHAN GANDA KATEGORI (Benar / Salah untuk 3 pernyataan tiap soal) nomor ${startNumber} s.d. ${startNumber + count - 1}.`,
+        `Mengacu Kerangka Asesmen TKA SMA Pusmendik Kemendikdasmen (https://pusmendik.kemendikdasmen.go.id/tka/kerangka/sma/).`,
+        `Mata Pelajaran: ${subjectName} | Buku Terhubung: ${bookChapterLabel} — ${bookTitle}.`,
+        'Setiap soal memiliki stimulus/kasus singkat, tepat 3 pernyataan masing-masing bernilai isTrue (true/false), dan explanation lengkap.',
+        '',
+        'ISI BUKU REFERENSI:',
+        bookContentText.slice(0, 14000),
+      ].join('\n');
+
+      jsonSchema = {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                topic: { type: 'string' },
+                questionText: { type: 'string' },
+                statements: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      text: { type: 'string' },
+                      isTrue: { type: 'boolean' },
+                    },
+                    required: ['text', 'isTrue'],
+                  },
+                },
+                explanation: { type: 'string' },
+              },
+              required: ['topic', 'questionText', 'statements', 'explanation'],
+            },
+          },
+        },
+        required: ['items'],
+      };
+
+      const aiRes = await generateJsonWithGemini<{
+        items: Array<{
+          topic: string;
+          questionText: string;
+          statements: Array<{ text: string; isTrue: boolean }>;
+          explanation: string;
+        }>;
+      }>({
+        prompt,
+        systemInstruction: 'Anda adalah penyusun soal TKA SMA Pusmendik Kemendikdasmen. Gunakan Bahasa Indonesia baku dan stimulus akurat.',
+        schema: jsonSchema,
+        thinkingLevel: 'low',
+      });
+
+      const questions: ServerBankSoalQuestion[] = (aiRes.items || []).slice(0, count).map((it, idx) => ({
+        id: `auto-tka-kat-${Date.now()}-${startNumber + idx}`,
+        subjectName,
+        type: 'PG',
+        questionFormat: 'PG_KATEGORI',
+        difficulty: 'Sulit',
+        topic: it.topic || bookTitle,
+        tpCode: `TKA.${startNumber + idx}`,
+        semesterTag: semester,
+        sourceScope: 'tka',
+        cognitiveLevel: 'Penalaran',
+        questionText: it.questionText,
+        statements: (it.statements || []).slice(0, 4).map((st, si) => ({
+          id: `st-${startNumber + idx}-${si + 1}`,
+          text: st.text,
+          isTrue: Boolean(st.isTrue),
+        })),
+        explanation: it.explanation,
+        isAiGenerated: true,
+      }));
+      res.json({ questions, bookId });
+      return;
+    }
+
+    // Batch Uraian / Essay (Remedial Mudah, Uji Kompetensi Sedang, Pengayaan HOTS)
+    const levelDesc =
+      batchType === 'uraian_mudah'
+        ? 'LEVEL LEBIH MUDAH (pemahaman konsep dasar & mengingat isi buku untuk siswa remedial)'
+        : batchType === 'uraian_hots'
+          ? 'LEVEL LEBIH SULIT / HOTS (analisis, evaluasi, pemecahan masalah & penerapan kontekstual tingkat tinggi)'
+          : 'LEVEL SEDANG (ketercapaian tujuan pembelajaran dari buku)';
+
+    prompt = [
+      `Buat TEPAT ${count} butir soal ESSAY / URAIAN nomor ${startNumber} s.d. ${startNumber + count - 1}.`,
+      `Mata Pelajaran: ${subjectName} | Kelas: ${gradeLevel} | Semester: ${semester}`,
+      `Buku Bacaan Terhubung: ${bookChapterLabel} — ${bookTitle}`,
+      `SELURUH soal WAJIB bersumber langsung dari ISI BUKU BACAAN di bawah ini dengan ${levelDesc}.`,
+      'WAJIB menyertakan modelAnswer (kunci/contoh jawaban lengkap), rubric (pedoman skor), dan explanation (pembahasan inti).',
+      '',
+      'ISI BUKU BACAAN:',
+      bookContentText.slice(0, 14000),
+    ].join('\n');
+
+    jsonSchema = {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              topic: { type: 'string' },
+              questionText: { type: 'string' },
+              modelAnswer: { type: 'string' },
+              explanation: { type: 'string' },
+              rubric: { type: 'string' },
+            },
+            required: ['topic', 'questionText', 'modelAnswer', 'explanation', 'rubric'],
+          },
+        },
+      },
+      required: ['items'],
+    };
+
+    const aiRes = await generateJsonWithGemini<{
+      items: Array<{
+        topic: string;
+        questionText: string;
+        modelAnswer: string;
+        explanation: string;
+        rubric: string;
+      }>;
+    }>({
+      prompt,
+      systemInstruction: 'Anda adalah penyusun soal SMA Indonesia. Gunakan Bahasa Indonesia baku dan rapi tanpa LaTeX mentah.',
+      schema: jsonSchema,
+      thinkingLevel: 'low',
+    });
+
+    const diffLabel: 'Mudah' | 'Sedang' | 'Sulit' =
+      batchType === 'uraian_mudah' ? 'Mudah' : batchType === 'uraian_hots' ? 'Sulit' : 'Sedang';
+
+    const questions: ServerBankSoalQuestion[] = (aiRes.items || []).slice(0, count).map((it, idx) => ({
+      id: `auto-${presetId}-ur-${Date.now()}-${startNumber + idx}`,
+      subjectName,
+      type: 'Uraian',
+      questionFormat: 'Uraian',
+      difficulty: diffLabel,
+      topic: it.topic || bookTitle,
+      tpCode: `TP.${startNumber + idx}`,
+      semesterTag: semester,
+      sourceScope: 'buku',
+      cognitiveLevel: batchType === 'uraian_hots' ? 'Penalaran' : batchType === 'uraian_mudah' ? 'Pemahaman' : 'Aplikasi',
+      questionText: it.questionText,
+      modelAnswer: it.modelAnswer,
+      explanation: it.explanation,
+      rubric: it.rubric,
+      isAiGenerated: true,
+    }));
+    res.json({ questions, bookId });
+  } catch (err) {
+    res.status(502).json({
+      error: 'AI_GENERATION_FAILED',
+      message: err instanceof Error ? err.message : 'Gagal membuat soal otomatis dari buku.',
+    });
+  }
+});
+
+// 5) Simpan (Draf / Dipublikasikan) ke tabel tunggal `bank_soal`
+const bankSoalQuestionZod = z.object({
+  id: z.string().min(1).max(160),
+  subjectName: z.string().min(2).max(120),
+  type: z.enum(['PG', 'Uraian']),
+  questionFormat: z.enum(['PG', 'PG_KOMPLEKS', 'PG_KATEGORI', 'Uraian']).optional(),
+  difficulty: z.enum(['Mudah', 'Sedang', 'Sulit']),
+  topic: z.string().min(1).max(200),
+  tpCode: z.string().max(40).optional(),
+  semesterTag: z.enum(['Ganjil', 'Genap', 'Semua']).optional(),
+  sourceScope: z.enum(['buku', 'nasional', 'tka']).optional(),
+  cognitiveLevel: z.enum(['Pemahaman', 'Aplikasi', 'Penalaran']).optional(),
+  questionText: z.string().min(3).max(3000),
+  options: z.array(z.object({ key: z.enum(['A', 'B', 'C', 'D', 'E']), text: z.string().min(1).max(800) })).optional(),
+  correctAnswer: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
+  correctAnswers: z.array(z.enum(['A', 'B', 'C', 'D', 'E'])).optional(),
+  statements: z.array(z.object({ id: z.string().min(1).max(40), text: z.string().min(1).max(600), isTrue: z.boolean().optional() })).optional(),
+  explanation: z.string().max(2500).optional(),
+  rubric: z.string().max(2000).optional(),
+  modelAnswer: z.string().max(2500).optional(),
+  isAiGenerated: z.boolean().optional(),
+});
+
+const bankSoalPacketZod = z.object({
+  packet: z.object({
+    id: z.string().min(2).max(180),
+    title: z.string().min(2).max(240),
     subjectName: z.string().min(2).max(120),
-    type: z.enum(['PG', 'Uraian']),
-    difficulty: z.enum(['Mudah', 'Sedang', 'Sulit']),
-    topic: z.string().min(1).max(160),
-    tpCode: z.string().max(40).optional(),
-    semesterTag: z.enum(['Ganjil', 'Genap', 'Semua']).optional(),
-    questionText: z.string().min(3).max(2500),
-    options: z.array(z.object({ key: z.enum(['A', 'B', 'C', 'D', 'E']), text: z.string().min(1).max(600) })).optional(),
-    correctAnswer: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
-    explanation: z.string().max(1500).optional(),
-    rubric: z.string().max(1500).optional(),
-    modelAnswer: z.string().max(2000).optional(),
-    isAiGenerated: z.boolean().optional(),
-  });
+    presetId: z.string().min(2).max(40),
+    presetLabel: z.string().min(2).max(100),
+    status: z.enum(['draft', 'published']).optional(),
+    gradeLevel: z.string().min(1).max(20),
+    targetClass: z.string().min(1).max(160),
+    targetClasses: z.array(z.string().min(1).max(30)).max(60).optional(),
+    semester: z.enum(['Ganjil', 'Genap']),
+    academicYear: z.string().min(4).max(30),
+    bookId: z.string().min(1, 'Setiap paket soal wajib terhubung ke 1 Buku Bacaan Siswa.').max(200),
+    bookTitle: z.string().min(1, 'Judul buku bacaan wajib terisi.').max(260),
+    bookChapterLabel: z.string().min(1).max(80).default('Bab 1'),
+    bookGradeLevel: z.string().max(20).optional(),
+    bookSemester: z.string().max(20).optional(),
+    durationMinutes: z.number().int().min(5).max(240),
+    kktp: z.number().int().min(1).max(100),
+    instructions: z.string().min(2).max(1500),
+    showExplanationAfterSubmit: z.boolean().default(true),
+    publishedByName: z.string().min(1).max(150),
+    publishedByEmail: z.string().max(180).optional(),
+    publishedAt: z.string().optional(),
+    questions: z.array(bankSoalQuestionZod).min(1, 'Minimal harus ada 1 butir soal.').max(120),
+  }),
+});
 
-  const packetSchema = z.object({
-    packet: z.object({
-      id: z.string().min(2).max(180),
-      title: z.string().min(2).max(200),
-      subjectName: z.string().min(2).max(120),
-      presetId: z.string().min(2).max(40),
-      presetLabel: z.string().min(2).max(80),
-      gradeLevel: z.string().min(1).max(20),
-      targetClass: z.string().min(1).max(160),
-      targetClasses: z.array(z.string().min(1).max(30)).max(60).optional(),
-      semester: z.enum(['Ganjil', 'Genap']),
-      academicYear: z.string().min(4).max(30),
-      durationMinutes: z.number().int().min(5).max(240),
-      kktp: z.number().int().min(1).max(100),
-      instructions: z.string().min(2).max(1500),
-      showExplanationAfterSubmit: z.boolean().default(true),
-      publishedByName: z.string().min(1).max(150),
-      publishedByEmail: z.string().max(180).optional(),
-      publishedAt: z.string().optional(),
-      questions: z.array(questionSchema).min(1, 'Minimal harus ada 1 butir soal.').max(100),
-    }),
-  });
+async function handleSaveBankSoal(
+  req: express.Request,
+  res: express.Response,
+  forceStatus?: 'draft' | 'published',
+): Promise<void> {
+  const user = req.authUser!;
+  if (!isStaffUser(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru, Wali Kelas, Waka, atau Admin sekolah yang dapat mengelola bank_soal.',
+    });
+    return;
+  }
 
-  const parsed = packetSchema.safeParse(req.body);
+  const parsed = bankSoalPacketZod.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
       error: 'VALIDATION_ERROR',
@@ -6616,45 +7417,190 @@ app.post('/api/bank-soal/publish', requireAuth, async (req, res) => {
     return;
   }
 
+  const nextStatus = forceStatus || parsed.data.packet.status || 'draft';
   const nextPacket: ServerBankSoalPacket = {
     ...parsed.data.packet,
+    status: nextStatus,
+    requiresToken: isTokenProtectedExamPreset(parsed.data.packet.presetId),
     publishedByName: parsed.data.packet.publishedByName || user.fullName,
     publishedByEmail: user.email,
-    publishedAt: new Date().toISOString(),
+    publishedAt: nextStatus === 'published' ? new Date().toISOString() : '',
+    updatedAt: new Date().toISOString(),
   };
 
-  const current = await readPublishedBankSoalPackets();
-  const updated = [nextPacket, ...current.filter((p) => p.id !== nextPacket.id)].slice(0, 300);
-  const saveResult = await writePublishedBankSoalPackets(updated, { id: user.id, email: user.email });
+  const saveRes = await upsertSingleBankSoalPacket(nextPacket, {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+  });
 
   res.status(201).json({
     data: nextPacket,
-    persistedRemote: saveResult.persistedRemote,
-    message: saveResult.persistedRemote
-      ? `Paket "${nextPacket.title}" berhasil dipublikasikan ke Ruang Murid (tersinkron ke server Supabase).`
-      : `Paket "${nextPacket.title}" dipublikasikan di server aktif (cadangan lokal sementara: ${saveResult.errorMessage || 'OK'}).`,
+    collection: 'bank_soal',
+    persistedRemote: saveRes.persistedRemote,
+    storageSource: saveRes.storageSource,
+    message:
+      nextStatus === 'published'
+        ? `Paket "${nextPacket.title}" disimpan di bank_soal dan DIPUBLIKASIKAN ke Ruang Murid.`
+        : `Paket "${nextPacket.title}" disimpan sebagai DRAF di bank_soal.`,
   });
+}
+
+app.post('/api/bank-soal/save', requireAuth, (req, res) => void handleSaveBankSoal(req, res));
+app.post('/api/bank-soal/publish', requireAuth, (req, res) => void handleSaveBankSoal(req, res, 'published'));
+
+app.patch('/api/bank-soal/:id/visibility', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!isStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat mengubah status publikasi soal.' });
+    return;
+  }
+  const targetId = String(req.params.id || '').trim();
+  const bodySchema = z.object({
+    status: z.enum(['draft', 'published']).optional(),
+    showExplanationAfterSubmit: z.boolean().optional(),
+  });
+  const parsed = bodySchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Format pembaruan tidak valid.' });
+    return;
+  }
+  const all = await readAllBankSoalPackets();
+  const existing = all.find((p) => p.id === targetId);
+  if (!existing) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Paket soal tidak ditemukan di bank_soal.' });
+    return;
+  }
+  const nextStatus = parsed.data.status || existing.status || 'draft';
+  const nextPacket: ServerBankSoalPacket = {
+    ...existing,
+    status: nextStatus,
+    ...(typeof parsed.data.showExplanationAfterSubmit === 'boolean'
+      ? { showExplanationAfterSubmit: parsed.data.showExplanationAfterSubmit }
+      : {}),
+    publishedAt: nextStatus === 'published' ? existing.publishedAt || new Date().toISOString() : '',
+    updatedAt: new Date().toISOString(),
+  };
+  await upsertSingleBankSoalPacket(nextPacket, { id: user.id, email: user.email, fullName: user.fullName });
+  res.json({
+    data: nextPacket,
+    message:
+      parsed.data.status === 'draft'
+        ? 'Paket soal ditarik dari Ruang Murid (status: Draf).'
+        : parsed.data.status === 'published'
+          ? 'Paket soal berhasil dipublikasikan ke Ruang Murid.'
+          : 'Pengaturan tampilan kunci & pembahasan berhasil diperbarui.',
+  });
+});
+
+app.delete('/api/bank-soal/:id', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!isStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat menghapus soal.' });
+    return;
+  }
+  const targetId = String(req.params.id || '').trim();
+  await removeBankSoalPacketById(targetId, { email: user.email });
+  res.json({ message: 'Paket soal berhasil dihapus dari koleksi tunggal bank_soal.' });
 });
 
 app.delete('/api/bank-soal/published/:id', requireAuth, async (req, res) => {
   const user = req.authUser!;
-  const allowed =
-    isPrimaryOwnerEmail(user.email) ||
-    user.roles.some((r) => r !== 'murid');
-  if (!allowed) {
-    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat membatalkan publikasi soal.' });
+  if (!isStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat menarik soal.' });
     return;
   }
   const targetId = String(req.params.id || '').trim();
-  const current = await readPublishedBankSoalPackets();
-  const updated = current.filter((p) => p.id !== targetId);
-  await writePublishedBankSoalPackets(updated, { id: user.id, email: user.email });
-  res.json({ message: 'Publikasi paket soal telah ditarik dari Ruang Murid.' });
+  const existing = (await readAllBankSoalPackets()).find((p) => p.id === targetId);
+  if (existing) {
+    await upsertSingleBankSoalPacket(
+      { ...existing, status: 'draft', updatedAt: new Date().toISOString() },
+      { id: user.id, email: user.email, fullName: user.fullName },
+    );
+  }
+  res.json({ message: 'Paket soal ditarik dari Ruang Murid (status kembali menjadi Draf di bank_soal).' });
 });
 
+// 6) AUTO-SAVE (10 detik), PAUSE, & RESUME
+app.get('/api/bank-soal/attempts/active', async (req, res) => {
+  const packetId = String(req.query.packetId || '').trim();
+  const studentKey = String(req.query.studentKey || '').trim().toLowerCase();
+  if (!packetId || !studentKey) {
+    res.json({ data: null });
+    return;
+  }
+  const attempt = await readAttemptFromStore(packetId, studentKey);
+  res.json({ data: attempt });
+});
+
+app.post('/api/bank-soal/attempts/save', async (req, res) => {
+  const schema = z.object({
+    id: z.string().max(200).optional(),
+    packetId: z.string().min(1).max(180),
+    studentKey: z.string().min(1).max(180),
+    studentName: z.string().max(120).default('Siswa'),
+    className: z.string().max(40).default(''),
+    nisn: z.string().max(50).optional(),
+    examNumber: z.string().max(50).optional(),
+    remainingSeconds: z.number().min(0).max(18000),
+    totalSeconds: z.number().min(0).max(18000).default(0),
+    status: z.enum(['in_progress', 'paused', 'submitted', 'unlocked']).default('in_progress'),
+    pgAnswers: z.record(z.string(), z.string()).default({}),
+    uraianAnswers: z.record(z.string(), z.string()).default({}),
+    complexAnswers: z.record(z.string(), z.array(z.string())).default({}),
+    kategoriAnswers: z.record(z.string(), z.record(z.string(), z.boolean())).default({}),
+    flaggedIds: z.record(z.string(), z.boolean()).default({}),
+    pausedAt: z.string().optional(),
+    lastSavedAt: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Format auto-save tidak valid.' });
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  const attempt: ServerBankSoalAttempt = {
+    ...parsed.data,
+    id: parsed.data.id || `att-${parsed.data.packetId}-${parsed.data.studentKey}`.slice(0, 180),
+    studentKey: parsed.data.studentKey.toLowerCase(),
+    lastSavedAt: nowIso,
+    pausedAt: parsed.data.status === 'paused' ? parsed.data.pausedAt || nowIso : undefined,
+  };
+  await saveAttemptToStore(attempt);
+  res.json({ ok: true, savedAt: nowIso });
+});
+
+app.get('/api/bank-soal/check-lock', async (req, res) => {
+  const packetId = String(req.query.packetId || '').trim();
+  const studentKey = String(req.query.studentKey || '').trim().toLowerCase();
+  if (!packetId || !studentKey) {
+    res.json({ isLocked: false });
+    return;
+  }
+  const lockCheck = await hasActiveSubmissionLock({
+    packetId,
+    className: '',
+    studentName: '',
+    studentKey,
+  });
+  res.json({
+    isLocked: lockCheck.isLocked,
+    submission: lockCheck.submission
+      ? {
+          submittedAt: lockCheck.submission.submittedAt,
+          score: lockCheck.submission.score,
+          pgTotal: lockCheck.submission.pgTotal,
+          status: lockCheck.submission.status,
+        }
+      : undefined,
+  });
+});
+
+// 7) SUBMIT, PENILAIAN OTOMATIS (PG + PG KOMPLEKS + PG KATEGORI), KUNCI, & KIRIM KE GURU/PANITIA
 app.post('/api/bank-soal/submit', async (req, res) => {
   const schema = z.object({
     packetId: z.string().min(1).max(180),
+    studentKey: z.string().max(180).optional(),
     studentName: z.string().trim().min(2, 'Nama lengkap siswa wajib diisi.').max(120),
     className: z.string().trim().min(1, 'Kelas wajib dipilih.').max(30),
     nisn: z.string().trim().max(50).optional(),
@@ -6662,7 +7608,9 @@ app.post('/api/bank-soal/submit', async (req, res) => {
     examSessionToken: z.string().max(1200).optional(),
     pgAnswers: z.record(z.string(), z.string()).default({}),
     uraianAnswers: z.record(z.string(), z.string()).default({}),
-    durationUsedSeconds: z.number().int().min(0).max(14400).optional(),
+    complexAnswers: z.record(z.string(), z.array(z.string())).default({}),
+    kategoriAnswers: z.record(z.string(), z.record(z.string(), z.boolean())).default({}),
+    durationUsedSeconds: z.number().int().min(0).max(18000).optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -6684,31 +7632,40 @@ app.post('/api/bank-soal/submit', async (req, res) => {
   }
 
   const effectiveExamNo = parsed.data.examNumber || parsed.data.nisn || '';
-  const requiresSemesterGate = isSemesterExamPreset(packet.presetId);
+  const studentKey = buildServerStudentKey({
+    className: parsed.data.className,
+    studentName: parsed.data.studentName,
+    nisn: parsed.data.nisn,
+    examNumber: effectiveExamNo,
+    studentKey: parsed.data.studentKey,
+  });
 
-  if (requiresSemesterGate) {
+  // Token gate wajib untuk UTS, UAS Ganjil, dan UAS Genap
+  if (isTokenProtectedExamPreset(packet.presetId)) {
     const verifiedSession = verifyExamSessionToken(parsed.data.examSessionToken || '');
     if (!verifiedSession || verifiedSession.packetId !== packet.id) {
       res.status(403).json({
         error: 'SESSION_REQUIRED',
-        message: 'Ujian Semester Ganjil/Genap wajib dibuka melalui Ruang Ujian Semester menggunakan token aktif dari Pengawas Ujian.',
+        message: 'Ujian UTS / Semester Ganjil / Genap wajib dibuka menggunakan Token 6 Digit aktif dari Pengawas Ujian.',
       });
       return;
     }
+  }
 
-    const alreadyDone = await hasCompletedSemesterExam({
-      packetId: packet.id,
-      className: parsed.data.className,
-      examNumber: effectiveExamNo || verifiedSession.examNumber,
-      studentName: parsed.data.studentName,
+  // Kunci berlaku untuk SEMUA 8 jenis paket soal
+  const lockCheck = await hasActiveSubmissionLock({
+    packetId: packet.id,
+    className: parsed.data.className,
+    examNumber: effectiveExamNo,
+    studentName: parsed.data.studentName,
+    studentKey,
+  });
+  if (lockCheck.isLocked) {
+    res.status(409).json({
+      error: 'ALREADY_COMPLETED',
+      message: 'Soal ini sudah Anda kerjakan dan terkunci. Hubungi Guru Mata Pelajaran untuk reset ulang.',
     });
-    if (alreadyDone) {
-      res.status(409).json({
-        error: 'ALREADY_COMPLETED',
-        message: 'Jawaban Anda sudah pernah dikirim. Anda sudah menyelesaikan ujian ini dan tidak dapat masuk kembali.',
-      });
-      return;
-    }
+    return;
   }
 
   const pgItems = packet.questions.filter((q) => q.type === 'PG');
@@ -6716,6 +7673,42 @@ app.post('/api/bank-soal/submit', async (req, res) => {
   let pgCorrect = 0;
 
   const feedback = packet.questions.map((q) => {
+    const fmt = q.questionFormat || (q.type === 'Uraian' ? 'Uraian' : 'PG');
+    if (fmt === 'PG_KOMPLEKS') {
+      const selectedArr = Array.from(
+        new Set((parsed.data.complexAnswers[q.id] || []).map((x) => x.trim().toUpperCase())),
+      ).sort();
+      const keyArr = Array.from(new Set((q.correctAnswers || []).map((x) => x.trim().toUpperCase()))).sort();
+      const isCorrect = keyArr.length > 0 && selectedArr.length === keyArr.length && selectedArr.every((v, i) => v === keyArr[i]);
+      if (isCorrect) pgCorrect += 1;
+      return {
+        questionId: q.id,
+        type: 'PG' as const,
+        questionFormat: fmt,
+        selectedAnswers: selectedArr,
+        isCorrect,
+        correctAnswers: packet.showExplanationAfterSubmit ? keyArr : undefined,
+        explanation: packet.showExplanationAfterSubmit ? q.explanation : undefined,
+      };
+    }
+    if (fmt === 'PG_KATEGORI') {
+      const selKat = parsed.data.kategoriAnswers[q.id] || {};
+      const stList = q.statements || [];
+      const isCorrect =
+        stList.length > 0 && stList.every((st) => typeof selKat[st.id] === 'boolean' && selKat[st.id] === Boolean(st.isTrue));
+      if (isCorrect) pgCorrect += 1;
+      return {
+        questionId: q.id,
+        type: 'PG' as const,
+        questionFormat: fmt,
+        selectedKategori: selKat,
+        isCorrect,
+        correctStatements: packet.showExplanationAfterSubmit
+          ? stList.map((st) => ({ id: st.id, text: st.text, isTrue: Boolean(st.isTrue) }))
+          : undefined,
+        explanation: packet.showExplanationAfterSubmit ? q.explanation : undefined,
+      };
+    }
     if (q.type === 'PG') {
       const selected = String(parsed.data.pgAnswers[q.id] || '').trim().toUpperCase();
       const isCorrect = Boolean(selected && q.correctAnswer && selected === q.correctAnswer);
@@ -6723,6 +7716,7 @@ app.post('/api/bank-soal/submit', async (req, res) => {
       return {
         questionId: q.id,
         type: 'PG' as const,
+        questionFormat: 'PG' as const,
         selectedAnswer: selected,
         isCorrect,
         correctAnswer: packet.showExplanationAfterSubmit ? q.correctAnswer : undefined,
@@ -6732,16 +7726,28 @@ app.post('/api/bank-soal/submit', async (req, res) => {
     return {
       questionId: q.id,
       type: 'Uraian' as const,
+      questionFormat: 'Uraian' as const,
       selectedAnswer: String(parsed.data.uraianAnswers[q.id] || '').trim(),
       modelAnswer: packet.showExplanationAfterSubmit ? q.modelAnswer : undefined,
+      explanation: packet.showExplanationAfterSubmit ? q.explanation : undefined,
     };
   });
 
   const score = pgItems.length > 0 ? Math.round((pgCorrect / pgItems.length) * 100) : 0;
   const nowIso = new Date().toISOString();
   const status = score >= packet.kktp ? 'Tuntas (Pengayaan)' : 'Perlu Remedial';
+  const isSemesterExam = isSemesterExamPreset(packet.presetId);
+  const isOfficialExam = isSemesterExam || packet.presetId === 'uts';
 
-  const record = {
+  const deliveryStatus = {
+    sentToTeacher: true,
+    savedTeacherDevice: true,
+    sentToCommittee: isSemesterExam || packet.presetId === 'uts',
+    savedCommitteeDevice: isSemesterExam,
+    savedKetuaDrive: false,
+  };
+
+  const record: Record<string, unknown> = {
     id: `bs-sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     packetId: packet.id,
     packetTitle: packet.title,
@@ -6749,7 +7755,12 @@ app.post('/api/bank-soal/submit', async (req, res) => {
     presetId: packet.presetId,
     presetLabel: packet.presetLabel,
     semester: packet.semester,
+    academicYear: packet.academicYear,
+    bookId: packet.bookId,
+    bookTitle: packet.bookTitle,
     publishedByName: packet.publishedByName,
+    publishedByEmail: packet.publishedByEmail,
+    studentKey,
     studentName: parsed.data.studentName,
     className: parsed.data.className,
     nisn: effectiveExamNo || undefined,
@@ -6760,52 +7771,97 @@ app.post('/api/bank-soal/submit', async (req, res) => {
     score,
     kktp: packet.kktp,
     status,
+    isLocked: true,
+    deliveryStatus,
     pgAnswers: parsed.data.pgAnswers,
     uraianAnswers: parsed.data.uraianAnswers,
+    complexAnswers: parsed.data.complexAnswers,
+    kategoriAnswers: parsed.data.kategoriAnswers,
     submittedAt: nowIso,
     durationUsedSeconds: parsed.data.durationUsedSeconds,
     feedback,
   };
 
   memoryBankSoalFallback.submissions = [record, ...memoryBankSoalFallback.submissions].slice(0, 500);
-  if (requiresSemesterGate) {
-    buildExamLockKeys({
-      packetId: packet.id,
-      className: parsed.data.className,
-      examNumber: effectiveExamNo,
-      studentName: parsed.data.studentName,
-    }).forEach((k) => memoryCompletedExamLocks.add(k));
-  }
-
-  const isOfficialExam =
-    packet.presetId === 'uas_ganjil' ||
-    packet.presetId === 'uas_genap' ||
-    packet.presetId === 'uts';
+  // Tandai sesi attempt selesai
+  memoryBankSoalFallback.attempts.delete(`${packet.id}__${studentKey}`);
 
   const admin = createSupabaseAdminClient();
   let persistedRemote = false;
   if (admin) {
-    const { data: saved, error } = await admin
-      .from('app_user_documents')
-      .insert({
-        owner_user_id: null,
-        owner_email: packet.publishedByEmail || PRIMARY_OWNER_EMAILS[0],
-        owner_group: PRIMARY_OWNER_GROUP,
-        doc_type: 'bank_soal_submission',
-        title: `${packet.presetLabel} ${packet.subjectName} — ${parsed.data.studentName} (${parsed.data.className})`,
-        class_name: parsed.data.className,
-        academic_year: packet.academicYear,
-        content_json: record,
-        updated_at: nowIso,
-      })
-      .select('id')
-      .single();
-    if (!error && saved?.id) {
-      record.id = String(saved.id);
-      persistedRemote = true;
+    // Hapus / tandai submitted pada bank_soal_attempts (Migrasi 013)
+    try {
+      await admin
+        .from('bank_soal_attempts')
+        .update({ status: 'submitted', last_saved_at: nowIso })
+        .eq('packet_id', packet.id)
+        .eq('student_key', studentKey);
+    } catch {
+      // ignore if table not migrated yet
     }
 
-    // Jika Ujian Semester Ganjil / Genap / UTS, otomatis hubungkan bukti kehadiran & hasil ke Pengawas Ujian dan Kepanitiaan Ujian
+    // Utamakan tabel tunggal public.bank_soal_submissions (Migrasi 013)
+    try {
+      const { error: subErr } = await admin.from('bank_soal_submissions').insert({
+        id: String(record.id),
+        packet_id: packet.id,
+        packet_title: packet.title,
+        subject_name: packet.subjectName,
+        preset_id: packet.presetId,
+        preset_label: packet.presetLabel,
+        semester: packet.semester,
+        academic_year: packet.academicYear,
+        book_id: packet.bookId || null,
+        book_title: packet.bookTitle || null,
+        student_key: studentKey,
+        student_name: parsed.data.studentName,
+        class_name: parsed.data.className,
+        nisn: effectiveExamNo || null,
+        exam_number: effectiveExamNo || null,
+        pg_total: pgItems.length,
+        pg_correct: pgCorrect,
+        uraian_total: uraianItems.length,
+        score,
+        kktp: packet.kktp,
+        status,
+        is_locked: true,
+        sent_to_teacher: true,
+        sent_to_committee: isOfficialExam,
+        drive_synced: false,
+        teacher_name: packet.publishedByName,
+        teacher_email: packet.publishedByEmail || null,
+        duration_used_seconds: parsed.data.durationUsedSeconds || null,
+        content_json: record,
+        submitted_at: nowIso,
+      });
+      if (!subErr) persistedRemote = true;
+    } catch {
+      // fallback ke app_user_documents
+    }
+
+    if (!persistedRemote) {
+      const { data: saved, error } = await admin
+        .from('app_user_documents')
+        .insert({
+          owner_user_id: null,
+          owner_email: packet.publishedByEmail || PRIMARY_OWNER_EMAILS[0],
+          owner_group: PRIMARY_OWNER_GROUP,
+          doc_type: 'bank_soal_submission',
+          title: `${packet.presetLabel} ${packet.subjectName} — ${parsed.data.studentName} (${parsed.data.className})`,
+          class_name: parsed.data.className,
+          academic_year: packet.academicYear,
+          content_json: record,
+          updated_at: nowIso,
+        })
+        .select('id')
+        .single();
+      if (!error && saved?.id) {
+        record.id = String(saved.id);
+        persistedRemote = true;
+      }
+    }
+
+    // Jika UTS / UAS Ganjil / UAS Genap: teruskan otomatis ke PANITIA UJIAN
     if (isOfficialExam) {
       try {
         const { data: activeCommittee } = await admin
@@ -6813,10 +7869,9 @@ app.post('/api/bank-soal/submit', async (req, res) => {
           .select('owner_email, owner_group')
           .eq('workspace_key', 'exam_committee')
           .maybeSingle();
-
         const targetOwnerEmail = String(activeCommittee?.owner_email || PRIMARY_OWNER_EMAILS[0]);
         const targetOwnerGroup = String(activeCommittee?.owner_group || PRIMARY_OWNER_GROUP);
-        const examNumber = parsed.data.nisn || `RM-${parsed.data.className}`;
+        const examNumber = effectiveExamNo || `RM-${parsed.data.className}`;
 
         await admin.from('app_user_documents').insert([
           {
@@ -6828,6 +7883,7 @@ app.post('/api/bank-soal/submit', async (req, res) => {
             class_name: parsed.data.className,
             academic_year: packet.academicYear,
             content_json: {
+              submissionId: record.id,
               examNumber,
               studentName: parsed.data.studentName,
               className: parsed.data.className,
@@ -6867,7 +7923,7 @@ app.post('/api/bank-soal/submit', async (req, res) => {
           },
         ]);
       } catch {
-        // Jangan menggagalkan penyimpanan nilai utama siswa bila arsip panitia sementara sibuk
+        // Jangan menggagalkan penyimpanan nilai utama
       }
     }
   }
@@ -6876,52 +7932,161 @@ app.post('/api/bank-soal/submit', async (req, res) => {
     data: record,
     persistedRemote,
     syncedToCommittee: isOfficialExam,
-    message:
-      pgItems.length > 0
-        ? `Jawaban berhasil dikirim! Skor Pilihan Ganda Anda: ${score} (${pgCorrect}/${pgItems.length} benar · ${status}).${isOfficialExam ? ' Hasil otomatis diteruskan ke Guru Mapel, Pengawas Ujian, dan Kepanitiaan Ujian.' : ''}`
-        : `Jawaban Uraian berhasil dikirim untuk diperiksa oleh guru mata pelajaran.${isOfficialExam ? ' Kehadiran otomatis tercatat pada Pengawas & Kepanitiaan Ujian.' : ''}`,
+    message: isSemesterExam
+      ? 'Nilai Anda sudah terkirim ke Guru dan Panitia Ujian serta tersimpan.'
+      : 'Nilai Anda sudah terkirim ke Guru dan tersimpan.',
   });
 });
 
-app.get('/api/bank-soal/submissions', requireAuth, async (req, res) => {
+// 8) BUKA KUNCI / RESET ULANG PER MURID PER SOAL (Khusus Guru / Admin)
+app.post('/api/bank-soal/submissions/:id/unlock', requireAuth, async (req, res) => {
   const user = req.authUser!;
-  const allowed =
-    isPrimaryOwnerEmail(user.email) ||
-    user.roles.some((r) => r !== 'murid');
-  if (!allowed) {
+  if (!isStaffUser(user)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya Guru Mata Pelajaran atau Admin yang dapat membuka kunci soal.' });
+    return;
+  }
+  const submissionId = String(req.params.id || '').trim();
+  const nowIso = new Date().toISOString();
+
+  let targetPacketId = '';
+  let targetStudentKey = '';
+
+  memoryBankSoalFallback.submissions = memoryBankSoalFallback.submissions.map((rec) => {
+    if (String(rec.id || '') === submissionId) {
+      targetPacketId = String(rec.packetId || '');
+      targetStudentKey = String(rec.studentKey || '');
+      return { ...rec, isLocked: false, unlockedAt: nowIso, unlockedByName: user.fullName };
+    }
+    return rec;
+  });
+
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    try {
+      const { data } = await admin
+        .from('bank_soal_submissions')
+        .update({
+          is_locked: false,
+          unlocked_at: nowIso,
+          unlocked_by_name: user.fullName,
+          unlocked_by_email: user.email,
+        })
+        .eq('id', submissionId)
+        .select('packet_id, student_key')
+        .maybeSingle();
+      if (data) {
+        targetPacketId = String(data.packet_id || targetPacketId);
+        targetStudentKey = String(data.student_key || targetStudentKey);
+      }
+    } catch {
+      // fallback app_user_documents
+    }
+
+    try {
+      const { data: docRow } = await admin
+        .from('app_user_documents')
+        .select('id, content_json')
+        .eq('id', submissionId)
+        .maybeSingle();
+      if (docRow && docRow.content_json) {
+        const nextJson: Record<string, unknown> = {
+          ...(docRow.content_json as Record<string, unknown>),
+          isLocked: false,
+          unlockedAt: nowIso,
+          unlockedByName: user.fullName,
+        };
+        targetPacketId = String(nextJson.packetId || targetPacketId);
+        targetStudentKey = String(nextJson.studentKey || targetStudentKey);
+        await admin.from('app_user_documents').update({ content_json: nextJson, updated_at: nowIso }).eq('id', submissionId);
+      }
+    } catch {
+      // ignore
+    }
+
+    if (targetPacketId && targetStudentKey) {
+      try {
+        await admin
+          .from('bank_soal_attempts')
+          .delete()
+          .eq('packet_id', targetPacketId)
+          .eq('student_key', targetStudentKey);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  if (targetPacketId && targetStudentKey) {
+    memoryBankSoalFallback.attempts.delete(`${targetPacketId}__${targetStudentKey}`);
+  }
+
+  res.json({
+    ok: true,
+    message: 'Kunci soal berhasil dibuka. Murid kini dapat mengerjakan ulang paket soal tersebut.',
+  });
+});
+
+// 9) Tandai status tersimpan di Google Drive Ketua Panitia
+app.post('/api/bank-soal/submissions/mark-drive-synced', requireAuth, async (req, res) => {
+  if (!isStaffUser(req.authUser)) {
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Akses khusus Guru / Panitia Ujian.' });
+    return;
+  }
+  const schema = z.object({
+    submissionIds: z.array(z.string().min(1)).min(1).max(300),
+    driveFileUrl: z.string().max(600).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Daftar ID pengiriman tidak valid.' });
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  const idSet = new Set(parsed.data.submissionIds);
+
+  memoryBankSoalFallback.submissions = memoryBankSoalFallback.submissions.map((rec) => {
+    if (!idSet.has(String(rec.id || ''))) return rec;
+    const prevDel = (rec.deliveryStatus || {}) as Record<string, unknown>;
+    return {
+      ...rec,
+      deliveryStatus: {
+        ...prevDel,
+        savedKetuaDrive: true,
+        driveFileUrl: parsed.data.driveFileUrl,
+        driveSyncedAt: nowIso,
+      },
+    };
+  });
+
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    try {
+      await admin
+        .from('bank_soal_submissions')
+        .update({
+          drive_synced: true,
+          drive_file_url: parsed.data.driveFileUrl || null,
+          drive_synced_at: nowIso,
+        })
+        .in('id', parsed.data.submissionIds);
+    } catch {
+      // ignore if table not migrated yet
+    }
+  }
+
+  res.json({ ok: true, syncedCount: parsed.data.submissionIds.length, syncedAt: nowIso });
+});
+
+app.get('/api/bank-soal/submissions', requireAuth, async (req, res) => {
+  if (!isStaffUser(req.authUser)) {
     res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya guru/admin yang dapat melihat rekap hasil siswa.' });
     return;
   }
-
   const subject = String(req.query.subject || '').trim();
   const packetId = String(req.query.packetId || '').trim();
-
-  const admin = createSupabaseAdminClient();
-  let rows: Array<Record<string, unknown>> = [];
-
-  if (admin) {
-    const { data, error } = await admin
-      .from('app_user_documents')
-      .select('id, content_json, updated_at')
-      .eq('doc_type', 'bank_soal_submission')
-      .order('updated_at', { ascending: false })
-      .limit(300);
-    if (!error && Array.isArray(data)) {
-      rows = data
-        .map((d) => {
-          const payload = (d.content_json || {}) as Record<string, unknown>;
-          return { ...payload, id: d.id };
-        });
-    } else {
-      rows = memoryBankSoalFallback.submissions;
-    }
-  } else {
-    rows = memoryBankSoalFallback.submissions;
-  }
-
+  let rows = await readAllSubmissionsRaw();
   if (subject) rows = rows.filter((r) => String(r.subjectName || '') === subject);
   if (packetId) rows = rows.filter((r) => String(r.packetId || '') === packetId);
-
   res.json({ data: rows });
 });
 

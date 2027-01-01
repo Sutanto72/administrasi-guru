@@ -1,6 +1,12 @@
 import { apiFetch } from './api';
-import { buildDefaultPacketQuestions } from './bankSoalLibrary';
+import {
+  buildDefaultPacketQuestions,
+  isSemesterExamPreset,
+  isTokenProtectedExamPreset,
+} from './bankSoalLibrary';
 import type {
+  BankSoalAttemptRecord,
+  BankSoalPacketStatus,
   BankSoalPresetId,
   BankSoalPublicPacket,
   BankSoalPublishedPacket,
@@ -8,127 +14,27 @@ import type {
   BankSoalSubmissionRecord,
 } from './bankSoalTypes';
 
-const DRAFT_STORAGE_KEY = 'sman2bb_bank_soal_drafts_v1';
-const LOCAL_PUBLISHED_KEY = 'sman2bb_bank_soal_published_v1';
-const LOCAL_SUBMISSIONS_KEY = 'sman2bb_bank_soal_submissions_v1';
+// SATU koleksi cache lokal tunggal untuk `bank_soal` (tanpa duplikasi draf/terbit terpisah)
+const BANK_SOAL_CACHE_KEY = 'sman2bb_bank_soal_single_v2';
+const TEACHER_REKAP_CACHE_KEY = 'sman2bb_teacher_rekap_nilai_v1';
+const ATTEMPTS_LOCAL_PREFIX = 'sman2bb_bank_soal_attempt_v2_';
+const STUDENT_LOCKS_KEY = 'sman2bb_bank_soal_locks_v2';
+const PANITIA_DRIVE_QUEUE_KEY = 'sman2bb_panitia_drive_pending_v1';
 
-type DraftMap = Record<string, BankSoalQuestion[]>;
-
-function draftKey(subjectName: string, presetId: BankSoalPresetId): string {
-  return `${subjectName}__${presetId}`;
-}
-
-export function loadDraftQuestions(
-  subjectName: string,
-  presetId: BankSoalPresetId,
-): BankSoalQuestion[] {
-  try {
-    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      const saved = map[draftKey(subjectName, presetId)];
-      if (Array.isArray(saved) && saved.length > 0) {
-        return saved;
-      }
-    }
-  } catch {
-    // Ignore storage error and use built-in curated bank
-  }
-  return buildDefaultPacketQuestions(subjectName, presetId);
-}
-
-export function saveDraftQuestions(
-  subjectName: string,
-  presetId: BankSoalPresetId,
-  questions: BankSoalQuestion[],
-): void {
-  try {
-    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-    const map: DraftMap = raw ? (JSON.parse(raw) as DraftMap) : {};
-    map[draftKey(subjectName, presetId)] = questions;
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function resetDraftToLibrary(
-  subjectName: string,
-  presetId: BankSoalPresetId,
-): BankSoalQuestion[] {
-  try {
-    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      delete map[draftKey(subjectName, presetId)];
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(map));
-    }
-  } catch {
-    // ignore
-  }
-  return buildDefaultPacketQuestions(subjectName, presetId);
-}
-
-function loadLocalPublished(): BankSoalPublishedPacket[] {
-  try {
-    const raw = localStorage.getItem(LOCAL_PUBLISHED_KEY);
-    return raw ? (JSON.parse(raw) as BankSoalPublishedPacket[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalPublished(list: BankSoalPublishedPacket[]): void {
-  try {
-    localStorage.setItem(LOCAL_PUBLISHED_KEY, JSON.stringify(list));
-  } catch {
-    // ignore
-  }
-}
-
-function isSemesterExamPreset(presetId?: string): boolean {
-  return presetId === 'uas_ganjil' || presetId === 'uas_genap';
-}
-
-function stripKeysForStudent(packet: BankSoalPublishedPacket, hideQuestions = false): BankSoalPublicPacket {
-  const pgCount = packet.questions.filter((q) => q.type === 'PG').length;
-  const uraianCount = packet.questions.filter((q) => q.type === 'Uraian').length;
-  const requiresToken = isSemesterExamPreset(packet.presetId);
-  const omit = hideQuestions && requiresToken;
-  return {
-    id: packet.id,
-    title: packet.title,
-    subjectName: packet.subjectName,
-    presetId: packet.presetId,
-    presetLabel: packet.presetLabel,
-    gradeLevel: packet.gradeLevel,
-    targetClass: packet.targetClass,
-    targetClasses: packet.targetClasses,
-    semester: packet.semester,
-    academicYear: packet.academicYear,
-    durationMinutes: packet.durationMinutes,
-    kktp: packet.kktp,
-    instructions: packet.instructions,
-    showExplanationAfterSubmit: packet.showExplanationAfterSubmit,
-    publishedByName: packet.publishedByName,
-    publishedAt: packet.publishedAt,
-    questionCount: packet.questions.length,
-    pgCount,
-    uraianCount,
-    requiresToken,
-    questions: omit
-      ? []
-      : packet.questions.map((q) => ({
-          id: q.id,
-          subjectName: q.subjectName,
-          type: q.type,
-          difficulty: q.difficulty,
-          topic: q.topic,
-          tpCode: q.tpCode,
-          questionText: q.questionText,
-          options: q.options,
-        })),
-  };
+export function buildStudentIdentityKey(params: {
+  className: string;
+  studentName: string;
+  nisn?: string;
+  examNumber?: string;
+}): string {
+  const no = String(params.examNumber || params.nisn || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  if (no) return `id:${no}`;
+  const cls = String(params.className || '').trim().toLowerCase().replace(/\s+/g, '');
+  const name = String(params.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `name:${cls}:${name}`;
 }
 
 export function formatTargetClassesLabel(selectedClasses: string[], allClasses: string[]): string {
@@ -151,6 +57,141 @@ export function packetMatchesClass(
   return parts.includes(className);
 }
 
+function loadCachedBankSoal(): BankSoalPublishedPacket[] {
+  try {
+    const raw = localStorage.getItem(BANK_SOAL_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as BankSoalPublishedPacket[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCachedBankSoal(list: BankSoalPublishedPacket[]): void {
+  try {
+    localStorage.setItem(BANK_SOAL_CACHE_KEY, JSON.stringify(list.slice(0, 250)));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function stripKeysForStudent(
+  packet: BankSoalPublishedPacket,
+  hideQuestions = false,
+): BankSoalPublicPacket {
+  const pgCount = packet.questions.filter((q) => q.type === 'PG').length;
+  const uraianCount = packet.questions.filter((q) => q.type === 'Uraian').length;
+  const requiresToken = isTokenProtectedExamPreset(packet.presetId);
+  const omit = hideQuestions && requiresToken;
+  return {
+    id: packet.id,
+    title: packet.title,
+    subjectName: packet.subjectName,
+    presetId: packet.presetId,
+    presetLabel: packet.presetLabel,
+    status: packet.status || 'published',
+    gradeLevel: packet.gradeLevel,
+    targetClass: packet.targetClass,
+    targetClasses: packet.targetClasses,
+    semester: packet.semester,
+    academicYear: packet.academicYear,
+    bookId: packet.bookId,
+    bookTitle: packet.bookTitle,
+    bookChapterLabel: packet.bookChapterLabel,
+    bookGradeLevel: packet.bookGradeLevel,
+    bookSemester: packet.bookSemester,
+    durationMinutes: packet.durationMinutes,
+    kktp: packet.kktp,
+    instructions: packet.instructions,
+    showExplanationAfterSubmit: packet.showExplanationAfterSubmit,
+    publishedByName: packet.publishedByName,
+    publishedAt: packet.publishedAt,
+    updatedAt: packet.updatedAt,
+    questionCount: packet.questions.length,
+    pgCount,
+    uraianCount,
+    requiresToken,
+    questions: omit
+      ? []
+      : packet.questions.map((q) => ({
+          id: q.id,
+          subjectName: q.subjectName,
+          type: q.type,
+          questionFormat: q.questionFormat || (q.type === 'Uraian' ? 'Uraian' : 'PG'),
+          difficulty: q.difficulty,
+          topic: q.topic,
+          tpCode: q.tpCode,
+          sourceScope: q.sourceScope,
+          cognitiveLevel: q.cognitiveLevel,
+          questionText: q.questionText,
+          options: q.options,
+          statements: q.statements?.map((st) => ({ id: st.id, text: st.text })),
+        })),
+  };
+}
+
+// Kompatibilitas template acuan cepat (hanya fallback sebelum guru memilih Generate dari Buku)
+export function loadDraftQuestions(
+  subjectName: string,
+  presetId: BankSoalPresetId,
+): BankSoalQuestion[] {
+  return buildDefaultPacketQuestions(subjectName, presetId);
+}
+
+export function saveDraftQuestions(
+  _subjectName: string,
+  _presetId: BankSoalPresetId,
+  _questions: BankSoalQuestion[],
+): void {
+  // Tidak lagi menyimpan salinan draf terpisah di localStorage; semua tersimpan di koleksi tunggal `bank_soal`.
+}
+
+export function resetDraftToLibrary(
+  subjectName: string,
+  presetId: BankSoalPresetId,
+): BankSoalQuestion[] {
+  return buildDefaultPacketQuestions(subjectName, presetId);
+}
+
+// ---------------------------------------------------------------------------
+// API TUNGGAL `bank_soal` (RUANG GURU & RUANG MURID)
+// ---------------------------------------------------------------------------
+
+/** Untuk Ruang Guru: memuat SELURUH paket (draf & dipublikasikan) lengkap kunci */
+export async function fetchAllBankSoalPackets(params?: {
+  subject?: string;
+  gradeLevel?: string;
+  semester?: string;
+  presetId?: string;
+}): Promise<{ data: BankSoalPublishedPacket[]; source: 'server' | 'local' }> {
+  try {
+    const qs = new URLSearchParams();
+    if (params?.subject) qs.set('subject', params.subject);
+    if (params?.gradeLevel && params.gradeLevel !== 'Semua') qs.set('gradeLevel', params.gradeLevel);
+    if (params?.semester && params.semester !== 'Semua') qs.set('semester', params.semester);
+    if (params?.presetId) qs.set('presetId', params.presetId);
+    const res = await apiFetch<{ data: BankSoalPublishedPacket[] }>(
+      `/api/bank-soal${qs.toString() ? `?${qs.toString()}` : ''}`,
+    );
+    const list = res.data || [];
+    if (!params?.subject && !params?.gradeLevel && !params?.semester && !params?.presetId) {
+      saveCachedBankSoal(list);
+    }
+    return { data: list, source: 'server' };
+  } catch {
+    let local = loadCachedBankSoal();
+    if (params?.subject) local = local.filter((p) => p.subjectName === params.subject);
+    if (params?.gradeLevel && params.gradeLevel !== 'Semua') {
+      local = local.filter((p) => p.gradeLevel === params.gradeLevel || p.gradeLevel === 'Semua');
+    }
+    if (params?.semester && params.semester !== 'Semua') {
+      local = local.filter((p) => p.semester === params.semester);
+    }
+    if (params?.presetId) local = local.filter((p) => p.presetId === params.presetId);
+    return { data: local, source: 'local' };
+  }
+}
+
+/** Untuk Ruang Murid: HANYA paket berstatus 'published', tanpa kunci, dan soal UTS/UAS disembunyikan sampai token valid */
 export async function fetchPublishedPackets(params?: {
   subject?: string;
   className?: string;
@@ -166,35 +207,34 @@ export async function fetchPublishedPackets(params?: {
     );
     return { data: res.data || [], source: 'server' };
   } catch {
-    let local = loadLocalPublished();
-    if (params?.subject) {
-      local = local.filter((p) => p.subjectName === params.subject);
-    }
+    let local = loadCachedBankSoal().filter((p) => (p.status || 'published') === 'published');
+    if (params?.subject) local = local.filter((p) => p.subjectName === params.subject);
     if (params?.className && params.className !== 'Semua Kelas') {
       local = local.filter((p) => packetMatchesClass(p, params.className!));
     }
-    if (params?.presetId) {
-      local = local.filter((p) => p.presetId === params.presetId);
-    }
+    if (params?.presetId) local = local.filter((p) => p.presetId === params.presetId);
     return { data: local.map((p) => stripKeysForStudent(p, true)), source: 'local' };
   }
 }
 
-export async function publishBankSoalPacket(
-  packet: Omit<BankSoalPublishedPacket, 'publishedAt'>,
+/** Simpan paket ke tabel tunggal `bank_soal` (sebagai 'draft' atau 'published') */
+export async function saveBankSoalPacket(
+  packet: Omit<BankSoalPublishedPacket, 'publishedAt'> & { status: BankSoalPacketStatus },
 ): Promise<{ ok: boolean; source: 'server' | 'local'; packet: BankSoalPublishedPacket; message: string }> {
+  const nowIso = new Date().toISOString();
   const fullPacket: BankSoalPublishedPacket = {
     ...packet,
-    publishedAt: new Date().toISOString(),
+    requiresToken: isTokenProtectedExamPreset(packet.presetId),
+    publishedAt: packet.status === 'published' ? nowIso : '',
+    updatedAt: nowIso,
   };
 
-  // Simpan salinan lokal untuk pratinjau instan & cadangan offline
-  const existing = loadLocalPublished().filter((p) => p.id !== fullPacket.id);
-  saveLocalPublished([fullPacket, ...existing]);
+  const existing = loadCachedBankSoal().filter((p) => p.id !== fullPacket.id);
+  saveCachedBankSoal([fullPacket, ...existing]);
 
   try {
     const res = await apiFetch<{ data: BankSoalPublishedPacket; message: string }>(
-      '/api/bank-soal/publish',
+      '/api/bank-soal/save',
       {
         method: 'POST',
         body: JSON.stringify({ packet: fullPacket }),
@@ -204,7 +244,11 @@ export async function publishBankSoalPacket(
       ok: true,
       source: 'server',
       packet: res.data || fullPacket,
-      message: res.message || 'Paket soal berhasil dipublikasikan ke Ruang Murid (tersinkron ke server sekolah).',
+      message:
+        res.message ||
+        (fullPacket.status === 'published'
+          ? 'Paket soal tersimpan di bank_soal dan aktif di Ruang Murid.'
+          : 'Paket soal tersimpan sebagai Draf di bank_soal.'),
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
@@ -213,40 +257,394 @@ export async function publishBankSoalPacket(
       source: 'local',
       packet: fullPacket,
       message: msg
-        ? `Tersimpan di perangkat ini untuk pratinjau (${msg}). Masuk sebagai akun Guru terhubung Supabase agar langsung tampil di semua HP siswa.`
-        : 'Paket soal dipublikasikan di perangkat ini. Masuk sebagai akun Guru terhubung Supabase agar tampil di semua perangkat siswa.',
+        ? `Tersimpan di perangkat ini (${msg}).`
+        : 'Tersimpan di perangkat ini. Masuk sebagai akun Guru agar tersinkron ke semua HP murid.',
+    };
+  }
+}
+
+export async function publishBankSoalPacket(
+  packet: Omit<BankSoalPublishedPacket, 'publishedAt'>,
+): Promise<{ ok: boolean; source: 'server' | 'local'; packet: BankSoalPublishedPacket; message: string }> {
+  return saveBankSoalPacket({ ...packet, status: 'published' });
+}
+
+export async function toggleBankSoalVisibility(
+  id: string,
+  patch: { status?: BankSoalPacketStatus; showExplanationAfterSubmit?: boolean },
+): Promise<{ ok: boolean; data?: BankSoalPublishedPacket; message: string }> {
+  const cached = loadCachedBankSoal().map((p) =>
+    p.id === id
+      ? {
+          ...p,
+          ...(patch.status ? { status: patch.status } : {}),
+          ...(typeof patch.showExplanationAfterSubmit === 'boolean'
+            ? { showExplanationAfterSubmit: patch.showExplanationAfterSubmit }
+            : {}),
+          updatedAt: new Date().toISOString(),
+        }
+      : p,
+  );
+  saveCachedBankSoal(cached);
+
+  try {
+    const res = await apiFetch<{ data: BankSoalPublishedPacket; message: string }>(
+      `/api/bank-soal/${encodeURIComponent(id)}/visibility`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      },
+    );
+    return { ok: true, data: res.data, message: res.message };
+  } catch (err) {
+    return {
+      ok: true,
+      message: err instanceof Error ? err.message : 'Perubahan status diperbarui di perangkat ini.',
     };
   }
 }
 
 export async function unpublishBankSoalPacket(id: string): Promise<{ ok: boolean; message: string }> {
-  const remaining = loadLocalPublished().filter((p) => p.id !== id);
-  saveLocalPublished(remaining);
+  const res = await toggleBankSoalVisibility(id, { status: 'draft' });
+  return {
+    ok: res.ok,
+    message: res.message || 'Paket soal ditarik dari Ruang Murid (status menjadi Draf di bank_soal).',
+  };
+}
+
+export async function deleteBankSoalPacket(id: string): Promise<{ ok: boolean; message: string }> {
+  saveCachedBankSoal(loadCachedBankSoal().filter((p) => p.id !== id));
   try {
-    const res = await apiFetch<{ message: string }>(`/api/bank-soal/published/${encodeURIComponent(id)}`, {
+    const res = await apiFetch<{ message: string }>(`/api/bank-soal/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
-    return { ok: true, message: res.message || 'Publikasi paket soal berhasil dibatalkan.' };
-  } catch {
-    return { ok: true, message: 'Publikasi lokal paket soal telah dihapus.' };
+    return { ok: true, message: res.message || 'Paket soal berhasil dihapus dari bank_soal.' };
+  } catch (err) {
+    return {
+      ok: true,
+      message: err instanceof Error ? err.message : 'Paket soal dihapus dari perangkat ini.',
+    };
   }
 }
 
-function loadLocalSubmissions(): BankSoalSubmissionRecord[] {
+export async function generateQuestionsFromBookBatch(payload: {
+  bookId: string;
+  bookTitle: string;
+  bookChapterLabel: string;
+  bookContentText: string;
+  subjectName: string;
+  gradeLevel: 'X' | 'XI' | 'XII';
+  semester: 'Ganjil' | 'Genap';
+  presetId: BankSoalPresetId;
+  batchType: 'pg_buku' | 'pg_nasional' | 'uraian_mudah' | 'uraian_sedang' | 'uraian_hots' | 'tka_biasa' | 'tka_kompleks' | 'tka_kategori';
+  count: number;
+  startNumber: number;
+}): Promise<{ questions: BankSoalQuestion[] }> {
+  return apiFetch<{ questions: BankSoalQuestion[] }>('/api/bank-soal/generate-from-book', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// AUTO-SAVE (10 DETIK), PAUSE ON DISCONNECT, & RESUME
+// ---------------------------------------------------------------------------
+function attemptStorageKey(packetId: string, studentKey: string): string {
+  return `${ATTEMPTS_LOCAL_PREFIX}${packetId}__${studentKey}`;
+}
+
+export function saveAttemptLocal(attempt: BankSoalAttemptRecord): void {
   try {
-    const raw = localStorage.getItem(LOCAL_SUBMISSIONS_KEY);
+    localStorage.setItem(attemptStorageKey(attempt.packetId, attempt.studentKey), JSON.stringify(attempt));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function loadAttemptLocal(packetId: string, studentKey: string): BankSoalAttemptRecord | null {
+  try {
+    const raw = localStorage.getItem(attemptStorageKey(packetId, studentKey));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BankSoalAttemptRecord;
+    if (!parsed || parsed.status === 'submitted' || parsed.status === 'unlocked') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAttemptLocal(packetId: string, studentKey: string): void {
+  try {
+    localStorage.removeItem(attemptStorageKey(packetId, studentKey));
+  } catch {
+    // ignore
+  }
+}
+
+export async function syncAttemptToServer(
+  attempt: BankSoalAttemptRecord,
+  keepalive = false,
+): Promise<void> {
+  saveAttemptLocal(attempt);
+  try {
+    await fetch('/api/bank-soal/attempts/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(attempt),
+      keepalive,
+    });
+  } catch {
+    // tetap tersimpan aman di HP murid (localStorage) sampai koneksi pulih
+  }
+}
+
+export async function fetchActiveAttempt(
+  packetId: string,
+  studentKey: string,
+): Promise<BankSoalAttemptRecord | null> {
+  const local = loadAttemptLocal(packetId, studentKey);
+  try {
+    const qs = new URLSearchParams({ packetId, studentKey });
+    const res = await apiFetch<{ data: BankSoalAttemptRecord | null }>(
+      `/api/bank-soal/attempts/active?${qs.toString()}`,
+    );
+    const remote = res.data;
+    if (remote && local) {
+      return Date.parse(remote.lastSavedAt) >= Date.parse(local.lastSavedAt) ? remote : local;
+    }
+    return remote || local;
+  } catch {
+    return local;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// LOCK / UNLOCK PER MURID PER SOAL (BERLAKU UNTUK SEMUA 8 JENIS)
+// ---------------------------------------------------------------------------
+export interface BankSoalLockEntry {
+  packetId: string;
+  studentKey: string;
+  className: string;
+  examNumber: string;
+  studentName: string;
+  submittedAt: string;
+  score?: number;
+  pgTotal?: number;
+  status?: string;
+}
+
+export function loadAllLocalLocks(): BankSoalLockEntry[] {
+  try {
+    const raw = localStorage.getItem(STUDENT_LOCKS_KEY);
+    const arr = raw ? (JSON.parse(raw) as BankSoalLockEntry[]) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markPacketLockedLocal(entry: BankSoalLockEntry): void {
+  const existing = loadAllLocalLocks().filter(
+    (e) => !(e.packetId === entry.packetId && e.studentKey === entry.studentKey),
+  );
+  try {
+    localStorage.setItem(STUDENT_LOCKS_KEY, JSON.stringify([entry, ...existing].slice(0, 500)));
+  } catch {
+    // ignore
+  }
+}
+
+export function removePacketLockLocal(packetId: string, studentKey: string): void {
+  const remaining = loadAllLocalLocks().filter(
+    (e) => !(e.packetId === packetId && e.studentKey === studentKey),
+  );
+  try {
+    localStorage.setItem(STUDENT_LOCKS_KEY, JSON.stringify(remaining));
+  } catch {
+    // ignore
+  }
+  clearAttemptLocal(packetId, studentKey);
+}
+
+export function findPacketLockLocal(params: {
+  packetId: string;
+  className?: string;
+  examNumber?: string;
+  nisn?: string;
+  studentName?: string;
+}): BankSoalLockEntry | null {
+  const studentKey = buildStudentIdentityKey({
+    className: params.className || '',
+    studentName: params.studentName || '',
+    nisn: params.nisn,
+    examNumber: params.examNumber,
+  });
+  return (
+    loadAllLocalLocks().find(
+      (e) =>
+        e.packetId === params.packetId &&
+        (e.studentKey === studentKey ||
+          (Boolean(params.studentName && params.className) &&
+            e.className.toLowerCase() === (params.className || '').toLowerCase() &&
+            e.studentName.toLowerCase() === (params.studentName || '').trim().toLowerCase())),
+    ) || null
+  );
+}
+
+// Kompatibilitas alias RuangUjianSemesterPanel
+export type SemesterExamLockEntry = BankSoalLockEntry;
+export const loadCompletedSemesterExamLocks = loadAllLocalLocks;
+export const markSemesterExamCompletedLocal = (entry: Omit<BankSoalLockEntry, 'studentKey'> & { studentKey?: string }) =>
+  markPacketLockedLocal({
+    ...entry,
+    studentKey:
+      entry.studentKey ||
+      buildStudentIdentityKey({
+        className: entry.className,
+        studentName: entry.studentName,
+        examNumber: entry.examNumber,
+      }),
+  });
+export const findSemesterExamLockLocal = findPacketLockLocal;
+
+export async function checkStudentLockServer(params: {
+  packetId: string;
+  studentKey: string;
+}): Promise<{ isLocked: boolean; submission?: { submittedAt: string; score: number; pgTotal: number; status: string } }> {
+  try {
+    const qs = new URLSearchParams(params);
+    return await apiFetch(`/api/bank-soal/check-lock?${qs.toString()}`);
+  } catch {
+    const local = loadAllLocalLocks().find(
+      (e) => e.packetId === params.packetId && e.studentKey === params.studentKey,
+    );
+    return local
+      ? {
+          isLocked: true,
+          submission: {
+            submittedAt: local.submittedAt,
+            score: local.score || 0,
+            pgTotal: local.pgTotal || 0,
+            status: local.status || 'Terkirim',
+          },
+        }
+      : { isLocked: false };
+  }
+}
+
+export async function unlockStudentSubmission(
+  submissionId: string,
+  meta?: { packetId?: string; studentKey?: string },
+): Promise<{ ok: boolean; message: string }> {
+  if (meta?.packetId && meta?.studentKey) {
+    removePacketLockLocal(meta.packetId, meta.studentKey);
+  }
+  const res = await apiFetch<{ message: string }>(
+    `/api/bank-soal/submissions/${encodeURIComponent(submissionId)}/unlock`,
+    { method: 'POST' },
+  );
+  return { ok: true, message: res.message };
+}
+
+// ---------------------------------------------------------------------------
+// SUBMIT & AUTO-SAVE REKAP NILAI KE HP GURU & ANTREAN DRIVE PANITIA
+// ---------------------------------------------------------------------------
+export function loadTeacherRekapCache(): BankSoalSubmissionRecord[] {
+  try {
+    const raw = localStorage.getItem(TEACHER_REKAP_CACHE_KEY);
     return raw ? (JSON.parse(raw) as BankSoalSubmissionRecord[]) : [];
   } catch {
     return [];
   }
 }
 
-function saveLocalSubmission(record: BankSoalSubmissionRecord): void {
-  const existing = loadLocalSubmissions().filter((r) => r.id !== record.id);
+export function saveTeacherRekapCache(records: BankSoalSubmissionRecord[]): void {
   try {
-    localStorage.setItem(LOCAL_SUBMISSIONS_KEY, JSON.stringify([record, ...existing].slice(0, 200)));
+    const mergedMap = new Map<string, BankSoalSubmissionRecord>();
+    [...records, ...loadTeacherRekapCache()].forEach((r) => {
+      if (!mergedMap.has(r.id)) {
+        mergedMap.set(r.id, {
+          ...r,
+          deliveryStatus: {
+            sentToTeacher: true,
+            savedTeacherDevice: true,
+            sentToCommittee: Boolean(r.deliveryStatus?.sentToCommittee || isSemesterExamPreset(r.presetId) || r.presetId === 'uts'),
+            savedCommitteeDevice: Boolean(r.deliveryStatus?.savedCommitteeDevice),
+            savedKetuaDrive: Boolean(r.deliveryStatus?.savedKetuaDrive),
+            driveFileUrl: r.deliveryStatus?.driveFileUrl,
+            driveSyncedAt: r.deliveryStatus?.driveSyncedAt,
+          },
+        });
+      }
+    });
+    localStorage.setItem(
+      TEACHER_REKAP_CACHE_KEY,
+      JSON.stringify(Array.from(mergedMap.values()).slice(0, 500)),
+    );
+  } catch {
+    // ignore quota
+  }
+}
+
+export interface PendingPanitiaDriveItem {
+  id: string;
+  submissionId: string;
+  semester: 'Ganjil' | 'Genap';
+  academicYear: string;
+  className: string;
+  subjectName: string;
+  queuedAt: string;
+}
+
+export function loadPendingPanitiaDriveQueue(): PendingPanitiaDriveItem[] {
+  try {
+    const raw = localStorage.getItem(PANITIA_DRIVE_QUEUE_KEY);
+    return raw ? (JSON.parse(raw) as PendingPanitiaDriveItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function enqueuePanitiaDriveSync(item: PendingPanitiaDriveItem): void {
+  const existing = loadPendingPanitiaDriveQueue().filter(
+    (x) =>
+      !(
+        x.semester === item.semester &&
+        x.academicYear === item.academicYear &&
+        x.className === item.className &&
+        x.subjectName === item.subjectName
+      ),
+  );
+  try {
+    localStorage.setItem(PANITIA_DRIVE_QUEUE_KEY, JSON.stringify([item, ...existing].slice(0, 200)));
   } catch {
     // ignore
+  }
+}
+
+export function clearPendingPanitiaDriveItem(semester: string, academicYear: string, className: string): void {
+  const next = loadPendingPanitiaDriveQueue().filter(
+    (x) => !(x.semester === semester && x.academicYear === academicYear && x.className === className),
+  );
+  try {
+    localStorage.setItem(PANITIA_DRIVE_QUEUE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
+export async function markSubmissionsDriveSynced(payload: {
+  submissionIds: string[];
+  driveFileUrl?: string;
+}): Promise<void> {
+  if (payload.submissionIds.length === 0) return;
+  try {
+    await apiFetch('/api/bank-soal/submissions/mark-drive-synced', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // ignore network errors
   }
 }
 
@@ -259,88 +657,50 @@ export async function submitStudentAttempt(payload: {
   examSessionToken?: string;
   pgAnswers: Record<string, string>;
   uraianAnswers: Record<string, string>;
+  complexAnswers?: Record<string, string[]>;
+  kategoriAnswers?: Record<string, Record<string, boolean>>;
   durationUsedSeconds?: number;
 }): Promise<{ data: BankSoalSubmissionRecord; source: 'server' | 'local'; message: string }> {
-  try {
-    const res = await apiFetch<{ data: BankSoalSubmissionRecord; message: string }>(
-      '/api/bank-soal/submit',
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      },
-    );
-    saveLocalSubmission(res.data);
-    return {
-      data: res.data,
-      source: 'server',
-      message: res.message || 'Jawaban berhasil dikirim dan dinilai otomatis oleh server.',
-    };
-  } catch (err) {
-    // Fallback penilaian lokal hanya bila paket benar-benar ada di penyimpanan lokal perangkat ini
-    const localPacket = loadLocalPublished().find((p) => p.id === payload.packetId);
-    if (!localPacket) {
-      throw err instanceof Error
-        ? err
-        : new Error('Gagal mengirim jawaban. Pastikan koneksi internet stabil lalu coba lagi.');
-    }
+  const studentKey = buildStudentIdentityKey(payload);
+  const res = await apiFetch<{ data: BankSoalSubmissionRecord; message: string }>(
+    '/api/bank-soal/submit',
+    {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, studentKey }),
+    },
+  );
+  // Hapus sesi sementara & aktifkan kunci permanen lokal
+  clearAttemptLocal(payload.packetId, studentKey);
+  markPacketLockedLocal({
+    packetId: payload.packetId,
+    studentKey,
+    className: payload.className,
+    examNumber: payload.examNumber || payload.nisn || '',
+    studentName: payload.studentName,
+    submittedAt: res.data.submittedAt,
+    score: res.data.score,
+    pgTotal: res.data.pgTotal,
+    status: res.data.status,
+  });
+  saveTeacherRekapCache([res.data]);
 
-    const pgItems = localPacket.questions.filter((q) => q.type === 'PG');
-    const uraianItems = localPacket.questions.filter((q) => q.type === 'Uraian');
-    let pgCorrect = 0;
-    const feedback = localPacket.questions.map((q) => {
-      if (q.type === 'PG') {
-        const selected = payload.pgAnswers[q.id] || '';
-        const isCorrect = Boolean(selected && q.correctAnswer && selected === q.correctAnswer);
-        if (isCorrect) pgCorrect++;
-        return {
-          questionId: q.id,
-          type: 'PG' as const,
-          selectedAnswer: selected,
-          isCorrect,
-          correctAnswer: localPacket.showExplanationAfterSubmit ? q.correctAnswer : undefined,
-          explanation: localPacket.showExplanationAfterSubmit ? q.explanation : undefined,
-        };
-      }
-      return {
-        questionId: q.id,
-        type: 'Uraian' as const,
-        selectedAnswer: payload.uraianAnswers[q.id] || '',
-        modelAnswer: localPacket.showExplanationAfterSubmit ? q.modelAnswer : undefined,
-      };
+  if (isSemesterExamPreset(res.data.presetId)) {
+    enqueuePanitiaDriveSync({
+      id: `drv-${res.data.id}`,
+      submissionId: res.data.id,
+      semester: res.data.semester || 'Ganjil',
+      academicYear: res.data.academicYear || '2026/2027',
+      className: res.data.className,
+      subjectName: res.data.subjectName,
+      queuedAt: res.data.submittedAt,
     });
-
-    const score = pgItems.length > 0 ? Math.round((pgCorrect / pgItems.length) * 100) : 0;
-    const record: BankSoalSubmissionRecord = {
-      id: `sub-${Date.now()}`,
-      packetId: localPacket.id,
-      packetTitle: localPacket.title,
-      subjectName: localPacket.subjectName,
-      presetId: localPacket.presetId,
-      presetLabel: localPacket.presetLabel,
-      semester: localPacket.semester,
-      publishedByName: localPacket.publishedByName,
-      studentName: payload.studentName,
-      className: payload.className,
-      nisn: payload.nisn,
-      pgTotal: pgItems.length,
-      pgCorrect,
-      uraianTotal: uraianItems.length,
-      score,
-      kktp: localPacket.kktp,
-      status: score >= localPacket.kktp ? 'Tuntas (Pengayaan)' : 'Perlu Remedial',
-      pgAnswers: payload.pgAnswers,
-      uraianAnswers: payload.uraianAnswers,
-      submittedAt: new Date().toISOString(),
-      durationUsedSeconds: payload.durationUsedSeconds,
-      feedback,
-    };
-    saveLocalSubmission(record);
-    return {
-      data: record,
-      source: 'local',
-      message: 'Jawaban dinilai dan tersimpan di perangkat ini (mode pratinjau lokal).',
-    };
   }
+
+  return {
+    data: res.data,
+    source: 'server',
+    message: res.message || 'Nilai Anda sudah terkirim ke Guru dan tersimpan.',
+  };
 }
 
 export async function fetchSubmissionsForTeacher(params?: {
@@ -354,9 +714,12 @@ export async function fetchSubmissionsForTeacher(params?: {
     const res = await apiFetch<{ data: BankSoalSubmissionRecord[] }>(
       `/api/bank-soal/submissions${qs.toString() ? `?${qs.toString()}` : ''}`,
     );
-    return { data: res.data || [], source: 'server' };
+    const rows = res.data || [];
+    // Otomatis simpan ke HP Guru (localStorage) agar tidak perlu unduh manual
+    if (rows.length > 0) saveTeacherRekapCache(rows);
+    return { data: rows, source: 'server' };
   } catch {
-    let local = loadLocalSubmissions();
+    let local = loadTeacherRekapCache();
     if (params?.subject) local = local.filter((s) => s.subjectName === params.subject);
     if (params?.packetId) local = local.filter((s) => s.packetId === params.packetId);
     return { data: local, source: 'local' };
@@ -364,72 +727,8 @@ export async function fetchSubmissionsForTeacher(params?: {
 }
 
 // ---------------------------------------------------------------------------
-// RUANG UJIAN SEMESTER (GANJIL / GENAP): TOKEN GATE & KUNCI SEKALI KERJAKAN
+// VERIFIKASI TOKEN 6 DIGIT (UTS, UAS GANJIL, UAS GENAP)
 // ---------------------------------------------------------------------------
-const SEMESTER_EXAM_LOCKS_KEY = 'sman2bb_uas_completed_locks_v1';
-
-export interface SemesterExamLockEntry {
-  packetId: string;
-  className: string;
-  examNumber: string;
-  studentName: string;
-  submittedAt: string;
-  score?: number;
-  pgTotal?: number;
-  status?: string;
-}
-
-export function loadCompletedSemesterExamLocks(): SemesterExamLockEntry[] {
-  try {
-    const raw = localStorage.getItem(SEMESTER_EXAM_LOCKS_KEY);
-    const arr = raw ? (JSON.parse(raw) as SemesterExamLockEntry[]) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-export function markSemesterExamCompletedLocal(entry: SemesterExamLockEntry): void {
-  const existing = loadCompletedSemesterExamLocks();
-  const filtered = existing.filter(
-    (e) =>
-      !(
-        e.packetId === entry.packetId &&
-        (e.examNumber.toLowerCase() === entry.examNumber.toLowerCase() ||
-          (e.className.toLowerCase() === entry.className.toLowerCase() &&
-            e.studentName.toLowerCase() === entry.studentName.toLowerCase()))
-      ),
-  );
-  try {
-    localStorage.setItem(SEMESTER_EXAM_LOCKS_KEY, JSON.stringify([entry, ...filtered].slice(0, 300)));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export function findSemesterExamLockLocal(params: {
-  packetId: string;
-  className?: string;
-  examNumber?: string;
-  studentName?: string;
-}): SemesterExamLockEntry | null {
-  const locks = loadCompletedSemesterExamLocks();
-  const no = String(params.examNumber || '').trim().toLowerCase().replace(/\s+/g, '');
-  const cls = String(params.className || '').trim().toLowerCase();
-  const name = String(params.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return (
-    locks.find((e) => {
-      if (e.packetId !== params.packetId) return false;
-      const eNo = e.examNumber.trim().toLowerCase().replace(/\s+/g, '');
-      const eCls = e.className.trim().toLowerCase();
-      const eName = e.studentName.trim().toLowerCase().replace(/\s+/g, ' ');
-      if (no && eNo && no === eNo) return true;
-      if (cls && name && eCls === cls && eName === name) return true;
-      return false;
-    }) || null
-  );
-}
-
 export async function fetchSemesterExamPackets(params?: {
   className?: string;
   semester?: 'Ganjil' | 'Genap';
@@ -443,10 +742,10 @@ export async function fetchSemesterExamPackets(params?: {
     );
     return { data: res.data || [], source: 'server' };
   } catch {
-    let local = loadLocalPublished().filter((p) => isSemesterExamPreset(p.presetId));
-    if (params?.semester) {
-      local = local.filter((p) => p.semester === params.semester);
-    }
+    let local = loadCachedBankSoal().filter(
+      (p) => (p.status || 'published') === 'published' && isSemesterExamPreset(p.presetId),
+    );
+    if (params?.semester) local = local.filter((p) => p.semester === params.semester);
     if (params?.className && params.className !== 'Semua Kelas') {
       local = local.filter((p) => packetMatchesClass(p, params.className!));
     }
@@ -468,9 +767,31 @@ export async function verifySemesterExamEntry(payload: {
   roomCode: string;
   proctorName: string;
   packet: BankSoalPublicPacket;
+  activeAttempt?: BankSoalAttemptRecord | null;
   message: string;
 }> {
   return apiFetch('/api/ujian-semester/verify-entry', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyBankSoalExamToken(payload: {
+  packetId: string;
+  studentName: string;
+  examNumber: string;
+  className: string;
+  token: string;
+}): Promise<{
+  sessionToken: string;
+  expiresAt: string;
+  roomCode: string;
+  proctorName: string;
+  packet: BankSoalPublicPacket;
+  activeAttempt?: BankSoalAttemptRecord | null;
+  message: string;
+}> {
+  return apiFetch('/api/bank-soal/verify-token', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

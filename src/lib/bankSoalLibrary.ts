@@ -14,111 +14,163 @@ export interface BankSoalPresetMeta {
   label: string;
   shortLabel: string;
   spec: string;
+  targetPg: number;
+  targetUraian: number;
+  targetKompleks?: number;
+  targetKategori?: number;
   defaultDurationMinutes: number;
   defaultSemester: 'Ganjil' | 'Genap' | 'Otomatis';
   defaultKktp: number;
+  requiresToken: boolean;
+  isBookOnly: boolean;
+  gradeXiiOnly?: boolean;
   instructions: string;
   description: string;
 }
 
+export const TKA_REFERENCE_URL = 'https://pusmendik.kemendikdasmen.go.id/tka/kerangka/sma/';
+
 export const BANK_SOAL_PRESET_META: BankSoalPresetMeta[] = [
   {
     id: 'kuis',
-    label: 'Kuis',
-    shortLabel: 'Kuis',
-    spec: '8 PG siap pakai (opsi A–E)',
-    defaultDurationMinutes: 25,
+    label: 'Quiz',
+    shortLabel: 'Quiz',
+    spec: '10 PG (A–E) · Isi buku · 15 menit',
+    targetPg: 10,
+    targetUraian: 0,
+    defaultDurationMinutes: 15,
     defaultSemester: 'Otomatis',
     defaultKktp: 75,
+    requiresToken: false,
+    isBookOnly: true,
     instructions:
-      'Bacalah setiap soal dengan teliti, lalu pilih satu jawaban paling tepat (A–E). Kerjakan secara jujur dan mandiri.',
-    description: 'Cek pemahaman cepat materi esensial untuk latihan harian di Ruang Murid.',
+      'Bacalah setiap soal berdasarkan buku bacaan siswa, lalu pilih satu jawaban paling tepat (A–E). Kerjakan secara jujur. Waktu: 15 menit.',
+    description: '10 soal PG dari isi buku bacaan saja lengkap kunci & pembahasan.',
   },
   {
     id: 'uji_kompetensi',
     label: 'Uji Kompetensi',
     shortLabel: 'Uji Komp.',
-    spec: '8 PG + 4 Uraian siap pakai',
+    spec: '25 PG + 5 Essay · Isi buku · 60 menit',
+    targetPg: 25,
+    targetUraian: 5,
     defaultDurationMinutes: 60,
     defaultSemester: 'Otomatis',
     defaultKktp: 75,
+    requiresToken: false,
+    isBookOnly: true,
     instructions:
-      'Kerjakan bagian Pilihan Ganda (nilai otomatis) serta jawab soal Uraian dengan jelas, runtut, dan menggunakan konsep materi.',
-    description: 'Asesmen ketercapaian Tujuan Pembelajaran per bab lengkap dengan rubrik uraian.',
+      'Kerjakan 25 soal Pilihan Ganda (nilai otomatis) dan 5 soal Essay berdasarkan isi buku bacaan secara jelas dan runtut. Waktu: 60 menit.',
+    description: '25 PG + 5 Essay dari isi buku bacaan lengkap kunci, pembahasan & rubrik.',
   },
   {
     id: 'remedial',
     label: 'Remedial',
     shortLabel: 'Remedial',
-    spec: '5 Uraian penguatan konsep',
+    spec: '10 Essay (Lebih Mudah) · Isi buku · 45 menit',
+    targetPg: 0,
+    targetUraian: 10,
     defaultDurationMinutes: 45,
     defaultSemester: 'Otomatis',
     defaultKktp: 75,
+    requiresToken: false,
+    isBookOnly: true,
     instructions:
-      'Paket penguatan bagi siswa yang belum mencapai KKTP. Uraikan jawaban dengan kata-kata sendiri secara singkat, jelas, dan tepat.',
-    description: 'Fokus pemulihan konsep dasar sesuai kriteria ketuntasan KKTP.',
+      'Paket penguatan konsep level lebih mudah berdasarkan isi buku bacaan. Jawab 10 soal Essay secara singkat, jelas, dan tepat. Waktu: 45 menit.',
+    description: '10 Essay level dasar/mudah dari isi buku bacaan untuk pemulihan KKTP.',
   },
   {
     id: 'pengayaan',
     label: 'Pengayaan',
     shortLabel: 'Pengayaan',
-    spec: '5 Uraian HOTS & aplikasi',
-    defaultDurationMinutes: 50,
+    spec: '10 Essay (HOTS / Sulit) · Isi buku · 45 menit',
+    targetPg: 0,
+    targetUraian: 10,
+    defaultDurationMinutes: 45,
     defaultSemester: 'Otomatis',
     defaultKktp: 80,
+    requiresToken: false,
+    isBookOnly: true,
     instructions:
-      'Paket tantangan tingkat lanjut bagi siswa yang sudah tuntas KKTP. Berikan analisis, contoh nyata, dan alasan logis.',
-    description: 'Pendalaman materi tingkat tinggi (HOTS), analisis kasus, dan proyek mini.',
+      'Paket tantangan tingkat lanjut (HOTS) berdasarkan isi buku bacaan. Berikan analisis mendalam, argumen logis, dan contoh nyata. Waktu: 45 menit.',
+    description: '10 Essay level sulit/HOTS dari isi buku bacaan untuk siswa tuntas KKTP.',
   },
   {
     id: 'uts',
-    label: 'Ujian Tengah Semester',
+    label: 'Ujian Tengah Semester (UTS)',
     shortLabel: 'UTS',
-    spec: '10 PG terstruktur + kisi-kisi',
-    defaultDurationMinutes: 60,
+    spec: '50 PG (50% Buku + 50% Nasional) · 90 mnt · Token',
+    targetPg: 50,
+    targetUraian: 0,
+    defaultDurationMinutes: 90,
     defaultSemester: 'Otomatis',
     defaultKktp: 75,
+    requiresToken: true,
+    isBookOnly: false,
     instructions:
-      'Ujian Tengah Semester. Pilih satu jawaban paling tepat dari opsi A–E. Pastikan seluruh nomor terisi sebelum mengirim jawaban.',
-    description: 'Paket asesmen tengah semester seimbang Mudah, Sedang, dan Sulit.',
+      'Ujian Tengah Semester (UTS). Wajib memasukkan Token 6 Digit dari Pengawas. Pilih satu jawaban paling tepat (A–E). Waktu: 90 menit.',
+    description: '50 PG (50% isi buku + 50% materi umum/taraf nasional). Wajib Token 6 Digit Pengawas.',
   },
   {
     id: 'uas_ganjil',
     label: 'Ujian Semester Ganjil',
     shortLabel: 'UAS Ganjil',
-    spec: '10 PG + 2 Uraian (Semester Ganjil)',
+    spec: '50 PG (50% Buku + 50% Nasional) · 90 mnt · Token',
+    targetPg: 50,
+    targetUraian: 0,
     defaultDurationMinutes: 90,
     defaultSemester: 'Ganjil',
     defaultKktp: 75,
+    requiresToken: true,
+    isBookOnly: false,
     instructions:
-      'Penilaian Sumatif Akhir Semester Ganjil. Kerjakan Pilihan Ganda dan Uraian secara jujur sesuai alokasi waktu yang ditentukan.',
-    description: 'Paket evaluasi akhir Semester Ganjil siap cetak maupun kirim ke Ruang Murid.',
+      'Penilaian Sumatif Akhir Semester Ganjil. Wajib memasukkan Token 6 Digit dari Pengawas. Hasil otomatis terkirim ke Guru Mapel & Panitia Ujian. Waktu: 90 menit.',
+    description: '50 PG (50% isi buku + 50% materi nasional). Wajib Token & otomatis ke Panitia + Drive.',
   },
   {
     id: 'uas_genap',
     label: 'Ujian Semester Genap',
     shortLabel: 'UAS Genap',
-    spec: '10 PG + 2 Uraian (Semester Genap)',
+    spec: '50 PG (50% Buku + 50% Nasional) · 90 mnt · Token',
+    targetPg: 50,
+    targetUraian: 0,
     defaultDurationMinutes: 90,
     defaultSemester: 'Genap',
     defaultKktp: 75,
+    requiresToken: true,
+    isBookOnly: false,
     instructions:
-      'Penilaian Sumatif Akhir Semester Genap. Kerjakan Pilihan Ganda dan Uraian dengan teliti dan periksa kembali sebelum dikirim.',
-    description: 'Paket evaluasi akhir Semester Genap siap cetak maupun kirim ke Ruang Murid.',
+      'Penilaian Sumatif Akhir Semester Genap. Wajib memasukkan Token 6 Digit dari Pengawas. Hasil otomatis terkirim ke Guru Mapel & Panitia Ujian. Waktu: 90 menit.',
+    description: '50 PG (50% isi buku + 50% materi nasional). Wajib Token & otomatis ke Panitia + Drive.',
   },
   {
     id: 'tka',
-    label: 'Latihan TKA',
+    label: 'Latihan TKA (Khusus Kelas XII)',
     shortLabel: 'Latihan TKA',
-    spec: '10 PG penalaran (Latihan/Prediksi)',
-    defaultDurationMinutes: 45,
+    spec: '20 Soal TKA (PG, Kompleks & Kategori) · 60 mnt',
+    targetPg: 10,
+    targetKompleks: 5,
+    targetKategori: 5,
+    targetUraian: 0,
+    defaultDurationMinutes: 60,
     defaultSemester: 'Otomatis',
     defaultKktp: 75,
+    requiresToken: false,
+    isBookOnly: false,
+    gradeXiiOnly: true,
     instructions:
-      'Latihan/Prediksi Tes Kemampuan Akademik (TKA) — bukan soal resmi penyelenggara. Fokus pada penalaran, pemahaman konsep, dan analisis.',
-    description: 'Persiapan TKA berbasis penalaran literasi/numerasi/konseptual lengkap pembahasan.',
+      'Latihan Tes Kemampuan Akademik (TKA) Khusus Kelas XII mengacu Kerangka Asesmen Pusmendik Kemendikdasmen (PG Biasa, PG Kompleks MCMA, dan PG Kategori Benar/Salah). Waktu: 60 menit.',
+    description: 'Khusus Kelas XII — mengikuti kerangka asesmen TKA SMA Kemendikdasmen.',
   },
 ];
+
+export function isTokenProtectedExamPreset(presetId?: string): boolean {
+  return presetId === 'uts' || presetId === 'uas_ganjil' || presetId === 'uas_genap';
+}
+
+export function isSemesterExamPreset(presetId?: string): boolean {
+  return presetId === 'uas_ganjil' || presetId === 'uas_genap';
+}
 
 const OPTION_KEYS: BankSoalOptionKey[] = ['A', 'B', 'C', 'D', 'E'];
 
@@ -336,16 +388,31 @@ export function formatPacketForExport(params: {
   ].filter((l, idx) => idx !== 6 || Boolean(l));
 
   if (pgItems.length > 0) {
-    lines.push(`A. PILIHAN GANDA (${pgItems.length} Butir)`);
-    lines.push('Pilihlah satu jawaban yang paling tepat (A, B, C, D, atau E).');
+    lines.push(`A. PILIHAN GANDA / PG KOMPLEKS / KATEGORI (${pgItems.length} Butir)`);
     lines.push('');
     pgItems.forEach((q, idx) => {
-      lines.push(`${idx + 1}. [${q.topic} · ${q.difficulty}] ${q.questionText}`);
-      (q.options || []).forEach((opt) => {
-        lines.push(`   ${opt.key}. ${opt.text}`);
-      });
+      const fmt = q.questionFormat === 'PG_KOMPLEKS'
+        ? 'PG Kompleks (Pilih lebih dari 1)'
+        : q.questionFormat === 'PG_KATEGORI'
+          ? 'PG Kategori (Benar/Salah)'
+          : 'PG';
+      const src = q.sourceScope === 'nasional' ? ' · Materi Nasional' : q.sourceScope === 'buku' ? ' · Isi Buku' : '';
+      lines.push(`${idx + 1}. [${fmt} · ${q.topic} · ${q.difficulty}${src}] ${q.questionText}`);
+      if (q.questionFormat === 'PG_KATEGORI' && q.statements?.length) {
+        q.statements.forEach((st, si) => {
+          lines.push(`   ${si + 1}) ${st.text}${includeKeys ? ` [${st.isTrue ? 'BENAR' : 'SALAH'}]` : ' [ B / S ]'}`);
+        });
+      } else {
+        (q.options || []).forEach((opt) => {
+          lines.push(`   ${opt.key}. ${opt.text}`);
+        });
+      }
       if (includeKeys) {
-        lines.push(`   => KUNCI JAWABAN: ${q.correctAnswer || '-'}`);
+        if (q.questionFormat === 'PG_KOMPLEKS' && q.correctAnswers?.length) {
+          lines.push(`   => KUNCI JAWABAN: ${q.correctAnswers.join(', ')}`);
+        } else if (q.questionFormat !== 'PG_KATEGORI') {
+          lines.push(`   => KUNCI JAWABAN: ${q.correctAnswer || '-'}`);
+        }
         if (q.explanation) lines.push(`   => PEMBAHASAN: ${q.explanation}`);
       }
       lines.push('');

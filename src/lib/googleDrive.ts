@@ -458,3 +458,37 @@ export async function deleteUserDriveFile(fileId: string): Promise<void> {
 export function isDriveUnauthorizedError(err: unknown): boolean {
   return err instanceof Error && err.name === 'DriveUnauthorizedError';
 }
+
+export async function uploadBlobToCustomFolder(params: {
+  blob: Blob;
+  fileName: string;
+  mimeType: string;
+  folderName: string;
+  description?: string;
+}): Promise<DriveUploadResult> {
+  const folderId = await findOrCreateFolder(params.folderName);
+  const metadata: Record<string, unknown> = {
+    name: params.fileName,
+    parents: [folderId],
+    description: params.description || 'Rekap nilai otomatis dari Administrasi Guru SMAN 2 Buay Bahuga',
+  };
+
+  const { body, contentType } = buildMultipartBody(metadata, params.blob, params.mimeType);
+  const res = await driveFetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,createdTime,webViewLink,webContentLink,description,parents',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': contentType },
+      body,
+    },
+  );
+  if (!res.ok) {
+    throw new Error(`Gagal mengunggah file "${params.fileName}" ke folder "${params.folderName}" di Google Drive.`);
+  }
+  const uploaded = (await res.json()) as DriveFileItem;
+  return {
+    ...uploaded,
+    folderName: params.folderName,
+  };
+}
+

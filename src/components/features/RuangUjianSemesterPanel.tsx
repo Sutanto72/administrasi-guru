@@ -9,20 +9,28 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  PauseCircle,
+  PlayCircle,
   RefreshCw,
+  Save,
   Send,
   ShieldCheck,
+  WifiOff,
   XCircle,
 } from 'lucide-react';
 import { CLASSROOM_NAMES, SCHOOL_IDENTITY } from '../../lib/constants';
 import {
+  buildStudentIdentityKey,
   fetchSemesterExamPackets,
   findSemesterExamLockLocal,
+  loadAttemptLocal,
   markSemesterExamCompletedLocal,
   submitStudentAttempt,
+  syncAttemptToServer,
   verifySemesterExamEntry,
 } from '../../lib/bankSoalStore';
 import type {
+  BankSoalAttemptRecord,
   BankSoalPublicPacket,
   BankSoalSubmissionRecord,
 } from '../../lib/bankSoalTypes';
@@ -89,9 +97,18 @@ export function RuangUjianSemesterPanel({
   } | null>(null);
 
   const [pgAnswers, setPgAnswers] = useState<Record<string, string>>({});
+  const [complexAnswers, setComplexAnswers] = useState<Record<string, string[]>>({});
+  const [kategoriAnswers, setKategoriAnswers] = useState<Record<string, Record<string, boolean>>>({});
   const [uraianAnswers, setUraianAnswers] = useState<Record<string, string>>({});
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  const [timerPaused, setTimerPaused] = useState(false);
+  const [pauseReason, setPauseReason] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+  const [lastSavedText, setLastSavedText] = useState<string | null>(null);
+  const [resumeBanner, setResumeBanner] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<BankSoalSubmissionRecord | null>(null);
@@ -103,6 +120,60 @@ export function RuangUjianSemesterPanel({
 
   const autoSubmittedRef = useRef(false);
   const gateFormRef = useRef<HTMLFormElement | null>(null);
+  const examRef = useRef({
+    activeSession,
+    remainingSeconds,
+    pgAnswers,
+    complexAnswers,
+    kategoriAnswers,
+    uraianAnswers,
+    flaggedIds,
+    result,
+  });
+
+  useEffect(() => {
+    examRef.current = {
+      activeSession,
+      remainingSeconds,
+      pgAnswers,
+      complexAnswers,
+      kategoriAnswers,
+      uraianAnswers,
+      flaggedIds,
+      result,
+    };
+  });
+
+  const buildAttemptSnapshot = useCallback((status: 'in_progress' | 'paused'): BankSoalAttemptRecord | null => {
+    const s = examRef.current;
+    if (!s.activeSession || s.result) return null;
+    const studentKey = buildStudentIdentityKey({
+      className: s.activeSession.className,
+      studentName: s.activeSession.studentName,
+      examNumber: s.activeSession.examNumber,
+      nisn: s.activeSession.examNumber,
+    });
+    const nowIso = new Date().toISOString();
+    return {
+      id: `att-${s.activeSession.packet.id}-${studentKey}`,
+      packetId: s.activeSession.packet.id,
+      studentKey,
+      studentName: s.activeSession.studentName,
+      className: s.activeSession.className,
+      nisn: s.activeSession.examNumber,
+      examNumber: s.activeSession.examNumber,
+      remainingSeconds: Math.max(0, s.remainingSeconds),
+      totalSeconds: s.activeSession.packet.durationMinutes * 60,
+      status,
+      pgAnswers: s.pgAnswers,
+      uraianAnswers: s.uraianAnswers,
+      complexAnswers: s.complexAnswers,
+      kategoriAnswers: s.kategoriAnswers,
+      flaggedIds: s.flaggedIds,
+      pausedAt: status === 'paused' ? nowIso : undefined,
+      lastSavedAt: nowIso,
+    };
+  }, []);
 
   useEffect(() => {
     if (user?.fullName && !studentName) {
@@ -166,6 +237,8 @@ export function RuangUjianSemesterPanel({
           examSessionToken: activeSession.sessionToken,
           pgAnswers,
           uraianAnswers,
+          complexAnswers,
+          kategoriAnswers,
           durationUsedSeconds: usedSeconds,
         });
 
@@ -181,13 +254,16 @@ export function RuangUjianSemesterPanel({
         });
         setLockRefreshTick((n) => n + 1);
         setReviewMode(false);
+        setResumeBanner(null);
+        setTimerPaused(false);
         setResult(res.data);
         setNotice({
           variant: 'success',
           title: isAutoTimeUp
             ? 'Waktu Ujian Habis — Jawaban Dikirim Otomatis & Terkunci'
-            : 'Ujian Selesai & Terkunci Secara Permanen',
-          message: `${res.message} Anda tidak dapat masuk kembali ke ujian ini.`,
+            : 'Nilai Anda sudah terkirim ke Guru dan tersimpan.',
+          message:
+            'Nilai Anda sudah terkirim ke Guru dan tersimpan. Hasil ujian semester juga otomatis diteruskan ke Panitia Ujian & antrean Google Drive Ketua Panitia.',
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
@@ -207,12 +283,70 @@ export function RuangUjianSemesterPanel({
         setSubmitting(false);
       }
     },
-    [activeSession, submitting, result, remainingSeconds, pgAnswers, uraianAnswers],
+    [activeSession, submitting, result, remainingSeconds, pgAnswers, uraianAnswers, complexAnswers, kategoriAnswers],
   );
+
+  // Auto-save setiap 10 detik ke database & HP murid
+  useEffect(() => {
+    if (!activeSession || result || timerPaused) return;
+    const id = window.setInterval(() => {
+      const snap = buildAttemptSnapshot('in_progress');
+      if (!snap) return;
+      void syncAttemptToServer(snap, false).then(() => {
+        setLastSavedText(
+          `Auto-save ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`,
+        );
+      });
+    }, 10000);
+    return () => window.clearInterval(id);
+  }, [activeSession, result, timerPaused, buildAttemptSnapshot]);
+
+  // Pause otomatis saat internet putus / keluar / error
+  useEffect(() => {
+    if (!activeSession || result) return;
+    const pauseAndFlush = (reason: string, keepalive = false) => {
+      setTimerPaused(true);
+      setPauseReason(reason);
+      const snap = buildAttemptSnapshot('paused');
+      if (snap) void syncAttemptToServer(snap, keepalive);
+    };
+    const onOffline = () => {
+      setIsOffline(true);
+      pauseAndFlush('Koneksi internet putus — timer dijeda otomatis & jawaban tersimpan.');
+    };
+    const onOnline = () => {
+      setIsOffline(false);
+      const snap = buildAttemptSnapshot('in_progress');
+      if (snap) {
+        void syncAttemptToServer(snap, false);
+        setResumeBanner(`Ujian dilanjutkan, sisa waktu Anda ${Math.max(1, Math.ceil(snap.remainingSeconds / 60))} Menit`);
+      }
+      setTimerPaused(false);
+      setPauseReason(null);
+    };
+    const onVisibility = () => {
+      if (document.hidden) pauseAndFlush('Aplikasi keluar sementara — timer dijeda otomatis.', true);
+    };
+    const onPageHide = () => {
+      pauseAndFlush('Aplikasi ditutup — jawaban & sisa waktu tersimpan otomatis.', true);
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onPageHide);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onPageHide);
+    };
+  }, [activeSession, result, buildAttemptSnapshot]);
 
   // Hitung mundur timer ujian aktif + kirim otomatis saat waktu habis (00:00)
   useEffect(() => {
-    if (!activeSession || result) return;
+    if (!activeSession || result || timerPaused) return;
     if (remainingSeconds <= 0) {
       if (!autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
@@ -224,7 +358,7 @@ export function RuangUjianSemesterPanel({
       setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [activeSession, result, remainingSeconds, performFinalSubmit]);
+  }, [activeSession, result, timerPaused, remainingSeconds, performFinalSubmit]);
 
   async function handleVerifyAndEnter(e: React.FormEvent) {
     e.preventDefault();
@@ -273,6 +407,20 @@ export function RuangUjianSemesterPanel({
         signatureDataUrl: signatureDataUrl || undefined,
       });
 
+      const studentKey = buildStudentIdentityKey({
+        className: selectedClass,
+        studentName: studentName.trim(),
+        examNumber: examNumber.trim(),
+        nisn: examNumber.trim(),
+      });
+      const localAttempt = loadAttemptLocal(res.packet.id, studentKey);
+      const bestAttempt =
+        res.activeAttempt && localAttempt
+          ? Date.parse(res.activeAttempt.lastSavedAt) >= Date.parse(localAttempt.lastSavedAt)
+            ? res.activeAttempt
+            : localAttempt
+          : res.activeAttempt || localAttempt;
+
       autoSubmittedRef.current = false;
       setActiveSession({
         sessionToken: res.sessionToken,
@@ -283,17 +431,35 @@ export function RuangUjianSemesterPanel({
         examNumber: examNumber.trim(),
         className: selectedClass,
       });
-      setPgAnswers({});
-      setUraianAnswers({});
-      setFlaggedIds({});
+      setTimerPaused(false);
+      setPauseReason(null);
+      if (bestAttempt && bestAttempt.remainingSeconds > 0) {
+        setPgAnswers(bestAttempt.pgAnswers || {});
+        setUraianAnswers(bestAttempt.uraianAnswers || {});
+        setComplexAnswers(bestAttempt.complexAnswers || {});
+        setKategoriAnswers(bestAttempt.kategoriAnswers || {});
+        setFlaggedIds(bestAttempt.flaggedIds || {});
+        setRemainingSeconds(bestAttempt.remainingSeconds);
+        const mins = Math.max(1, Math.ceil(bestAttempt.remainingSeconds / 60));
+        setResumeBanner(`Ujian dilanjutkan, sisa waktu Anda ${mins} Menit`);
+      } else {
+        setPgAnswers({});
+        setUraianAnswers({});
+        setComplexAnswers({});
+        setKategoriAnswers({});
+        setFlaggedIds({});
+        setRemainingSeconds(res.packet.durationMinutes * 60);
+        setResumeBanner(null);
+      }
       setReviewMode(false);
       setResult(null);
-      setRemainingSeconds(res.packet.durationMinutes * 60);
       setTokenInput('');
       setNotice({
         variant: 'success',
         title: 'Token Pengawas Terverifikasi',
-        message: res.message,
+        message: bestAttempt
+          ? `Ujian dilanjutkan, sisa waktu Anda ${Math.max(1, Math.ceil(bestAttempt.remainingSeconds / 60))} Menit`
+          : res.message,
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -525,6 +691,19 @@ export function RuangUjianSemesterPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden sm:flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">
+              {isOffline ? (
+                <>
+                  <WifiOff className="h-3.5 w-3.5 text-rose-600" />
+                  <span className="text-rose-700">Offline (Dijeda)</span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>{lastSavedText || 'Auto-save 10 dtk'}</span>
+                </>
+              )}
+            </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-center">
               <p className="text-[10px] font-semibold text-emerald-700">PG Terjawab</p>
               <p className="font-mono text-sm font-bold text-emerald-900">
@@ -539,18 +718,53 @@ export function RuangUjianSemesterPanel({
             )}
             <div
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 font-mono text-sm font-bold ${
-                remainingSeconds <= 180
-                  ? 'border-rose-300 bg-rose-50 text-rose-700'
-                  : remainingSeconds <= 600
-                    ? 'border-amber-300 bg-amber-50 text-amber-800'
-                    : 'border-indigo-300 bg-indigo-50 text-indigo-900'
+                timerPaused
+                  ? 'border-amber-400 bg-amber-50 text-amber-800'
+                  : remainingSeconds <= 180
+                    ? 'border-rose-300 bg-rose-50 text-rose-700'
+                    : remainingSeconds <= 600
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-indigo-300 bg-indigo-50 text-indigo-900'
               }`}
             >
-              <Clock className="h-4 w-4" />
+              {timerPaused ? <PauseCircle className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
               <span>{formatTimer(remainingSeconds)}</span>
             </div>
           </div>
         </div>
+
+        {resumeBanner && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-xs font-bold text-sky-950">
+            <span className="inline-flex items-center gap-2">
+              <PlayCircle className="h-4 w-4 text-sky-700" />
+              {resumeBanner}
+            </span>
+            <span className="text-[11px] font-normal text-sky-800">Jawaban sebelumnya telah dipulihkan.</span>
+          </div>
+        )}
+
+        {timerPaused && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <span className="inline-flex items-center gap-2 font-bold">
+              <PauseCircle className="h-4 w-4 text-amber-700" />
+              {pauseReason || 'Waktu ujian dijeda sementara.'}
+            </span>
+            {!isOffline && (
+              <button
+                type="button"
+                onClick={() => {
+                  setResumeBanner(`Ujian dilanjutkan, sisa waktu Anda ${Math.max(1, Math.ceil(remainingSeconds / 60))} Menit`);
+                  setTimerPaused(false);
+                  setPauseReason(null);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+              >
+                <PlayCircle className="h-3.5 w-3.5" />
+                <span>Lanjutkan Ujian</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {notice && (
           <NoticeBanner variant={notice.variant} title={notice.title} message={notice.message} />

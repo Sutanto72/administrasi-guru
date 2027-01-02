@@ -15203,7 +15203,7 @@ app.post('/api/ai/generate', async (req, res) => {
 
   const instructionsMap: Record<string, string> = {
     perangkat_ajar:
-      'Susun perangkat ajar Kurikulum Merdeka jenjang SMA (SMAN 2 Buay Bahuga, Way Kanan, Lampung) yang terstruktur: Tujuan Pembelajaran, Uraian Materi, Langkah Pembelajaran, Model & Media, LKPD ringkas, Asesmen Diagnostik/Formatif/Sumatif, Rubrik, Remedial, Pengayaan, dan Refleksi Guru. Jangan mengarang kutipan dokumen CP resmi kementerian.',
+      'Susun perangkat ajar Kurikulum Merdeka jenjang SMA (SMAN 2 Buay Bahuga, Way Kanan, Lampung) yang terstruktur: Tujuan Pembelajaran, Uraian Materi, Langkah Pembelajaran, Model & Media, LKPD ringkas, Asesmen Diagnostik/Formatif/Sumatif, Rubrik, Remedial, Pengayaan, dan Refleksi Guru. Jadikan Panduan Mata Pelajaran resmi Kemendikdasmen (https://kurikulum.kemendikdasmen.go.id/panduan-mapel) sebagai acuan utama. Jangan menampilkan atau mencantumkan tautan folder Google Drive perangkat pembelajaran, dan jangan mengarang kutipan dokumen CP resmi kementerian.',
     bank_soal:
       'Susun butir soal latihan berkualitas (sertakan opsi A-E untuk PG, Kunci Jawaban, Pembahasan, Tingkat Kesulitan, dan TP terkait). Tandai dengan jelas bahwa soal dibuat dengan bantuan AI dan memerlukan verifikasi guru sebelum digunakan dalam ujian aktif.',
     pembinaan_siswa:
@@ -15236,10 +15236,8 @@ app.post('/api/ai/generate', async (req, res) => {
     '3. Tulis setiap URL secara lengkap diawali https:// agar otomatis dapat diklik langsung oleh pengguna di antarmuka Penjawab AI (misalnya: https://rumah.pendidikan.go.id/ruang/gtk).',
     '4. Daftar tautan resmi terkurasi sekolah yang dapat langsung Anda gunakan bila relevan:',
     '   - Portal Ruang GTK / Rumah Pendidikan Kemendikdasmen: https://rumah.pendidikan.go.id/ruang/gtk',
-    '   - Portal Kurikulum Merdeka: https://kurikulum.kemdikbud.go.id',
-    '   - Folder Perangkat Pembelajaran Kelas X (Fase E): https://drive.google.com/drive/folders/1XqL6vmJhqKrM-H7L3HfleoSx_IuN4fcx?usp=drive_link',
-    '   - Folder Perangkat Pembelajaran Kelas XI (Fase F): https://drive.google.com/drive/folders/1QteyS4eFrpOcG_j5cU8Z_K91bGvA2tAp?usp=drive_link',
-    '   - Folder Perangkat Pembelajaran Kelas XII (Fase F): https://drive.google.com/drive/folders/1CYRGeB9O13zNjqy-MFGwcdxp23u6cnHh',
+    '   - Panduan Mata Pelajaran & Portal Kurikulum Kemendikdasmen: https://kurikulum.kemendikdasmen.go.id/panduan-mapel',
+    '   - JANGAN tampilkan atau bagikan tautan folder Google Drive perangkat pembelajaran (Kelas X, XI, atau XII).',
     '   - Kursus Bahasa Inggris & Tes TOEFL Online Resmi (Kampung Inggris Pare — Brighten English): https://brightenenglish.com/',
     '   - Kanal YouTube Edukasi Sekolah (@masdedisutanto): https://www.youtube.com/@masdedisutanto',
     '   - CPNS & PPPK (SSCASN BKN): https://sscasn.bkn.go.id/',
@@ -15316,9 +15314,16 @@ app.post('/api/ai/generate', async (req, res) => {
       enableSearchGrounding: shouldGroundWithSearch,
     });
 
+    const filteredSources =
+      parsed.data.taskType === 'perangkat_ajar' && Array.isArray(aiResult.sources)
+        ? aiResult.sources.filter(
+            (s) => !/drive\.google\.com\/drive\/folders\//i.test(s?.url || ''),
+          )
+        : aiResult.sources;
+
     res.json({
       content: aiResult.text,
-      sources: aiResult.sources,
+      sources: filteredSources,
       grounded: aiResult.grounded,
       notice: 'Dibuat dengan bantuan AI, memerlukan verifikasi pengguna yang berwenang.',
       model: 'gemini-helium',

@@ -19,6 +19,7 @@ import { InformasiAiPage } from './components/pages/InformasiAiPage';
 import { ArsipHpPage } from './components/pages/ArsipHpPage';
 import { PWAInstallButton } from './components/ui/PWAInstallButton';
 import { OfflineIndicator } from './components/ui/OfflineIndicator';
+import { AppErrorBoundary } from './components/ui/AppErrorBoundary';
 import { GoogleDriveProvider } from './contexts/GoogleDriveContext';
 import { DeviceStorageProvider } from './contexts/DeviceStorageContext';
 import { AppSessionProvider } from './contexts/AppSessionContext';
@@ -373,6 +374,7 @@ export default function App() {
 
       {/* Konten Utama */}
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-7 sm:px-6">
+        <AppErrorBoundary resetKey={route} onGoHome={() => navigate('beranda')}>
         {route === 'beranda' && (
           <HomePage now={now} systemStatus={systemStatus} onNavigate={navigate} />
         )}
@@ -460,6 +462,7 @@ export default function App() {
             </div>
           </div>
         )}
+        </AppErrorBoundary>
       </main>
 
       {/* Footer Bersih */}

@@ -41,6 +41,7 @@ import { VideoPembelajaranLibraryPanel } from '../features/VideoPembelajaranLibr
 import { PembinaanOsnOsisEkskulPanel } from '../features/PembinaanOsnOsisEkskulPanel';
 import { GuruAnnouncementPanel } from '../features/GuruAnnouncementPanel';
 import { RuangGuruTuDatabaseSiswaPanel } from '../features/RuangGuruTuDatabaseSiswaPanel';
+import { RuangMuridPage } from './RuangMuridPage';
 import { QuickGuruAnnouncementBar } from '../ui/QuickGuruAnnouncementBar';
 import {
   fetchGuruAnnouncements,
@@ -89,6 +90,7 @@ export function RuangGuruPage({
 }: RuangGuruPageProps) {
   const [tab, setTab] = useState<GuruTab>('perangkat');
   const [previewAsTu, setPreviewAsTu] = useState(false);
+  const [previewAsMurid, setPreviewAsMurid] = useState(false);
   const [unreadGuruAnnCount, setUnreadGuruAnnCount] = useState(0);
   const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[2]);
   const [selectedGrade, setSelectedGrade] = useState<'X' | 'XI' | 'XII'>('X');
@@ -126,6 +128,7 @@ export function RuangGuruPage({
   useEffect(() => {
     if (openTabSignal?.tab) {
       setPreviewAsTu(false);
+      setPreviewAsMurid(false);
       setTab(openTabSignal.tab);
       setNotice(null);
     }
@@ -220,7 +223,30 @@ export function RuangGuruPage({
           <button
             type="button"
             onClick={() => {
-              setPreviewAsTu((prev) => !prev);
+              setPreviewAsMurid((prev) => {
+                const next = !prev;
+                if (next) setPreviewAsTu(false);
+                return next;
+              });
+              setNotice(null);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap ${
+              previewAsMurid
+                ? 'border-teal-800 bg-teal-800 text-white hover:bg-teal-900'
+                : 'border-teal-600 bg-teal-600 text-white hover:bg-teal-700'
+            }`}
+          >
+            <Eye className="h-4 w-4" />
+            <span>{previewAsMurid ? 'Tutup Lihat Murid' : 'Lihat Sebagai Murid'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewAsTu((prev) => {
+                const next = !prev;
+                if (next) setPreviewAsMurid(false);
+                return next;
+              });
               setNotice(null);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap ${
@@ -244,7 +270,16 @@ export function RuangGuruPage({
         </div>
       </div>
 
-      {previewAsTu ? (
+      {previewAsMurid ? (
+        <RuangMuridPage
+          user={user}
+          systemStatus={systemStatus}
+          onOpenLogin={onOpenLogin}
+          initialSubject={selectedSubject}
+          isTeacherPreview
+          onExitPreview={() => setPreviewAsMurid(false)}
+        />
+      ) : previewAsTu ? (
         <RuangGuruTuDatabaseSiswaPanel
           user={user}
           dbConnected={dbConnected}
@@ -400,7 +435,7 @@ export function RuangGuruPage({
                 taskType="perangkat_ajar"
                 title={`Generator ${docType} — ${selectedSubject} (${selectedGrade})`}
                 placeholder="Jelaskan topik materi/BAB, model pembelajaran yang diinginkan, atau alokasi waktu..."
-                defaultPrompt={`Susun ${docType} lengkap untuk mata pelajaran ${selectedSubject}, Kelas ${selectedGrade}, Semester ${selectedSemester}, Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}, materi ${chapter}.`}
+                defaultPrompt={`Susun ${docType} lengkap untuk mata pelajaran ${selectedSubject}, Kelas ${selectedGrade}, Semester ${selectedSemester}, Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}, materi ${chapter}, mengacu pada Panduan Mata Pelajaran resmi Kemendikdasmen (https://kurikulum.kemendikdasmen.go.id/panduan-mapel).`}
                 context={{
                   Sekolah: SCHOOL_IDENTITY.schoolName,
                   MataPelajaran: selectedSubject,
@@ -1134,12 +1169,12 @@ export function RuangGuruPage({
                 <ExternalLink className="h-3 w-3" />
               </a>
               <a
-                href="https://kurikulum.kemdikbud.go.id/"
+                href="https://kurikulum.kemendikdasmen.go.id/panduan-mapel"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 hover:underline"
               >
-                <span>Portal Kurikulum Kemendikdasmen</span>
+                <span>Panduan Mapel &amp; Kurikulum Kemendikdasmen</span>
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>

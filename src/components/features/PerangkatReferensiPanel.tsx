@@ -25,11 +25,11 @@ interface PerangkatReferensiPanelProps {
 
 const OFFICIAL_PORTAL_LINKS = [
   {
-    id: 'kurikulum-kemdikbud',
-    title: 'Portal Kurikulum Merdeka (Kemendikbud)',
-    subtitle: 'Dokumen resmi Capaian Pembelajaran (CP), panduan penyusunan TP/ATP, dan prinsip asesmen.',
-    url: 'https://kurikulum.kemdikbud.go.id',
-    tags: ['CP Resmi', 'Panduan TP & ATP', 'Kurikulum Merdeka'],
+    id: 'kurikulum-kemendikdasmen',
+    title: 'Panduan Mata Pelajaran & Portal Kurikulum (Kemendikdasmen)',
+    subtitle: 'Dokumen resmi Panduan Mata Pelajaran, Capaian Pembelajaran (CP), panduan penyusunan TP/ATP, dan prinsip asesmen sebagai acuan aplikasi.',
+    url: 'https://kurikulum.kemendikdasmen.go.id/panduan-mapel',
+    tags: ['Panduan Mapel', 'CP Resmi', 'TP & ATP'],
   },
   {
     id: 'ruang-gtk',
@@ -72,7 +72,7 @@ function buildDocTemplate(params: {
       return {
         summary: 'Format acuan analisis dan pemetaan CP resmi Kemendikdasmen per elemen mata pelajaran.',
         checklist: [
-          'Ambil rumusan CP terbaru sesuai Kepka BSKAP pada Portal Kurikulum Merdeka.',
+          'Ambil rumusan CP dan panduan mapel terbaru pada Portal Kurikulum Kemendikdasmen (kurikulum.kemendikdasmen.go.id/panduan-mapel).',
           'Pecah CP per elemen (mis. Pemahaman Konsep & Keterampilan Proses).',
           'Identifikasi kompetensi (kata kerja) dan konten/materi esensial.',
         ],
@@ -95,7 +95,7 @@ function buildDocTemplate(params: {
           `   | 2. Keterampilan Proses | [Salin CP resmi ${subject} ${fase}] | [Mengamati/Menalar/Mengomunikasikan] | ${chapter} |`,
           '',
           'D. Sumber Rujukan Resmi',
-          '   - Portal Kurikulum Merdeka: https://kurikulum.kemdikbud.go.id',
+          '   - Panduan Mapel & Portal Kurikulum Kemendikdasmen: https://kurikulum.kemendikdasmen.go.id/panduan-mapel',
           '   - Ruang GTK Kemendikdasmen: https://guru.kemendikdasmen.go.id',
         ].join('\n'),
       };
@@ -150,6 +150,7 @@ function buildDocTemplate(params: {
           '',
           'Glosarium & Sumber Belajar:',
           `- Buku Teks Kemendikdasmen (${subject} Kelas ${grade})`,
+          '- Panduan Mapel Kemendikdasmen: https://kurikulum.kemendikdasmen.go.id/panduan-mapel',
           '- Ruang GTK: https://guru.kemendikdasmen.go.id',
         ].join('\n'),
       };

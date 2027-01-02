@@ -17,12 +17,20 @@ export function isGeminiConfigured(): boolean {
 function isTransientOverloadError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
   return (
+    msg.includes('500') ||
     msg.includes('503') ||
+    msg.includes('504') ||
     msg.includes('high demand') ||
     msg.includes('unavailable') ||
     msg.includes('overloaded') ||
     msg.includes('temporarily') ||
-    msg.includes('deadline exceeded')
+    msg.includes('deadline exceeded') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('econnreset') ||
+    msg.includes('etimedout') ||
+    msg.includes('fetch failed') ||
+    msg.includes('network')
   );
 }
 
@@ -31,13 +39,26 @@ function isQuotaExhaustedError(err: unknown): boolean {
   return msg.includes('429') || msg.includes('resource_exhausted') || msg.includes('rate limit') || msg.includes('quota');
 }
 
+function isAuthOrKeyError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+  return (
+    msg.includes('api_key_invalid') ||
+    msg.includes('permission_denied') ||
+    msg.includes('403') ||
+    msg.includes('invalid api key')
+  );
+}
+
 function formatGeminiError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || '');
+  if (isAuthOrKeyError(err)) {
+    return 'Kunci layanan AI (GEMINI_API_KEY) tidak valid atau belum memiliki akses. Periksa panel Settings > Secrets.';
+  }
   if (isTransientOverloadError(err)) {
-    return 'Server AI sedang sangat sibuk sementara (503). Kami sudah mencoba ulang otomatis, silakan tekan tombol lagi dalam beberapa detik.';
+    return 'Server AI sedang sangat sibuk sementara. Kami sudah mencoba ulang otomatis, silakan tekan tombol lagi dalam beberapa detik.';
   }
   if (isQuotaExhaustedError(err)) {
-    return 'Batas permintaan gratis layanan AI sedang penuh sementara pada kedua model gratis (gemini-helium dan gemini-3.5-flash-lite). Silakan tunggu sekitar 1 menit lalu coba kembali.';
+    return 'Batas permintaan layanan AI sedang penuh sementara pada kedua model (gemini-helium dan gemini-3.5-flash-lite). Silakan tunggu sekitar 1 menit lalu coba kembali.';
   }
   return raw || 'Gagal menghubungi layanan AI.';
 }
@@ -46,14 +67,63 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`timeout: ${label} melewati batas ${Math.round(timeoutMs / 1000)} detik`));
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+function parseJsonLenient<T>(raw: string, errorMessage: string): T {
+  const trimmed = raw.trim();
+  const candidates: string[] = [trimmed];
+
+  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch?.[1]) {
+    candidates.push(fenceMatch[1].trim());
+  }
+
+  const firstObj = trimmed.indexOf('{');
+  const lastObj = trimmed.lastIndexOf('}');
+  if (firstObj !== -1 && lastObj > firstObj) {
+    candidates.push(trimmed.slice(firstObj, lastObj + 1));
+  }
+
+  const firstArr = trimmed.indexOf('[');
+  const lastArr = trimmed.lastIndexOf(']');
+  if (firstArr !== -1 && lastArr > firstArr) {
+    candidates.push(trimmed.slice(firstArr, lastArr + 1));
+  }
+
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate) as T;
+    } catch {
+      // lanjut ke kandidat pembersihan berikutnya
+    }
+  }
+  throw new Error(errorMessage);
+}
+
 async function runWithRetryAndFallback<T>(
-  runner: (model: string) => Promise<T>
+  runner: (model: string) => Promise<T>,
+  options?: { allowPrimaryRetry?: boolean }
 ): Promise<T> {
-  const attempts: Array<{ model: string; waitMs: number }> = [
-    { model: 'gemini-helium', waitMs: 0 },
-    { model: 'gemini-helium', waitMs: 1200 },
-    { model: 'gemini-3.5-flash-lite', waitMs: 600 },
-  ];
+  const attempts: Array<{ model: string; waitMs: number }> = options?.allowPrimaryRetry === false
+    ? [
+        { model: 'gemini-helium', waitMs: 0 },
+        { model: 'gemini-3.5-flash-lite', waitMs: 400 },
+      ]
+    : [
+        { model: 'gemini-helium', waitMs: 0 },
+        { model: 'gemini-helium', waitMs: 1200 },
+        { model: 'gemini-3.5-flash-lite', waitMs: 600 },
+      ];
 
   let lastErr: unknown;
   let primaryQuotaHit = false;
@@ -65,6 +135,9 @@ async function runWithRetryAndFallback<T>(
       return await runner(step.model);
     } catch (err) {
       lastErr = err;
+      if (isAuthOrKeyError(err)) {
+        throw new Error(formatGeminiError(err));
+      }
       if (isQuotaExhaustedError(err)) {
         if (step.model === 'gemini-helium') {
           primaryQuotaHit = true;
@@ -124,11 +197,14 @@ function extractCitationSources(interaction: unknown): AiSourceLink[] {
   return sources;
 }
 
-function isToolUnsupportedError(err: unknown): boolean {
+function shouldFallbackWithoutSearch(err: unknown): boolean {
+  if (isAuthOrKeyError(err)) return false;
   const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
   return (
+    isQuotaExhaustedError(err) ||
+    isTransientOverloadError(err) ||
     msg.includes('google_search') ||
-    msg.includes('tool') && (msg.includes('not supported') || msg.includes('invalid') || msg.includes('unknown'))
+    (msg.includes('tool') && (msg.includes('not supported') || msg.includes('invalid') || msg.includes('unknown')))
   );
 }
 
@@ -148,14 +224,19 @@ export async function generateWithGeminiGrounded(options: {
     'Anda adalah ASISTEN AI SMAN 2 BUAY BAHUGA, Kecamatan Buay Bahuga, Kabupaten Way Kanan, Provinsi Lampung. Gunakan Bahasa Indonesia baku, edukatif, praktis, dan sopan. Jangan mengarang nomor surat resmi, regulasi fiktif, kutipan CP kementerian yang belum diverifikasi, referensi fiktif, atau diagnosis psikologis. Selalu beri penanda bahwa konten dibuat dengan bantuan AI dan memerlukan verifikasi guru/pejabat berwenang.';
 
   const callModel = async (model: string, withSearch: boolean) => {
-    const interaction = await ai.interactions.create({
-      model,
-      input: options.prompt,
-      system_instruction: baseSystem,
-      generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
-      ...(withSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-      store: false,
-    });
+    const perCallTimeoutMs = withSearch ? 12_000 : 45_000;
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model,
+        input: options.prompt,
+        system_instruction: baseSystem,
+        generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
+        ...(withSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
+        store: false,
+      }),
+      perCallTimeoutMs,
+      withSearch ? 'pencarian AI' : 'layanan AI'
+    );
 
     const out = interaction.output_text?.trim();
     if (!out) {
@@ -165,16 +246,23 @@ export async function generateWithGeminiGrounded(options: {
     return { text: out, sources, grounded: withSearch && sources.length > 0 };
   };
 
-  try {
-    return await runWithRetryAndFallback((model) =>
-      callModel(model, Boolean(options.enableSearchGrounding))
-    );
-  } catch (err) {
-    if (options.enableSearchGrounding && isToolUnsupportedError(err)) {
-      return runWithRetryAndFallback((model) => callModel(model, false));
+  if (options.enableSearchGrounding) {
+    try {
+      // Coba 1x cepat dengan Google Search grounding; jika kuota/lambat/tidak didukung,
+      // segera lanjut tanpa search menggunakan tautan resmi terkurasi sekolah.
+      return await callModel('gemini-helium', true);
+    } catch (err) {
+      if (isAuthOrKeyError(err)) {
+        throw new Error(formatGeminiError(err));
+      }
+      if (shouldFallbackWithoutSearch(err)) {
+        return runWithRetryAndFallback((model) => callModel(model, false));
+      }
+      throw new Error(formatGeminiError(err));
     }
-    throw err;
   }
+
+  return runWithRetryAndFallback((model) => callModel(model, false));
 }
 
 export async function generateWithGemini(options: {
@@ -198,33 +286,36 @@ export async function generateJsonWithGemini<T>(options: {
   }
 
   const raw = await runWithRetryAndFallback(async (model) => {
-    const interaction = await ai.interactions.create({
-      model,
-      input: options.prompt,
-      system_instruction:
-        options.systemInstruction ||
-        'Anda adalah sutradara media pembelajaran digital SMAN 2 BUAY BAHUGA. Kembalikan JSON valid sesuai skema dalam Bahasa Indonesia baku dan edukatif.',
-      generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: options.schema,
-      },
-      store: false,
-    });
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model,
+        input: options.prompt,
+        system_instruction:
+          options.systemInstruction ||
+          'Anda adalah asisten edukasi digital SMAN 2 BUAY BAHUGA. Kembalikan JSON valid sesuai skema dalam Bahasa Indonesia baku dan edukatif.',
+        generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: options.schema,
+        },
+        store: false,
+      }),
+      70_000,
+      'pembuatan JSON AI'
+    );
 
     const out = interaction.output_text?.trim();
     if (!out) {
-      throw new Error('Layanan AI tidak mengembalikan struktur video. Silakan coba ulangi.');
+      throw new Error('Layanan AI tidak mengembalikan data terstruktur. Silakan coba ulangi.');
     }
     return out;
   });
 
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    throw new Error('Hasil struktur adegan dari AI tidak valid. Silakan coba ulangi prompt Anda.');
-  }
+  return parseJsonLenient<T>(
+    raw,
+    'Hasil data terstruktur dari AI tidak valid. Silakan coba ulangi permintaan Anda.'
+  );
 }
 
 export async function generateMultimodalJsonWithGemini<T>(options: {
@@ -252,18 +343,22 @@ export async function generateMultimodalJsonWithGemini<T>(options: {
   ];
 
   const raw = await runWithRetryAndFallback(async (model) => {
-    const interaction = await ai.interactions.create({
-      model,
-      input: inputBlocks,
-      system_instruction: options.systemInstruction,
-      generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: options.schema,
-      },
-      store: false,
-    });
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model,
+        input: inputBlocks,
+        system_instruction: options.systemInstruction,
+        generation_config: options.thinkingLevel ? { thinking_level: options.thinkingLevel } : undefined,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: options.schema,
+        },
+        store: false,
+      }),
+      70_000,
+      'pembacaan foto AI'
+    );
 
     const out = interaction.output_text?.trim();
     if (!out) {
@@ -272,10 +367,9 @@ export async function generateMultimodalJsonWithGemini<T>(options: {
     return out;
   });
 
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    throw new Error('Hasil pembacaan foto notulen tidak valid. Silakan coba ulangi dengan foto yang lebih jelas.');
-  }
+  return parseJsonLenient<T>(
+    raw,
+    'Hasil pembacaan foto tidak valid. Silakan coba ulangi dengan foto yang lebih jelas.'
+  );
 }
 

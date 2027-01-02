@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft, Eye } from 'lucide-react';
 import { SCHOOL_IDENTITY, SUBJECT_NAMES } from '../../lib/constants';
 import { getMenuTheme } from '../../lib/menuColors';
 import type { AuthUser, SystemStatus } from '../../types/app';
@@ -16,6 +17,9 @@ interface RuangMuridPageProps {
   user: AuthUser | null;
   systemStatus: SystemStatus | null;
   onOpenLogin: () => void;
+  initialSubject?: string;
+  isTeacherPreview?: boolean;
+  onExitPreview?: () => void;
 }
 
 type MuridTab =
@@ -31,22 +35,65 @@ type MuridTab =
   | 'osis'
   | 'ekskul';
 
-export function RuangMuridPage({ user, systemStatus, onOpenLogin }: RuangMuridPageProps) {
+export function RuangMuridPage({
+  user,
+  systemStatus,
+  onOpenLogin,
+  initialSubject,
+  isTeacherPreview = false,
+  onExitPreview,
+}: RuangMuridPageProps) {
   const [tab, setTab] = useState<MuridTab>('bahan-ajar');
-  const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[2]);
+  const [selectedSubject, setSelectedSubject] = useState(
+    initialSubject && SUBJECT_NAMES.includes(initialSubject) ? initialSubject : SUBJECT_NAMES[2],
+  );
 
   const dbConnected = systemStatus?.supabase.status === 'Terhubung';
+  const effectiveUser = isTeacherPreview ? null : user;
 
   return (
     <div className="space-y-6">
+      {isTeacherPreview && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-white to-sky-50 px-4 py-3 shadow-xs">
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 rounded-lg bg-teal-600 p-1.5 text-white shrink-0">
+              <Eye className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-teal-900">
+                Mode Lihat Sebagai Murid · Pratinjau Keseluruhan Ruang Murid
+              </p>
+              <p className="text-[11px] text-slate-600">
+                Anda dapat memeriksa seluruh menu yang tampil ke murid (bahan bacaan, video, kuis, ujian, tugas, jadwal, pengumuman, OSN, OSIS, ekskul, dan profil) tanpa memindahkan data.
+              </p>
+            </div>
+          </div>
+          {onExitPreview && (
+            <button
+              type="button"
+              onClick={onExitPreview}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-navy-800 cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Ruang Guru</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="text-2xl font-bold text-navy-900">Ruang Murid</h2>
           <p className="mt-1 text-sm text-slate-600">
-            {user ? `Halo, ${user.fullName}` : 'Masuk dengan akun murid aktif untuk menyimpan progres dan data pribadi'} · Tahun Ajaran {SCHOOL_IDENTITY.defaultAcademicYear} · Semester {SCHOOL_IDENTITY.defaultSemester}
+            {isTeacherPreview
+              ? 'Tampilan pratinjau penuh sesuai sudut pandang murid'
+              : user
+                ? `Halo, ${user.fullName}`
+                : 'Masuk dengan akun murid aktif untuk menyimpan progres dan data pribadi'}{' '}
+            · Tahun Ajaran {SCHOOL_IDENTITY.defaultAcademicYear} · Semester {SCHOOL_IDENTITY.defaultSemester}
           </p>
         </div>
-        {!user && (
+        {!user && !isTeacherPreview && (
           <button
             type="button"
             onClick={onOpenLogin}
@@ -104,39 +151,41 @@ export function RuangMuridPage({ user, systemStatus, onOpenLogin }: RuangMuridPa
 
       {tab === 'bahan-ajar' && (
         <RuangMuridBahanAjarPanel
-          user={user}
+          user={effectiveUser}
           selectedSubject={selectedSubject}
+          isTeacherPreview={isTeacherPreview}
         />
       )}
 
       {tab === 'video' && (
         <RuangMuridVideoPanel
-          user={user}
+          user={effectiveUser}
           selectedSubject={selectedSubject}
         />
       )}
 
       {tab === 'kuis-soal' && (
         <RuangMuridBankSoalPanel
-          user={user}
+          user={effectiveUser}
           selectedSubject={selectedSubject}
+          isTeacherPreview={isTeacherPreview}
         />
       )}
 
       {tab === 'ujian-semester' && (
-        <RuangUjianSemesterPanel user={user} />
+        <RuangUjianSemesterPanel user={effectiveUser} />
       )}
 
       {tab === 'tugas-kelompok' && (
         <RuangMuridTugasKelompokPanel
-          user={user}
+          user={effectiveUser}
           selectedSubject={selectedSubject}
         />
       )}
 
       {tab === 'jadwal' && (
         <JadwalKalenderPanel
-          user={user}
+          user={effectiveUser}
           dbConnected={dbConnected}
           readOnly
         />
@@ -144,27 +193,27 @@ export function RuangMuridPage({ user, systemStatus, onOpenLogin }: RuangMuridPa
 
       {tab === 'pengumuman' && (
         <PengumumanPanel
-          user={user}
+          user={effectiveUser}
           dbConnected={dbConnected}
           showClassFilter
         />
       )}
 
       {tab === 'osn' && (
-        <PembinaanOsnOsisEkskulPanel section="osn" mode="murid" user={user} dbConnected={dbConnected} addedBy={user?.fullName} />
+        <PembinaanOsnOsisEkskulPanel section="osn" mode="murid" user={effectiveUser} dbConnected={dbConnected} addedBy={effectiveUser?.fullName} />
       )}
 
       {tab === 'osis' && (
-        <PembinaanOsnOsisEkskulPanel section="osis" mode="murid" user={user} dbConnected={dbConnected} addedBy={user?.fullName} />
+        <PembinaanOsnOsisEkskulPanel section="osis" mode="murid" user={effectiveUser} dbConnected={dbConnected} addedBy={effectiveUser?.fullName} />
       )}
 
       {tab === 'ekskul' && (
-        <PembinaanOsnOsisEkskulPanel section="ekskul" mode="murid" user={user} dbConnected={dbConnected} addedBy={user?.fullName} />
+        <PembinaanOsnOsisEkskulPanel section="ekskul" mode="murid" user={effectiveUser} dbConnected={dbConnected} addedBy={effectiveUser?.fullName} />
       )}
 
       {tab === 'profil' && (
         <ProfilSiswaPanel
-          user={user}
+          user={effectiveUser}
           dbConnected={dbConnected}
           onOpenLogin={onOpenLogin}
         />

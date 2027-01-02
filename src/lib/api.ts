@@ -25,7 +25,15 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const method = String(options.method || 'GET').toUpperCase();
   const isIdempotentGet = method === 'GET';
-  const timeoutMs = path.includes('/api/ai/') ? 65000 : 25000;
+  const isAiEndpoint =
+    path.includes('/api/ai/') ||
+    path.includes('/api/bahan-bacaan/generate') ||
+    path.includes('/api/bank-soal/generate-from-book') ||
+    path.includes('/api/bank-soal/extract') ||
+    path.includes('/api/bahan-ajar/extract') ||
+    path.includes('/api/tugas-kelompok/extract') ||
+    path.includes('/api/osn/staff/generate-explanation');
+  const timeoutMs = isAiEndpoint ? 90000 : 25000;
   const maxAttempts = isIdempotentGet ? 2 : 1;
 
   let lastErr: unknown = null;

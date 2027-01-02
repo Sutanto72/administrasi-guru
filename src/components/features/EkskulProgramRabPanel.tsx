@@ -127,7 +127,7 @@ export function EkskulProgramRabPanel({ unit, mode, user = null }: EkskulProgram
         ? `${basePrompt}\n\nInstruksi tambahan pembina: ${aiPrompt.trim()}`
         : basePrompt;
 
-      const res = await apiFetch<{ text: string }>('/api/ai/generate', {
+      const res = await apiFetch<{ content: string }>('/api/ai/generate', {
         method: 'POST',
         body: JSON.stringify({
           taskType: 'dokumen_waka',
@@ -141,11 +141,17 @@ export function EkskulProgramRabPanel({ unit, mode, user = null }: EkskulProgram
           },
         }),
       });
-      if (res.text?.trim()) {
-        setContent(res.text.trim());
+      const generated = (res.content || '').trim();
+      if (generated) {
+        setContent(generated);
         setNotice({
           variant: 'success',
           message: `Draf ${EKSKUL_INFO_TYPE_LABELS[docType]} ${unit} berhasil dibuat dengan AI. Tinjau lalu klik "Kirim ke Ruang Murid".`,
+        });
+      } else {
+        setNotice({
+          variant: 'warning',
+          message: 'AI tidak mengembalikan isi dokumen. Silakan coba ulangi permintaan Anda.',
         });
       }
     } catch (err) {

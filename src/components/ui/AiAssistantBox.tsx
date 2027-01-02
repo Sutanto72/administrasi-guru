@@ -377,10 +377,12 @@ export function AiAssistantBox({
   const allLinks = useMemo(() => {
     const seen = new Set<string>();
     const merged: AiSourceLink[] = [];
+    const hideDriveFolder = (url: string) =>
+      taskType === 'perangkat_ajar' && /drive\.google\.com\/drive\/folders\//i.test(url);
 
     for (const s of sources) {
       const safe = sanitizeHttpUrl(s.url);
-      if (safe && !seen.has(safe)) {
+      if (safe && !seen.has(safe) && !hideDriveFolder(safe)) {
         seen.add(safe);
         merged.push({ url: safe, title: s.title, verified: true });
       }
@@ -388,7 +390,7 @@ export function AiAssistantBox({
 
     if (result) {
       for (const inline of extractInlineLinks(result)) {
-        if (!seen.has(inline.url)) {
+        if (!seen.has(inline.url) && !hideDriveFolder(inline.url)) {
           seen.add(inline.url);
           merged.push({
             url: inline.url,
@@ -400,7 +402,7 @@ export function AiAssistantBox({
     }
 
     return merged;
-  }, [sources, result]);
+  }, [sources, result, taskType]);
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">

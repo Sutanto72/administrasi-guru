@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CLASSROOM_NAMES, OSN_BRANCHES } from '../../lib/constants';
+import { OSN_STAGES, type OsnStageId } from '../../lib/osnLibrary';
 import { MEDIA_PROVIDER_LABELS } from '../../lib/mediaLinks';
 import {
   fetchOsnPembinaLinks,
@@ -41,6 +42,10 @@ import { OsnEvaluationCard } from './OsnEvaluationCard';
 
 interface OsnMuridPanelProps {
   user: AuthUser | null;
+  previewMode?: boolean;
+  previewBranch?: string;
+  previewStage?: OsnStageId | 'Semua Tahap';
+  onExitPreview?: () => void;
 }
 
 type MuridOsnTab = 'ujian' | 'link' | 'evaluasi';
@@ -54,9 +59,16 @@ function formatTimer(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
+export function OsnMuridPanel({
+  user,
+  previewMode = false,
+  previewBranch,
+  previewStage,
+  onExitPreview,
+}: OsnMuridPanelProps) {
   const [activeTab, setActiveTab] = useState<MuridOsnTab>('ujian');
-  const [branchFilter, setBranchFilter] = useState<string>('Semua Cabang');
+  const [branchFilter, setBranchFilter] = useState<string>(previewBranch || 'Semua Cabang');
+  const [stageFilter, setStageFilter] = useState<OsnStageId | 'Semua Tahap'>(previewStage || 'Semua Tahap');
   const [packets, setPackets] = useState<OsnPublicPacket[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -116,10 +128,18 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
     if (user?.fullName && !lookupName) setLookupName(user.fullName);
   }, [user, studentName, lookupName]);
 
+  useEffect(() => {
+    if (previewMode && previewBranch) setBranchFilter(previewBranch);
+  }, [previewMode, previewBranch]);
+
+  useEffect(() => {
+    if (previewMode && previewStage) setStageFilter(previewStage);
+  }, [previewMode, previewStage]);
+
   const loadPackets = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchOsnPublishedPackets(branchFilter);
+      const res = await fetchOsnPublishedPackets(branchFilter, stageFilter);
       setPackets(res.data || []);
       setSelectedPacketId((prev) =>
         prev && res.data.some((p) => p.id === prev) ? prev : res.data[0]?.id || '',
@@ -127,7 +147,7 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
     } finally {
       setLoading(false);
     }
-  }, [branchFilter]);
+  }, [branchFilter, stageFilter]);
 
   const loadLinks = useCallback(async () => {
     setLoadingLinks(true);
@@ -454,12 +474,23 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
         <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-900/20 bg-navy-900 px-4 py-3 text-white shadow-sm">
           <div>
             <p className="text-[11px] font-semibold text-gold-500 uppercase">
-              Ruang Pembinaan OSN · {activeSession.packet.branchName}
+              Ruang Pembinaan OSN · {activeSession.packet.branchName} · {activeSession.packet.stage} ({activeSession.packet.volume})
               {activeSession.issuedByName ? ` · Pembimbing: ${activeSession.issuedByName}` : ''}
             </p>
             <p className="text-sm font-bold">
               {activeSession.studentName} ({activeSession.examNumber})
             </p>
+            {activeSession.packet.pdfUrl && (
+              <a
+                href={`${activeSession.packet.pdfUrl}#page=${activeSession.packet.pdfPage || 1}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-200 underline hover:text-white"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span>Lihat PDF Sumber (Hal. {activeSession.packet.pdfPage || 1})</span>
+              </a>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs text-slate-200 tabular-nums">
@@ -649,6 +680,27 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
   // HEADER & TAB UTAMA RUANG MURID OSN
   return (
     <div className="space-y-4">
+      {previewMode && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2 font-semibold">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              Mode Pratinjau Murid (Data Tunggal — Tidak Memindahkan Data). Hanya menampilkan paket berstatus <strong>Dipublikasikan</strong> tanpa kunci jawaban sebelum dikirim.
+            </span>
+          </div>
+          {onExitPreview && (
+            <button
+              type="button"
+              onClick={onExitPreview}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-800 cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Pembimbing</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="rounded-xl border border-cyan-200 bg-gradient-to-r from-cyan-50 via-white to-slate-50 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -660,7 +712,7 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
               Ruang Pembinaan OSN Murid
             </h3>
             <p className="max-w-2xl text-xs text-slate-600">
-              Kerjakan tes cabang OSN menggunakan <strong>token dari pembimbing masing-masing</strong>, buka <strong>link materi</strong> yang dikirim pembimbing, dan lihat <strong>evaluasi hasil tes otomatis</strong>.
+              Hanya paket yang sudah <strong>dipublikasikan</strong> pembimbing yang muncul di sini. Kerjakan soal dengan <strong>token dari pembimbing masing-masing</strong>, buka <strong>link materi</strong>, dan lihat <strong>kunci/pembahasan &amp; evaluasi otomatis</strong> sesuai konfirmasi pembimbing setelah selesai.
             </p>
           </div>
           <button
@@ -732,6 +784,27 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
               {b}
             </button>
           ))}
+        </div>
+
+        {/* Filter Tahap Paket OSN */}
+        <div className="flex flex-wrap gap-1.5 border-t border-cyan-200/40 pt-2.5">
+          {(['Semua Tahap', ...OSN_STAGES.map((s) => s.id)] as Array<OsnStageId | 'Semua Tahap'>).map((st) => {
+            const meta = OSN_STAGES.find((s) => s.id === st);
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStageFilter(st)}
+                className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  stageFilter === st
+                    ? 'border-navy-900 bg-navy-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {meta ? `${meta.shortLabel} (${meta.volume})` : 'Semua Tahap'}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -882,37 +955,59 @@ export function OsnMuridPanel({ user }: OsnMuridPanelProps) {
                 {packets.map((pkt) => {
                   const isSelected = pkt.id === selectedPacketId;
                   return (
-                    <button
+                    <div
                       key={pkt.id}
-                      type="button"
                       onClick={() => {
                         setSelectedPacketId(pkt.id);
                         setNotice(null);
                         window.setTimeout(() => gateFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
                       }}
-                      className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                      className={`rounded-xl border p-4 text-left transition-all cursor-pointer space-y-1.5 ${
                         isSelected
                           ? 'border-cyan-600 bg-cyan-50/70 ring-1 ring-cyan-500/40'
                           : 'border-slate-200 bg-white hover:border-cyan-300'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="rounded bg-cyan-700 px-2 py-0.5 text-[10px] font-bold text-white">
-                          {pkt.branchName}
-                        </span>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-cyan-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {pkt.branchName}
+                          </span>
+                          <span className="rounded bg-navy-900 px-2 py-0.5 text-[10px] font-bold text-gold-500">
+                            {pkt.stage} · {pkt.volume}
+                          </span>
+                        </div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
                           <Lock className="h-3 w-3" />
                           <span>Token</span>
                         </span>
                       </div>
-                      <p className="mt-2 text-sm font-bold text-navy-900">{pkt.title}</p>
-                      <p className="mt-1 text-[11px] text-slate-600">
+                      <p className="text-sm font-bold text-navy-900">{pkt.title}</p>
+                      <p className="text-[11px] text-slate-600">
                         {pkt.pgCount} PG · {pkt.uraianCount} Uraian · {pkt.durationMinutes} menit
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        Pembimbing: {pkt.publishedByName}
+                      <p className="text-[10px] text-slate-500">
+                        Kunci setelah selesai:{' '}
+                        <strong className={pkt.showExplanationAfterSubmit ? 'text-emerald-700' : 'text-amber-700'}>
+                          {pkt.showExplanationAfterSubmit ? 'Tampil' : 'Disembunyikan Pembimbing'}
+                        </strong>
                       </p>
-                    </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-slate-500">
+                        <span>Pembimbing: {pkt.publishedByName || 'Pembimbing OSN'}</span>
+                        {pkt.pdfUrl && (
+                          <a
+                            href={`${pkt.pdfUrl}#page=${pkt.pdfPage || 1}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 font-semibold text-cyan-800 hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>Lihat PDF (Hal. {pkt.pdfPage || 1})</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
               </div>

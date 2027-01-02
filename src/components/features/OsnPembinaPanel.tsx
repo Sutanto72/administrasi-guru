@@ -32,6 +32,7 @@ import { OSN_BRANCHES, SCHOOL_IDENTITY } from '../../lib/constants';
 import { MENU_THEMES, getMenuTheme } from '../../lib/menuColors';
 import { BankSoalImportPanel, type BankSoalImportChannel } from './BankSoalImportPanel';
 import { OsnAiGeneratorPanel } from './OsnAiGeneratorPanel';
+import { OsnMuridPanel } from './OsnMuridPanel';
 import { exportDocumentToPdf, exportDocumentToWord } from '../../lib/exports';
 import { exportRowsToExcel } from '../../lib/tableExports';
 import { formatPacketForExport } from '../../lib/bankSoalLibrary';
@@ -44,28 +45,30 @@ import {
 } from '../../lib/osnEvaluation';
 import {
   OSN_BRANCH_META,
+  OSN_STAGES,
+  buildOsnPacketIdForStage,
   getOsnBranchMeta,
+  getOsnStageMeta,
   getOsnSummaryStats,
+  type OsnBankPacket,
+  type OsnStageId,
 } from '../../lib/osnLibrary';
 import {
-  buildOsnPacketId,
   createOsnPembinaLink,
   deleteOsnPembinaLink,
   fetchActiveOsnTokens,
   fetchOsnPembinaLinks,
-  fetchOsnPublishedPackets,
   fetchOsnSubmissions,
-  loadOsnDraftQuestions,
-  publishOsnPacket,
-  resetOsnDraftToLibrary,
+  fetchStaffOsnPackets,
+  generateOsnQuestionExplanation,
+  resetOsnBankTo2025,
   revokeOsnToken,
   rotateOsnToken,
-  saveOsnDraftQuestions,
-  unpublishOsnPacket,
+  saveStaffOsnPacket,
   updateOsnEvaluation,
+  updateOsnPacketVisibility,
   type OsnActiveTokenRecord,
   type OsnPembinaLink,
-  type OsnPublicPacket,
   type OsnSubmissionRecord,
 } from '../../lib/osnStore';
 import type {
@@ -107,11 +110,14 @@ export function OsnPembinaPanel({
 }: OsnPembinaPanelProps) {
   const { isConnected: isDriveConnected, userEmail: driveEmail, markUnauthorized } = useGoogleDrive();
   const [panelMode, setPanelMode] = useState<PanelMode>('paket');
-  const [questions, setQuestions] = useState<BankSoalQuestion[]>(() =>
-    loadOsnDraftQuestions(selectedBranch, user?.email),
-  );
+  const [viewAsStudent, setViewAsStudent] = useState(false);
+  const [selectedStage, setSelectedStage] = useState<OsnStageId>('OSNK');
+  const [staffPackets, setStaffPackets] = useState<OsnBankPacket[]>([]);
+  const [loadingPackets, setLoadingPackets] = useState(false);
+  const [savingPacket, setSavingPacket] = useState(false);
+  const [generatingExpId, setGeneratingExpId] = useState<string | null>(null);
+  const [confirmReset2025, setConfirmReset2025] = useState(false);
   const [showKeys, setShowKeys] = useState(true);
-  const [publishedList, setPublishedList] = useState<OsnPublicPacket[]>([]);
   const [submissions, setSubmissions] = useState<OsnSubmissionRecord[]>([]);
   const [isAdminView, setIsAdminView] = useState(false);
   const [adminScopeAll, setAdminScopeAll] = useState(false);
@@ -145,9 +151,9 @@ export function OsnPembinaPanel({
 
   // Pengaturan publikasi ke Ruang OSN Murid (tanpa kelas)
   const branchMeta = useMemo(() => getOsnBranchMeta(selectedBranch), [selectedBranch]);
-  const [durationMinutes, setDurationMinutes] = useState<number>(branchMeta.defaultDurationMinutes);
-  const [kktp, setKktp] = useState<number>(branchMeta.defaultKktp);
-  const [showExpAfter, setShowExpAfter] = useState(true);
+  const stageMeta = useMemo(() => getOsnStageMeta(selectedStage), [selectedStage]);
+  const [durationMinutes, setDurationMinutes] = useState<number>(stageMeta.defaultDurationMinutes);
+  const [kktp, setKktp] = useState<number>(stageMeta.defaultKktp);
   const [publishing, setPublishing] = useState(false);
   const [confirmUnpublishId, setConfirmUnpublishId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
@@ -177,10 +183,37 @@ export function OsnPembinaPanel({
   const [draftRubric, setDraftRubric] = useState('');
 
   const stats = useMemo(() => getOsnSummaryStats(), []);
-  const myPacketId = useMemo(
-    () => buildOsnPacketId(selectedBranch, user?.email),
-    [selectedBranch, user?.email],
+
+  const activePacket = useMemo(() => {
+    const exact = staffPackets.find(
+      (p) => p.branchName === selectedBranch && p.stage === selectedStage,
+    );
+    if (exact) return exact;
+    return {
+      id: buildOsnPacketIdForStage(selectedBranch, selectedStage),
+      branchName: selectedBranch,
+      stage: selectedStage,
+      volume: stageMeta.volume,
+      title: `${stageMeta.label} ${selectedBranch} 2025 (${stageMeta.volume})`,
+      academicYear: SCHOOL_IDENTITY.defaultAcademicYear,
+      durationMinutes: stageMeta.defaultDurationMinutes,
+      kktp: stageMeta.defaultKktp,
+      instructions: `Kerjakan paket ${stageMeta.label} cabang ${selectedBranch} secara mandiri dan jujur. Token dari pembimbing wajib aktif saat masuk ruangan.`,
+      status: 'draft' as const,
+      showExplanationAfterSubmit: true,
+      pdfUrl: stageMeta.pdfUrl,
+      pdfPage: 1,
+      sourceLabel: `${stageMeta.label} 2025`,
+      questions: [],
+    } satisfies OsnBankPacket;
+  }, [staffPackets, selectedBranch, selectedStage, stageMeta]);
+
+  const questions = activePacket.questions;
+  const publishedList = useMemo(
+    () => staffPackets.filter((p) => p.status === 'published'),
+    [staffPackets],
   );
+  const showExpAfter = activePacket.showExplanationAfterSubmit;
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -188,19 +221,26 @@ export function OsnPembinaPanel({
   }, []);
 
   useEffect(() => {
-    setQuestions(loadOsnDraftQuestions(selectedBranch, user?.email));
-    const meta = getOsnBranchMeta(selectedBranch);
-    setDurationMinutes(meta.defaultDurationMinutes);
-    setKktp(meta.defaultKktp);
+    setDurationMinutes(activePacket.durationMinutes || stageMeta.defaultDurationMinutes);
+    setKktp(activePacket.kktp || stageMeta.defaultKktp);
+  }, [activePacket.id, activePacket.durationMinutes, activePacket.kktp, stageMeta.defaultDurationMinutes, stageMeta.defaultKktp]);
+
+  useEffect(() => {
     setShowAddForm(false);
     setShowAiGenerator(false);
     setImportChannel(null);
     setEditingId(null);
-  }, [selectedBranch, user?.email]);
+    setConfirmReset2025(false);
+  }, [selectedBranch, selectedStage]);
 
   const loadPublished = useCallback(async () => {
-    const res = await fetchOsnPublishedPackets();
-    setPublishedList(res.data || []);
+    setLoadingPackets(true);
+    try {
+      const res = await fetchStaffOsnPackets();
+      setStaffPackets(res.data || []);
+    } finally {
+      setLoadingPackets(false);
+    }
   }, []);
 
   const loadTokens = useCallback(async () => {
@@ -306,11 +346,8 @@ export function OsnPembinaPanel({
   );
 
   const activePublishedPacket = useMemo(
-    () =>
-      publishedList.find((p) => p.id === myPacketId) ||
-      publishedList.find((p) => p.branchName === selectedBranch) ||
-      null,
-    [publishedList, myPacketId, selectedBranch],
+    () => (activePacket.status === 'published' ? activePacket : null),
+    [activePacket],
   );
 
   const pgCount = useMemo(() => questions.filter((q) => q.type === 'PG').length, [questions]);
@@ -522,63 +559,168 @@ export function OsnPembinaPanel({
     const next = editingId
       ? questions.map((item) => (item.id === editingId ? built : item))
       : [...questions, built];
-    setQuestions(next);
-    saveOsnDraftQuestions(selectedBranch, next, user?.email);
+    void persistPacketQuestions(
+      next,
+      editingId
+        ? 'Perubahan soal OSN disimpan langsung ke database tunggal.'
+        : 'Soal OSN baru berhasil ditambahkan ke database tunggal.',
+    );
     setShowAddForm(false);
     setEditingId(null);
-    setNotice({
-      variant: 'success',
-      message: editingId
-        ? 'Perubahan soal OSN disimpan. Klik Perbarui di Ruang OSN Murid bila paket sudah dipublikasikan.'
-        : 'Soal OSN baru berhasil ditambahkan ke paket cabang ini.',
+  }
+
+  async function persistPacketQuestions(
+    nextQuestions: BankSoalQuestion[],
+    successMsg: string,
+    overrideStatus?: 'draft' | 'published',
+  ): Promise<boolean> {
+    const nextPacket: OsnBankPacket = {
+      ...activePacket,
+      status: overrideStatus ?? activePacket.status,
+      durationMinutes: Math.max(5, Math.min(300, durationMinutes || stageMeta.defaultDurationMinutes)),
+      kktp: Math.max(1, Math.min(100, kktp || branchMeta.defaultKktp)),
+      questions: nextQuestions,
+    };
+    setStaffPackets((prev) => {
+      const exists = prev.some((p) => p.id === nextPacket.id);
+      return exists ? prev.map((p) => (p.id === nextPacket.id ? nextPacket : p)) : [...prev, nextPacket];
     });
+    setSavingPacket(true);
+    try {
+      const res = await saveStaffOsnPacket(nextPacket);
+      setStaffPackets((prev) =>
+        prev.some((p) => p.id === res.data.id)
+          ? prev.map((p) => (p.id === res.data.id ? res.data : p))
+          : [...prev, res.data],
+      );
+      setNotice({ variant: 'success', message: res.message || successMsg });
+      return true;
+    } catch (err) {
+      setNotice({
+        variant: 'warning',
+        message:
+          err instanceof Error
+            ? `Belum tersimpan ke server (${err.message}). Masuk sebagai Guru Pembimbing untuk menyimpan ke database tunggal.`
+            : 'Perubahan belum tersimpan ke server.',
+      });
+      return false;
+    } finally {
+      setSavingPacket(false);
+    }
   }
 
   function handleDeleteQuestion(id: string) {
     const next = questions.filter((q) => q.id !== id);
-    setQuestions(next);
-    saveOsnDraftQuestions(selectedBranch, next, user?.email);
-    setNotice({ variant: 'info', message: 'Butir soal dihapus dari draf paket OSN ini.' });
+    if (next.length === 0) {
+      setNotice({ variant: 'warning', message: 'Minimal sisakan 1 butir soal dalam paket OSN.' });
+      return;
+    }
+    void persistPacketQuestions(next, 'Butir soal dihapus dari database tunggal OSN.');
   }
 
-  function handleResetLibrary() {
-    const restored = resetOsnDraftToLibrary(selectedBranch, user?.email);
-    setQuestions(restored);
-    setNotice({
-      variant: 'info',
-      message: `Paket OSN ${selectedBranch} dikembalikan ke soal acuan awal.`,
-    });
+  async function handleResetLibrary() {
+    setPublishing(true);
+    setConfirmReset2025(false);
+    try {
+      const res = await resetOsnBankTo2025();
+      setStaffPackets(res.data || []);
+      setNotice({
+        variant: 'success',
+        message: res.message || 'Seluruh 36 paket resmi OSN 2025 Jilid 1 & 2 berhasil dimuat ulang.',
+      });
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal memuat ulang Bank Soal OSN 2025.',
+      });
+    } finally {
+      setPublishing(false);
+    }
   }
 
-  async function handlePublishPacketWithQuestions(targetQuestions: BankSoalQuestion[]) {
-    if (targetQuestions.length === 0) {
+  async function handleTogglePublishStatus(nextStatus: 'draft' | 'published') {
+    if (nextStatus === 'published' && questions.length === 0) {
       setNotice({ variant: 'warning', message: 'Tambahkan minimal 1 butir soal sebelum dipublikasikan.' });
       return;
     }
     setPublishing(true);
     setNotice(null);
-    const title = `Pembinaan OSN — ${selectedBranch}`;
     try {
-      const res = await publishOsnPacket({
-        id: myPacketId,
-        title,
-        branchName: selectedBranch,
-        academicYear: SCHOOL_IDENTITY.defaultAcademicYear,
-        durationMinutes: Math.max(5, Math.min(240, durationMinutes || 90)),
-        kktp: Math.max(1, Math.min(100, kktp || 75)),
-        instructions: `Kerjakan soal Pembinaan OSN cabang ${selectedBranch} secara mandiri dan jujur. Token dari pembimbing wajib aktif saat masuk ruangan.`,
-        showExplanationAfterSubmit: showExpAfter,
-        publishedByName: user?.fullName || `Pembimbing OSN ${selectedBranch}`,
-        publishedByEmail: user?.email,
-        questions: targetQuestions,
+      const res = await updateOsnPacketVisibility(activePacket.id, {
+        status: nextStatus,
+        durationMinutes: Math.max(5, Math.min(300, durationMinutes || stageMeta.defaultDurationMinutes)),
+        kktp: Math.max(1, Math.min(100, kktp || branchMeta.defaultKktp)),
       });
-      await loadPublished();
+      setStaffPackets((prev) =>
+        prev.some((p) => p.id === res.data.id)
+          ? prev.map((p) => (p.id === res.data.id ? res.data : p))
+          : [...prev, res.data],
+      );
+      setConfirmUnpublishId(null);
+      setNotice({ variant: nextStatus === 'published' ? 'success' : 'info', message: res.message });
+    } catch (err) {
       setNotice({
-        variant: res.source === 'server' ? 'success' : 'warning',
-        message: res.message,
+        variant: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Gagal mengubah status publikasi. Pastikan Anda sudah masuk sebagai Pembimbing OSN.',
       });
     } finally {
       setPublishing(false);
+    }
+  }
+
+  async function handleToggleShowExplanation(nextValue: boolean) {
+    setPublishing(true);
+    setNotice(null);
+    try {
+      const res = await updateOsnPacketVisibility(activePacket.id, {
+        showExplanationAfterSubmit: nextValue,
+      });
+      setStaffPackets((prev) =>
+        prev.some((p) => p.id === res.data.id)
+          ? prev.map((p) => (p.id === res.data.id ? res.data : p))
+          : [...prev, res.data],
+      );
+      setNotice({ variant: 'success', message: res.message });
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal memperbarui pengaturan kunci & pembahasan.',
+      });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function handleAutoGenerateExplanation(q: BankSoalQuestion) {
+    setGeneratingExpId(q.id);
+    setNotice(null);
+    try {
+      const res = await generateOsnQuestionExplanation({
+        branchName: selectedBranch,
+        stage: selectedStage,
+        question: q,
+      });
+      const updatedQ: BankSoalQuestion = {
+        ...q,
+        ...(q.type === 'PG'
+          ? { explanation: res.explanation || q.explanation }
+          : {
+              modelAnswer: res.modelAnswer || q.modelAnswer,
+              rubric: res.rubric || q.rubric,
+            }),
+      };
+      const next = questions.map((item) => (item.id === q.id ? updatedQ : item));
+      await persistPacketQuestions(next, res.message || 'Pembahasan otomatis dibuat dan disimpan.');
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal membuat pembahasan otomatis.',
+      });
+    } finally {
+      setGeneratingExpId(null);
     }
   }
 
@@ -588,30 +730,33 @@ export function OsnPembinaPanel({
     publishImmediately: boolean,
   ) {
     const next = mode === 'replace' ? newQuestions : [...questions, ...newQuestions];
-    setQuestions(next);
-    saveOsnDraftQuestions(selectedBranch, next, user?.email);
     setImportChannel(null);
     setShowAiGenerator(false);
-
-    if (publishImmediately) {
-      await handlePublishPacketWithQuestions(next);
-      return;
-    }
-
-    setNotice({
-      variant: 'success',
-      message:
-        mode === 'replace'
-          ? `Seluruh isi paket OSN ${selectedBranch} diganti dengan ${newQuestions.length} soal baru.`
-          : `${newQuestions.length} soal baru berhasil ditambahkan ke paket OSN ${selectedBranch}.`,
-    });
+    await persistPacketQuestions(
+      next,
+      mode === 'replace'
+        ? `Seluruh isi paket ${activePacket.title} diganti dengan ${newQuestions.length} soal baru.`
+        : `${newQuestions.length} soal baru berhasil ditambahkan ke ${activePacket.title}.`,
+      publishImmediately ? 'published' : undefined,
+    );
   }
 
   async function handleUnpublish(id: string) {
-    const res = await unpublishOsnPacket(id);
-    setConfirmUnpublishId(null);
-    await loadPublished();
-    setNotice({ variant: 'info', message: res.message });
+    if (id === activePacket.id) {
+      await handleTogglePublishStatus('draft');
+      return;
+    }
+    try {
+      const res = await updateOsnPacketVisibility(id, { status: 'draft' });
+      setStaffPackets((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+      setConfirmUnpublishId(null);
+      setNotice({ variant: 'info', message: res.message });
+    } catch (err) {
+      setNotice({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Gagal menarik paket dari Ruang Murid.',
+      });
+    }
   }
 
   function handleExportDoc(kind: 'word' | 'pdf', includeKeys: boolean) {
@@ -707,6 +852,18 @@ export function OsnPembinaPanel({
     );
   }
 
+  if (viewAsStudent) {
+    return (
+      <OsnMuridPanel
+        user={user}
+        previewMode
+        previewBranch={selectedBranch}
+        previewStage={selectedStage}
+        onExitPreview={() => setViewAsStudent(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Header Ringkasan & Token Pribadi Pembimbing */}
@@ -715,29 +872,39 @@ export function OsnPembinaPanel({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-cyan-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
               <ClipboardCheck className="h-3.5 w-3.5" />
-              <span>Pembinaan OSN — Token &amp; Evaluasi Per Pembimbing</span>
+              <span>Pembinaan OSN 2025 · Penyimpanan Tunggal (osn_bank_soal)</span>
             </div>
             <h3 className="text-base font-bold text-navy-900 sm:text-lg">
-              Cabang {selectedBranch} — {user?.fullName || 'Pembimbing OSN'}
+              Cabang {selectedBranch} — {stageMeta.shortLabel} ({stageMeta.volume})
             </h3>
             <p className="max-w-2xl text-xs text-slate-600">
-              Setiap pembimbing menerbitkan <strong>token sendiri</strong>. Hasil tes siswa yang memakai token Anda otomatis masuk ke menu <strong>Hasil Peserta</strong> &amp; <strong>Ruang Evaluasi</strong> Anda.
+              Bank soal OSN resmi Jilid 1 &amp; 2 (9 cabang × 4 tahap = <strong>{stats.packetCount} paket</strong>). Satu sumber database: murid hanya melihat paket yang sudah <strong>Dipublikasikan</strong>.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg border border-cyan-200 bg-white px-3 py-2">
-              <p className="font-mono text-lg font-extrabold text-cyan-800 tabular-nums">{stats.branchCount}</p>
-              <p className="text-[10px] font-semibold text-slate-600">Cabang OSN</p>
-            </div>
-            <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2">
-              <p className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">{publishedList.length}</p>
-              <p className="text-[10px] font-semibold text-slate-600">Terbit</p>
-            </div>
-            <div className="rounded-lg border border-amber-200 bg-white px-3 py-2">
-              <p className="font-mono text-lg font-extrabold text-amber-700 tabular-nums">
-                {activeTokens.filter((t) => new Date(t.expiresAt).getTime() > nowMs).length}
-              </p>
-              <p className="text-[10px] font-semibold text-slate-600">Token Saya</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewAsStudent(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-navy-800 cursor-pointer whitespace-nowrap"
+            >
+              <Eye className="h-3.5 w-3.5 text-gold-500" />
+              <span>Lihat Sebagai Murid</span>
+            </button>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg border border-cyan-200 bg-white px-3 py-1.5">
+                <p className="font-mono text-base font-extrabold text-cyan-800 tabular-nums">{stats.branchCount}</p>
+                <p className="text-[10px] font-semibold text-slate-600">Cabang</p>
+              </div>
+              <div className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5">
+                <p className="font-mono text-base font-extrabold text-emerald-700 tabular-nums">{publishedList.length}</p>
+                <p className="text-[10px] font-semibold text-slate-600">Terbit</p>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white px-3 py-1.5">
+                <p className="font-mono text-base font-extrabold text-amber-700 tabular-nums">
+                  {activeTokens.filter((t) => new Date(t.expiresAt).getTime() > nowMs).length}
+                </p>
+                <p className="text-[10px] font-semibold text-slate-600">Token</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1387,53 +1554,93 @@ export function OsnPembinaPanel({
             })}
           </div>
 
-          {/* Panel Publikasi ke Ruang OSN Murid */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h4 className="text-sm font-bold text-navy-900">
-                  Publikasikan “OSN {selectedBranch}” ke Ruang OSN Murid
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Langsung terhubung ke Ruang OSN Murid (tanpa filter kelas) · Terkunci token pembimbing · Berisi{' '}
-                  <strong>{pgCount} Pilihan Ganda</strong> &amp; <strong>{uraianCount} Uraian</strong>.
-                </p>
-              </div>
-              {activePublishedPacket && (
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Aktif di Ruang OSN Murid</span>
+          {/* Pilihan 4 Tahap Paket OSN 2025 */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <span className="text-[11px] font-bold uppercase text-slate-500 px-1">Tahap Paket:</span>
+            {OSN_STAGES.map((st) => {
+              const pkt = staffPackets.find(
+                (p) => p.branchName === selectedBranch && p.stage === st.id,
+              );
+              const isPub = pkt?.status === 'published';
+              const isSel = selectedStage === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setSelectedStage(st.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    isSel
+                      ? 'border-navy-900 bg-navy-900 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>{st.shortLabel} ({st.volume})</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      isSel
+                        ? isPub
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-white/20 text-gold-500'
+                        : isPub
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {isPub ? 'Terbit' : 'Draf'} · {pkt?.questions.length ?? 0}
                   </span>
-                  {confirmUnpublishId === activePublishedPacket.id ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => void handleUnpublish(activePublishedPacket.id)}
-                        className="rounded bg-rose-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-rose-700 cursor-pointer"
-                      >
-                        Ya, Tarik
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmUnpublishId(null)}
-                        className="rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 cursor-pointer"
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmUnpublishId(activePublishedPacket.id)}
-                      className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Panel Publikasi & Konfirmasi Kunci (Satu Sumber osn_bank_soal) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                      activePublishedPacket
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-800'
+                    }`}
+                  >
+                    {activePublishedPacket ? 'DIPUBLIKASIKAN' : 'DRAF'}
+                  </span>
+                  <span className="rounded-md bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[10px] font-bold text-cyan-900">
+                    {activePacket.stage} · {activePacket.volume}
+                  </span>
+                  {activePacket.pdfUrl && (
+                    <a
+                      href={`${activePacket.pdfUrl}#page=${activePacket.pdfPage || 1}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100"
                     >
-                      Tarik
-                    </button>
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Lihat PDF Sumber (Hal. {activePacket.pdfPage || 1})</span>
+                    </a>
                   )}
                 </div>
+                <h4 className="text-sm font-bold text-navy-900">
+                  {activePacket.title}
+                </h4>
+                <p className="text-xs text-slate-500">
+                  Sumber: <strong>{activePacket.sourceLabel || stageMeta.label}</strong> · Berisi{' '}
+                  <strong>{pgCount} Pilihan Ganda</strong> &amp; <strong>{uraianCount} Uraian</strong> · Terkunci token pembimbing.
+                </p>
+              </div>
+              {loadingPackets && (
+                <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Memuat...</span>
+                </span>
               )}
             </div>
+
+            {activePacket.keyVerificationNote && (
+              <NoticeBanner variant="info" message={activePacket.keyVerificationNote} />
+            )}
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
               <div>
@@ -1441,7 +1648,7 @@ export function OsnPembinaPanel({
                 <input
                   type="number"
                   min={5}
-                  max={240}
+                  max={300}
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value) || 90)}
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-mono"
@@ -1458,24 +1665,64 @@ export function OsnPembinaPanel({
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-mono"
                 />
               </div>
-              <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showExpAfter}
-                  onChange={(e) => setShowExpAfter(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                <span>Tampilkan pembahasan setelah kirim</span>
-              </label>
               <button
                 type="button"
                 disabled={publishing}
-                onClick={() => void handlePublishPacketWithQuestions(questions)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                onClick={() => void handleToggleShowExplanation(!showExpAfter)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                  showExpAfter
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                    : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                }`}
               >
-                {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                <span>{activePublishedPacket?.id === myPacketId ? 'Perbarui Paket Saya' : 'Publikasikan ke Ruang OSN Murid'}</span>
+                {showExpAfter ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                <span>
+                  {showExpAfter
+                    ? 'Tampilkan Kunci & Pembahasan'
+                    : 'Sembunyikan Kunci & Pembahasan'}
+                </span>
               </button>
+              {activePublishedPacket ? (
+                confirmUnpublishId === activePublishedPacket.id ? (
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      disabled={publishing}
+                      onClick={() => void handleUnpublish(activePublishedPacket.id)}
+                      className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+                    >
+                      Ya, Tarik
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmUnpublishId(null)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={publishing}
+                    onClick={() => setConfirmUnpublishId(activePublishedPacket.id)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Tarik dari Murid</span>
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => void handleTogglePublishStatus('published')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                >
+                  {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  <span>Publikasikan ke Murid</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -1582,14 +1829,41 @@ export function OsnPembinaPanel({
               ) : (
                 <GoogleDriveButton compact label="Drive Saya" />
               )}
-              <button
-                type="button"
-                onClick={handleResetLibrary}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset Acuan</span>
-              </button>
+              {confirmReset2025 ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={publishing}
+                    onClick={() => void handleResetLibrary()}
+                    className="rounded-md bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+                  >
+                    Ya, Muat Ulang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset2025(false)}
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => setConfirmReset2025(true)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Muat Ulang Bank OSN 2025</span>
+                </button>
+              )}
+              {savingPacket && (
+                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Menyimpan...</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -1761,7 +2035,20 @@ export function OsnPembinaPanel({
                     <span className="rounded bg-sky-50 px-2 py-0.5 font-medium text-sky-800">{q.difficulty}</span>
                     <span className="text-slate-500">{q.topic}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={generatingExpId === q.id || savingPacket}
+                      onClick={() => void handleAutoGenerateExplanation(q)}
+                      className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+                    >
+                      {generatingExpId === q.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3" />
+                      )}
+                      <span>Buatkan Pembahasan Otomatis</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditQuestion(q)}

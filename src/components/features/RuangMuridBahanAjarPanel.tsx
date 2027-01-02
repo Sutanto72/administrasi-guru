@@ -577,7 +577,12 @@ export function RuangMuridBahanAjarPanel({
               className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:border-teal-300 hover:shadow-sm"
             >
               {(mod.coverKey || mod.coverImage || mod.illustration) && (
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+                <button
+                  type="button"
+                  onClick={() => openReader(mod)}
+                  className="relative block aspect-[16/9] w-full overflow-hidden bg-slate-100 text-left cursor-pointer"
+                  aria-label={`Buka buku ${mod.title}`}
+                >
                   <PkwuCoverImage
                     coverKey={mod.coverKey}
                     coverImage={mod.coverImage}
@@ -591,7 +596,7 @@ export function RuangMuridBahanAjarPanel({
                       Buku Bergambar · {mod.bookField}
                     </span>
                   )}
-                </div>
+                </button>
               )}
               <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                 <div className="space-y-1.5">
@@ -614,7 +619,15 @@ export function RuangMuridBahanAjarPanel({
                   {mod.bookTheme && (
                     <p className="text-[11px] font-semibold text-amber-800">{mod.bookTheme}</p>
                   )}
-                  <h4 className="text-sm font-bold text-navy-900 leading-snug">{mod.title}</h4>
+                  <button
+                    type="button"
+                    onClick={() => openReader(mod)}
+                    className="block w-full text-left cursor-pointer"
+                  >
+                    <h4 className="text-sm font-bold text-navy-900 leading-snug group-hover:text-teal-700 hover:underline">
+                      {mod.title}
+                    </h4>
+                  </button>
                   <p className="text-xs text-slate-600 line-clamp-2">{mod.summary}</p>
                   {mod.hasDirectFile && mod.fileName && (
                     <p className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">

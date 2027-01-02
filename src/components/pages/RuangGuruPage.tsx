@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, RefreshCw, Shuffle, Download, FileText, Video, Lock, Users, ExternalLink } from 'lucide-react';
+import { ArrowRight, RefreshCw, Shuffle, Download, FileText, Video, Lock, Users, ExternalLink, Eye } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import {
   ASSESSMENT_PRESETS,
@@ -35,10 +35,12 @@ import { PengawasUjianPanel } from '../features/PengawasUjianPanel';
 import { KepanitiaanUjianPanel } from '../features/KepanitiaanUjianPanel';
 import { BankSoalLibraryPanel } from '../features/BankSoalLibraryPanel';
 import { BahanAjarLibraryPanel } from '../features/BahanAjarLibraryPanel';
+import { BahanBacaanGeneratorPanel } from '../features/BahanBacaanGeneratorPanel';
 import { TugasKelompokLibraryPanel } from '../features/TugasKelompokLibraryPanel';
 import { VideoPembelajaranLibraryPanel } from '../features/VideoPembelajaranLibraryPanel';
 import { PembinaanOsnOsisEkskulPanel } from '../features/PembinaanOsnOsisEkskulPanel';
 import { GuruAnnouncementPanel } from '../features/GuruAnnouncementPanel';
+import { RuangGuruTuDatabaseSiswaPanel } from '../features/RuangGuruTuDatabaseSiswaPanel';
 import { QuickGuruAnnouncementBar } from '../ui/QuickGuruAnnouncementBar';
 import {
   fetchGuruAnnouncements,
@@ -86,6 +88,7 @@ export function RuangGuruPage({
   openTabSignal,
 }: RuangGuruPageProps) {
   const [tab, setTab] = useState<GuruTab>('perangkat');
+  const [previewAsTu, setPreviewAsTu] = useState(false);
   const [unreadGuruAnnCount, setUnreadGuruAnnCount] = useState(0);
   const [selectedSubject, setSelectedSubject] = useState(SUBJECT_NAMES[2]);
   const [selectedGrade, setSelectedGrade] = useState<'X' | 'XI' | 'XII'>('X');
@@ -95,6 +98,7 @@ export function RuangGuruPage({
   const [docType, setDocType] = useState('Modul Ajar/RPP');
   const [assessmentPreset, setAssessmentPreset] = useState(ASSESSMENT_PRESETS[0].id);
   const [videoRefreshKey, setVideoRefreshKey] = useState(0);
+  const [bahanAjarRefreshKey, setBahanAjarRefreshKey] = useState(0);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error' | 'info' | 'warning'; message: string } | null>(null);
 
   // CBT Token Rotation State
@@ -121,6 +125,7 @@ export function RuangGuruPage({
 
   useEffect(() => {
     if (openTabSignal?.tab) {
+      setPreviewAsTu(false);
       setTab(openTabSignal.tab);
       setNotice(null);
     }
@@ -211,16 +216,44 @@ export function RuangGuruPage({
             {user ? `Selamat datang, ${user.fullName}` : 'Masuk untuk menyimpan perangkat ajar & mengakses data kelas'} · Tahun Ajaran {SCHOOL_IDENTITY.defaultAcademicYear} · Semester {selectedSemester}
           </p>
         </div>
-        {!user && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onOpenLogin}
-            className="rounded-md bg-navy-900 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-800 cursor-pointer whitespace-nowrap"
+            onClick={() => {
+              setPreviewAsTu((prev) => !prev);
+              setNotice(null);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap ${
+              previewAsTu
+                ? 'border-indigo-700 bg-indigo-700 text-white hover:bg-indigo-800'
+                : 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700'
+            }`}
           >
-            Masuk Akun Guru
+            <Eye className="h-4 w-4" />
+            <span>{previewAsTu ? 'Tutup Lihat Tata Usaha' : 'Lihat Sebagai Tata Usaha'}</span>
           </button>
-        )}
+          {!user && (
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="rounded-md bg-navy-900 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-800 cursor-pointer whitespace-nowrap"
+            >
+              Masuk Akun Guru
+            </button>
+          )}
+        </div>
       </div>
+
+      {previewAsTu ? (
+        <RuangGuruTuDatabaseSiswaPanel
+          user={user}
+          dbConnected={dbConnected}
+          onClose={() => setPreviewAsTu(false)}
+          onOpenLogin={onOpenLogin}
+          onOpenSetup={onOpenSetup}
+        />
+      ) : (
+        <>
 
       {/* Konteks Pembelajaran Global */}
       <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -330,45 +363,59 @@ export function RuangGuruPage({
               );
             })}
           </div>
-          {docType === 'Bahan Ajar Siswa' && (
-            <BahanAjarLibraryPanel
-              selectedSubject={selectedSubject}
-              onChangeSubject={setSelectedSubject}
-              selectedGrade={selectedGrade}
-              selectedClass={selectedClass}
-              selectedSemester={selectedSemester}
-              user={user}
-            />
+          {docType === 'Bahan Ajar Siswa' ? (
+            <>
+              <BahanAjarLibraryPanel
+                selectedSubject={selectedSubject}
+                onChangeSubject={setSelectedSubject}
+                selectedGrade={selectedGrade}
+                selectedClass={selectedClass}
+                selectedSemester={selectedSemester}
+                user={user}
+                refreshTrigger={bahanAjarRefreshKey}
+              />
+              <BahanBacaanGeneratorPanel
+                selectedSubject={selectedSubject}
+                selectedGrade={selectedGrade}
+                selectedClass={selectedClass}
+                selectedSemester={selectedSemester}
+                defaultChapter={chapter}
+                user={user}
+                onOpenLogin={onOpenLogin}
+                onPublished={() => setBahanAjarRefreshKey((k) => k + 1)}
+              />
+            </>
+          ) : (
+            <>
+              <PerangkatReferensiPanel
+                selectedGrade={selectedGrade}
+                selectedSubject={selectedSubject}
+                selectedSemester={selectedSemester}
+                chapter={chapter}
+                docType={docType}
+                authorName={user?.fullName}
+                authorNip={user?.nip || undefined}
+              />
+              <AiAssistantBox
+                taskType="perangkat_ajar"
+                title={`Generator ${docType} — ${selectedSubject} (${selectedGrade})`}
+                placeholder="Jelaskan topik materi/BAB, model pembelajaran yang diinginkan, atau alokasi waktu..."
+                defaultPrompt={`Susun ${docType} lengkap untuk mata pelajaran ${selectedSubject}, Kelas ${selectedGrade}, Semester ${selectedSemester}, Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}, materi ${chapter}.`}
+                context={{
+                  Sekolah: SCHOOL_IDENTITY.schoolName,
+                  MataPelajaran: selectedSubject,
+                  Kelas: selectedGrade,
+                  Semester: selectedSemester,
+                  JenisDokumen: docType,
+                  Materi: chapter,
+                }}
+                exportTitle={`${docType} - ${selectedSubject}`}
+                exportSubtitle={`Kelas ${selectedGrade} · Semester ${selectedSemester} · Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}`}
+                authorName={user?.fullName}
+                authorNip={user?.nip || undefined}
+              />
+            </>
           )}
-          {docType !== 'Bahan Ajar Siswa' && (
-            <PerangkatReferensiPanel
-              selectedGrade={selectedGrade}
-              selectedSubject={selectedSubject}
-              selectedSemester={selectedSemester}
-              chapter={chapter}
-              docType={docType}
-              authorName={user?.fullName}
-              authorNip={user?.nip || undefined}
-            />
-          )}
-          <AiAssistantBox
-            taskType="perangkat_ajar"
-            title={`Generator ${docType} — ${selectedSubject} (${selectedGrade})`}
-            placeholder="Jelaskan topik materi/BAB, model pembelajaran yang diinginkan, atau alokasi waktu..."
-            defaultPrompt={`Susun ${docType} lengkap untuk mata pelajaran ${selectedSubject}, Kelas ${selectedGrade}, Semester ${selectedSemester}, Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}, materi ${chapter}.`}
-            context={{
-              Sekolah: SCHOOL_IDENTITY.schoolName,
-              MataPelajaran: selectedSubject,
-              Kelas: selectedGrade,
-              Semester: selectedSemester,
-              JenisDokumen: docType,
-              Materi: chapter,
-            }}
-            exportTitle={`${docType} - ${selectedSubject}`}
-            exportSubtitle={`Kelas ${selectedGrade} · Semester ${selectedSemester} · Tahun Ajaran ${SCHOOL_IDENTITY.defaultAcademicYear}`}
-            authorName={user?.fullName}
-            authorNip={user?.nip || undefined}
-          />
           <MediaLinkEmbedSection
             section="modul-ajar"
             title={`Sisipkan Link Video / Dokumen Modul Ajar — ${selectedSubject}`}
@@ -1103,6 +1150,8 @@ export function RuangGuruPage({
             placeholder="Ceritakan pengalaman pembelajaran nyata Anda agar AI membantu merapikan refleksi..."
           />
         </div>
+      )}
+        </>
       )}
     </div>
   );

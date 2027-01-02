@@ -32,6 +32,17 @@ import {
   TATIB_2026_RULES,
   getEscalationStatus,
 } from './src/lib/tatib2026.ts';
+import {
+  OSN_PDF_JILID_1,
+  OSN_SEED_VERSION,
+  getOsnStageMeta,
+  type OsnPacketStatus,
+  type OsnStageId,
+  type OsnVolume,
+} from './src/lib/osn2025Types.ts';
+import { OSN_2025_DATA_A } from './src/lib/osn2025DataA.ts';
+import { OSN_2025_DATA_B } from './src/lib/osn2025DataB.ts';
+import { OSN_2025_DATA_C } from './src/lib/osn2025DataC.ts';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -8117,16 +8128,44 @@ interface ServerOsnPacket {
   id: string;
   title: string;
   branchName: string;
+  stage: OsnStageId;
+  volume: OsnVolume;
   academicYear: string;
   durationMinutes: number;
   kktp: number;
   instructions: string;
+  status: OsnPacketStatus;
   showExplanationAfterSubmit: boolean;
+  pdfUrl: string;
+  pdfPage: number;
+  sourceLabel: string;
+  keyVerificationNote?: string;
+  seedVersion?: string;
   publishedByName: string;
   publishedByEmail?: string;
   publishedAt: string;
+  updatedAt?: string;
   questions: ServerBankSoalQuestion[];
 }
+
+function buildDefaultServerOsn2025Packets(): ServerOsnPacket[] {
+  const nowIso = new Date().toISOString();
+  const combined = [...OSN_2025_DATA_A, ...OSN_2025_DATA_B, ...OSN_2025_DATA_C];
+  return combined.map((pkt) => ({
+    ...pkt,
+    publishedByName: pkt.publishedByName || 'Bank Soal OSN 2025 (Puspresnas)',
+    publishedByEmail: pkt.publishedByEmail || '',
+    publishedAt: pkt.publishedAt || '',
+    updatedAt: nowIso,
+    questions: pkt.questions.map((q) => ({
+      ...q,
+      options: q.options ? q.options.map((o) => ({ ...o })) : undefined,
+    })) as ServerBankSoalQuestion[],
+  }));
+}
+
+let memoryOsnSeededVersion = '';
+let lastOsnStorageBackend: 'osn_bank_soal' | 'workspace_state' | 'memory' = 'memory';
 
 interface ActiveOsnTokenRecord {
   token: string;
@@ -8382,55 +8421,244 @@ function verifyOsnSessionToken(token: string): {
   }
 }
 
-async function readOsnPublishedPackets(): Promise<ServerOsnPacket[]> {
-  const cached = getCachedResponse<ServerOsnPacket[]>('osn_published_internal');
-  if (cached) return cached;
-
-  const admin = createSupabaseAdminClient();
-  if (!admin) return memoryOsnFallback.packets;
-
-  const { data, error } = await admin
-    .from('curriculum_workspace_state')
-    .select('state_json')
-    .eq('workspace_key', 'osn_published_packets')
-    .maybeSingle();
-
-  if (error || !data?.state_json || typeof data.state_json !== 'object') {
-    return memoryOsnFallback.packets;
-  }
-  const raw = (data.state_json as { packets?: unknown }).packets;
-  const packets = Array.isArray(raw) ? (raw as ServerOsnPacket[]) : [];
-  memoryOsnFallback.packets = packets;
-  setCachedResponse('osn_published_internal', packets, 10_000);
-  return packets;
+function mapRowToServerOsnPacket(row: Record<string, unknown>): ServerOsnPacket {
+  const rawStage = String(row.stage || 'OSNK').toUpperCase();
+  const stage: OsnStageId =
+    rawStage === 'OSNP' || rawStage === 'SEMIFINAL' || rawStage === 'NASIONAL' ? rawStage : 'OSNK';
+  const stageMeta = getOsnStageMeta(stage);
+  const volume: OsnVolume = row.volume === 'Jilid 2' ? 'Jilid 2' : stageMeta.volume;
+  const status: OsnPacketStatus = row.status === 'published' ? 'published' : 'draft';
+  const rawQuestions = Array.isArray(row.questions_json) ? (row.questions_json as ServerBankSoalQuestion[]) : [];
+  return {
+    id: String(row.id || ''),
+    branchName: String(row.branch_name || 'Matematika'),
+    stage,
+    volume,
+    title: String(row.title || `${stageMeta.label} ${row.branch_name || ''}`),
+    academicYear: String(row.academic_year || '2025/2026'),
+    durationMinutes: Number(row.duration_minutes || stageMeta.defaultDurationMinutes || 90),
+    kktp: Number(row.kktp || stageMeta.defaultKktp || 75),
+    instructions: String(row.instructions || ''),
+    status,
+    showExplanationAfterSubmit:
+      typeof row.show_explanation_after_submit === 'boolean' ? row.show_explanation_after_submit : true,
+    pdfUrl: String(row.pdf_url || stageMeta.pdfUrl || OSN_PDF_JILID_1),
+    pdfPage: Number(row.pdf_page || 1),
+    sourceLabel: String(row.source_label || `${stageMeta.label} 2025`),
+    keyVerificationNote: row.key_verification_note ? String(row.key_verification_note) : undefined,
+    seedVersion: row.seed_version ? String(row.seed_version) : undefined,
+    publishedByName: String(row.published_by_name || ''),
+    publishedByEmail: row.published_by_email ? String(row.published_by_email) : undefined,
+    publishedAt: row.published_at ? String(row.published_at) : '',
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+    questions: rawQuestions,
+  };
 }
 
-async function writeOsnPublishedPackets(
+function mapServerOsnPacketToRow(packet: ServerOsnPacket, actorEmail?: string) {
+  const nowIso = new Date().toISOString();
+  return {
+    id: packet.id,
+    branch_name: packet.branchName,
+    stage: packet.stage,
+    volume: packet.volume,
+    title: packet.title,
+    academic_year: packet.academicYear,
+    duration_minutes: packet.durationMinutes,
+    kktp: packet.kktp,
+    instructions: packet.instructions,
+    status: packet.status,
+    show_explanation_after_submit: Boolean(packet.showExplanationAfterSubmit),
+    pdf_url: packet.pdfUrl || OSN_PDF_JILID_1,
+    pdf_page: Number(packet.pdfPage || 1),
+    source_label: packet.sourceLabel || `${packet.stage} 2025`,
+    key_verification_note: packet.keyVerificationNote || null,
+    seed_version: packet.seedVersion || OSN_SEED_VERSION,
+    questions_json: packet.questions,
+    published_by_name: packet.publishedByName || null,
+    published_by_email: packet.publishedByEmail || actorEmail || null,
+    published_at: packet.status === 'published' ? packet.publishedAt || nowIso : packet.publishedAt || null,
+    updated_at: nowIso,
+  };
+}
+
+function ensureMemoryOsnSeeded(): ServerOsnPacket[] {
+  if (memoryOsnSeededVersion !== OSN_SEED_VERSION || memoryOsnFallback.packets.length === 0) {
+    memoryOsnFallback.packets = buildDefaultServerOsn2025Packets();
+    memoryOsnSeededVersion = OSN_SEED_VERSION;
+  }
+  return memoryOsnFallback.packets;
+}
+
+function isMissingOsnTableError(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '').toLowerCase();
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes('could not find the table') ||
+    msg.includes('relation "public.osn_bank_soal" does not exist') ||
+    msg.includes('osn_bank_soal') && msg.includes('does not exist')
+  );
+}
+
+async function readAllOsnBankPackets(): Promise<ServerOsnPacket[]> {
+  const cached = getCachedResponse<ServerOsnPacket[]>('osn_bank_soal_all');
+  if (cached && cached.length > 0) return cached;
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    lastOsnStorageBackend = 'memory';
+    return ensureMemoryOsnSeeded();
+  }
+
+  // 1. Coba tabel tunggal resmi `public.osn_bank_soal`
+  try {
+    const { data, error } = await admin
+      .from('osn_bank_soal')
+      .select('*')
+      .order('branch_name', { ascending: true });
+
+    if (!error) {
+      const rows = Array.isArray(data) ? data.map((r) => mapRowToServerOsnPacket(r as Record<string, unknown>)) : [];
+      const hasCurrentSeed = rows.some((r) => r.seedVersion === OSN_SEED_VERSION);
+      if (rows.length > 0 && hasCurrentSeed) {
+        memoryOsnFallback.packets = rows;
+        memoryOsnSeededVersion = OSN_SEED_VERSION;
+        lastOsnStorageBackend = 'osn_bank_soal';
+        setCachedResponse('osn_bank_soal_all', rows, 10_000);
+        return rows;
+      }
+      // Auto-seed / perbarui dengan 36 paket resmi OSN 2025 Jilid 1 & 2
+      const seeded = buildDefaultServerOsn2025Packets();
+      const upsertRows = seeded.map((p) => mapServerOsnPacketToRow(p, PRIMARY_OWNER_EMAILS[0]));
+      await admin.from('osn_bank_soal').upsert(upsertRows, { onConflict: 'id' });
+      memoryOsnFallback.packets = seeded;
+      memoryOsnSeededVersion = OSN_SEED_VERSION;
+      lastOsnStorageBackend = 'osn_bank_soal';
+      setCachedResponse('osn_bank_soal_all', seeded, 10_000);
+      return seeded;
+    }
+
+    if (!isMissingOsnTableError(error)) {
+      console.warn('[osn_bank_soal] read warning:', error.message);
+    }
+  } catch (err) {
+    console.warn('[osn_bank_soal] table check fallback:', err instanceof Error ? err.message : err);
+  }
+
+  // 2. Fallback tunggal di `curriculum_workspace_state` key `'osn_bank_soal'`
+  const { data: wsData, error: wsError } = await admin
+    .from('curriculum_workspace_state')
+    .select('state_json')
+    .eq('workspace_key', 'osn_bank_soal')
+    .maybeSingle();
+
+  if (!wsError && wsData?.state_json && typeof wsData.state_json === 'object') {
+    const state = wsData.state_json as { packets?: unknown; seedVersion?: unknown };
+    const raw = Array.isArray(state.packets) ? (state.packets as ServerOsnPacket[]) : [];
+    const hasCurrentSeed = state.seedVersion === OSN_SEED_VERSION || raw.some((r) => r.seedVersion === OSN_SEED_VERSION);
+    if (raw.length > 0 && hasCurrentSeed) {
+      const normalized = raw.map((p) => {
+        const meta = getOsnStageMeta(p.stage || 'OSNK');
+        return {
+          ...p,
+          stage: (p.stage || 'OSNK') as OsnStageId,
+          volume: (p.volume || meta.volume) as OsnVolume,
+          status: (p.status === 'published' ? 'published' : 'draft') as OsnPacketStatus,
+          pdfUrl: p.pdfUrl || meta.pdfUrl,
+          pdfPage: Number(p.pdfPage || 1),
+          sourceLabel: p.sourceLabel || meta.label,
+        };
+      });
+      memoryOsnFallback.packets = normalized;
+      memoryOsnSeededVersion = OSN_SEED_VERSION;
+      lastOsnStorageBackend = 'workspace_state';
+      setCachedResponse('osn_bank_soal_all', normalized, 10_000);
+      return normalized;
+    }
+  }
+
+  // Auto-seed / ganti paket lama dengan 36 paket resmi OSN 2025 Jilid 1 & 2
+  const seeded = buildDefaultServerOsn2025Packets();
+  await writeAllOsnBankPackets(seeded, { email: PRIMARY_OWNER_EMAILS[0] });
+  return seeded;
+}
+
+async function writeAllOsnBankPackets(
   packets: ServerOsnPacket[],
   actor: { email?: string },
-): Promise<{ persistedRemote: boolean; errorMessage?: string }> {
+): Promise<{ persistedRemote: boolean; backend: string; errorMessage?: string }> {
   memoryOsnFallback.packets = packets;
+  memoryOsnSeededVersion = OSN_SEED_VERSION;
+  invalidateCachedResponse('osn_bank_soal_all');
   invalidateCachedResponse('osn_published_internal');
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return { persistedRemote: false, errorMessage: 'Supabase belum dikonfigurasi.' };
+  if (!admin) {
+    lastOsnStorageBackend = 'memory';
+    return { persistedRemote: false, backend: 'memory', errorMessage: 'Supabase belum dikonfigurasi.' };
+  }
 
   const nowIso = new Date().toISOString();
-  const { error } = await admin.from('curriculum_workspace_state').upsert(
+  // Coba tulis ke tabel tunggal `public.osn_bank_soal`
+  try {
+    const upsertRows = packets.map((p) => mapServerOsnPacketToRow(p, actor.email));
+    const { error } = await admin.from('osn_bank_soal').upsert(upsertRows, { onConflict: 'id' });
+    if (!error) {
+      lastOsnStorageBackend = 'osn_bank_soal';
+      setCachedResponse('osn_bank_soal_all', packets, 10_000);
+      return { persistedRemote: true, backend: 'osn_bank_soal' };
+    }
+    if (!isMissingOsnTableError(error)) {
+      console.warn('[osn_bank_soal] upsert warning:', error.message);
+    }
+  } catch (err) {
+    console.warn('[osn_bank_soal] upsert fallback:', err instanceof Error ? err.message : err);
+  }
+
+  // Fallback tunggal di `curriculum_workspace_state` key `'osn_bank_soal'`
+  const { error: wsError } = await admin.from('curriculum_workspace_state').upsert(
     {
-      workspace_key: 'osn_published_packets',
+      workspace_key: 'osn_bank_soal',
       owner_email: actor.email || PRIMARY_OWNER_EMAILS[0],
       owner_group: PRIMARY_OWNER_GROUP,
-      revision_code: `OSN-${Date.now()}`,
-      state_json: { packets, updatedAt: nowIso },
+      revision_code: `OSN25-${Date.now()}`,
+      state_json: { packets, seedVersion: OSN_SEED_VERSION, updatedAt: nowIso },
       updated_by_email: actor.email || null,
       updated_at: nowIso,
     },
     { onConflict: 'workspace_key' },
   );
 
-  if (error) return { persistedRemote: false, errorMessage: error.message };
-  return { persistedRemote: true };
+  if (wsError) {
+    lastOsnStorageBackend = 'memory';
+    return { persistedRemote: false, backend: 'memory', errorMessage: wsError.message };
+  }
+  lastOsnStorageBackend = 'workspace_state';
+  setCachedResponse('osn_bank_soal_all', packets, 10_000);
+  return { persistedRemote: true, backend: 'workspace_state' };
+}
+
+async function upsertSingleOsnBankPacket(
+  packet: ServerOsnPacket,
+  actor: { email?: string },
+): Promise<{ persistedRemote: boolean; backend: string; packets: ServerOsnPacket[]; errorMessage?: string }> {
+  const current = await readAllOsnBankPackets();
+  const nextPacket: ServerOsnPacket = {
+    ...packet,
+    seedVersion: packet.seedVersion || OSN_SEED_VERSION,
+    updatedAt: new Date().toISOString(),
+  };
+  const updatedList = [nextPacket, ...current.filter((p) => p.id !== nextPacket.id)];
+  const saved = await writeAllOsnBankPackets(updatedList, actor);
+  return { ...saved, packets: updatedList };
+}
+
+async function readOsnPublishedPackets(): Promise<ServerOsnPacket[]> {
+  const all = await readAllOsnBankPackets();
+  return all.filter((p) => p.status === 'published');
 }
 
 async function readOsnActiveTokens(): Promise<ActiveOsnTokenRecord[]> {
@@ -8520,17 +8748,26 @@ async function writeOsnPembinaLinks(links: ServerOsnPembinaLink[], actorEmail?: 
 }
 
 function stripOsnKeys(packet: ServerOsnPacket, options?: { hideQuestions?: boolean }) {
+  const stageMeta = getOsnStageMeta(packet.stage || 'OSNK');
   return {
     id: packet.id,
     title: packet.title,
     branchName: packet.branchName,
+    stage: packet.stage || 'OSNK',
+    volume: packet.volume || stageMeta.volume,
     academicYear: packet.academicYear,
     durationMinutes: packet.durationMinutes,
     kktp: packet.kktp,
     instructions: packet.instructions,
-    showExplanationAfterSubmit: packet.showExplanationAfterSubmit,
+    status: packet.status || 'draft',
+    showExplanationAfterSubmit: Boolean(packet.showExplanationAfterSubmit),
+    pdfUrl: packet.pdfUrl || stageMeta.pdfUrl,
+    pdfPage: Number(packet.pdfPage || 1),
+    sourceLabel: packet.sourceLabel || stageMeta.label,
+    keyVerificationNote: packet.keyVerificationNote,
     publishedByName: packet.publishedByName,
     publishedAt: packet.publishedAt,
+    updatedAt: packet.updatedAt,
     questionCount: packet.questions.length,
     pgCount: packet.questions.filter((q) => q.type === 'PG').length,
     uraianCount: packet.questions.filter((q) => q.type === 'Uraian').length,
@@ -8646,15 +8883,339 @@ async function hasCompletedOsnPacket(params: {
   }
 }
 
+const osnQuestionSchema = z.object({
+  id: z.string().min(1).max(160),
+  subjectName: z.string().min(2).max(120),
+  type: z.enum(['PG', 'Uraian']),
+  difficulty: z.enum(['Mudah', 'Sedang', 'Sulit']),
+  topic: z.string().min(1).max(160),
+  tpCode: z.string().max(40).optional(),
+  semesterTag: z.enum(['Ganjil', 'Genap', 'Semua']).optional(),
+  questionText: z.string().min(3).max(4000),
+  options: z
+    .array(z.object({ key: z.enum(['A', 'B', 'C', 'D', 'E']), text: z.string().min(1).max(800) }))
+    .optional(),
+  correctAnswer: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
+  explanation: z.string().max(3000).optional(),
+  rubric: z.string().max(2000).optional(),
+  modelAnswer: z.string().max(3000).optional(),
+  isAiGenerated: z.boolean().optional(),
+});
+
+const osnPacketInputSchema = z.object({
+  id: z.string().min(2).max(180),
+  title: z.string().min(2).max(200),
+  branchName: z.string().min(2).max(120),
+  stage: z.enum(['OSNK', 'OSNP', 'SEMIFINAL', 'NASIONAL']).optional(),
+  volume: z.enum(['Jilid 1', 'Jilid 2']).optional(),
+  academicYear: z.string().min(4).max(30),
+  durationMinutes: z.number().int().min(5).max(300),
+  kktp: z.number().int().min(1).max(100),
+  instructions: z.string().min(2).max(2000),
+  status: z.enum(['draft', 'published']).optional(),
+  showExplanationAfterSubmit: z.boolean().default(true),
+  pdfUrl: z.string().max(500).optional(),
+  pdfPage: z.number().int().min(1).max(2000).optional(),
+  sourceLabel: z.string().max(250).optional(),
+  keyVerificationNote: z.string().max(1000).optional(),
+  publishedByName: z.string().max(150).optional(),
+  publishedByEmail: z.string().max(180).optional(),
+  publishedAt: z.string().optional(),
+  questions: z.array(osnQuestionSchema).min(1, 'Minimal harus ada 1 butir soal OSN.').max(150),
+});
+
+// Ruang OSN Murid (HANYA paket berstatus 'published', tanpa kunci/pembahasan)
 app.get('/api/osn/packets', async (req, res) => {
   const branchName = String(req.query.branchName || '').trim();
+  const stage = String(req.query.stage || '').trim().toUpperCase();
   let list = await readOsnPublishedPackets();
   if (branchName && branchName !== 'Semua Cabang') {
     list = list.filter((p) => p.branchName === branchName);
   }
+  if (stage && stage !== 'SEMUA TAHAP' && stage !== 'ALL') {
+    list = list.filter((p) => (p.stage || 'OSNK') === stage);
+  }
   res.json({ data: list.map((p) => stripOsnKeys(p, { hideQuestions: true })) });
 });
 
+// Ruang Pembimbing OSN (SATU SUMBER: seluruh paket draf & dipublikasikan lengkap dengan kunci & pembahasan)
+app.get('/api/osn/staff/packets', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canManageOsn(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembimbing OSN, Waka, atau Admin sekolah yang dapat mengakses bank soal OSN lengkap.',
+    });
+    return;
+  }
+  const branchName = String(req.query.branchName || '').trim();
+  const stage = String(req.query.stage || '').trim().toUpperCase();
+  let list = await readAllOsnBankPackets();
+  if (branchName && branchName !== 'Semua Cabang') {
+    list = list.filter((p) => p.branchName === branchName);
+  }
+  if (stage && stage !== 'SEMUA TAHAP' && stage !== 'ALL') {
+    list = list.filter((p) => (p.stage || 'OSNK') === stage);
+  }
+  const stageOrder: Record<string, number> = { OSNK: 1, OSNP: 2, SEMIFINAL: 3, NASIONAL: 4 };
+  list.sort((a, b) => {
+    const cmpBranch = a.branchName.localeCompare(b.branchName, 'id');
+    if (cmpBranch !== 0) return cmpBranch;
+    return (stageOrder[a.stage] || 9) - (stageOrder[b.stage] || 9);
+  });
+  res.json({ data: list, storageBackend: lastOsnStorageBackend, seedVersion: OSN_SEED_VERSION });
+});
+
+// Simpan perubahan 1 paket OSN langsung di database tunggal `osn_bank_soal`
+app.post('/api/osn/staff/packets/save', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canManageOsn(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembimbing OSN, Waka, atau Admin sekolah yang dapat mengubah bank soal OSN.',
+    });
+    return;
+  }
+  const parsed = z.object({ packet: osnPacketInputSchema }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Format paket OSN tidak valid.',
+    });
+    return;
+  }
+
+  const all = await readAllOsnBankPackets();
+  const existing = all.find((p) => p.id === parsed.data.packet.id);
+  const stage: OsnStageId = parsed.data.packet.stage || existing?.stage || 'OSNK';
+  const stageMeta = getOsnStageMeta(stage);
+  const nextStatus: OsnPacketStatus = parsed.data.packet.status || existing?.status || 'draft';
+
+  const nextPacket: ServerOsnPacket = {
+    ...existing,
+    ...parsed.data.packet,
+    stage,
+    volume: parsed.data.packet.volume || existing?.volume || stageMeta.volume,
+    status: nextStatus,
+    pdfUrl: parsed.data.packet.pdfUrl || existing?.pdfUrl || stageMeta.pdfUrl,
+    pdfPage: parsed.data.packet.pdfPage || existing?.pdfPage || 1,
+    sourceLabel: parsed.data.packet.sourceLabel || existing?.sourceLabel || stageMeta.label,
+    keyVerificationNote: parsed.data.packet.keyVerificationNote ?? existing?.keyVerificationNote,
+    seedVersion: OSN_SEED_VERSION,
+    publishedByName:
+      nextStatus === 'published'
+        ? parsed.data.packet.publishedByName || existing?.publishedByName || user.fullName
+        : existing?.publishedByName || parsed.data.packet.publishedByName || user.fullName,
+    publishedByEmail:
+      nextStatus === 'published'
+        ? existing?.publishedByEmail || user.email
+        : existing?.publishedByEmail || user.email,
+    publishedAt:
+      nextStatus === 'published'
+        ? existing?.publishedAt || new Date().toISOString()
+        : existing?.publishedAt || '',
+    updatedAt: new Date().toISOString(),
+  };
+
+  const saved = await upsertSingleOsnBankPacket(nextPacket, { email: user.email });
+  res.json({
+    data: nextPacket,
+    persistedRemote: saved.persistedRemote,
+    storageBackend: saved.backend,
+    message: `Perubahan paket "${nextPacket.title}" tersimpan di database tunggal osn_bank_soal.`,
+  });
+});
+
+// Ubah status publikasi (draft/published) & konfirmasi tampil kunci/pembahasan setelah submit
+app.patch('/api/osn/staff/packets/:id/visibility', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canManageOsn(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembimbing OSN, Waka, atau Admin sekolah yang dapat mengatur publikasi paket OSN.',
+    });
+    return;
+  }
+  const targetId = String(req.params.id || '').trim();
+  const parsed = z
+    .object({
+      status: z.enum(['draft', 'published']).optional(),
+      showExplanationAfterSubmit: z.boolean().optional(),
+      durationMinutes: z.number().int().min(5).max(300).optional(),
+      kktp: z.number().int().min(1).max(100).optional(),
+      title: z.string().trim().min(2).max(200).optional(),
+      instructions: z.string().trim().min(2).max(2000).optional(),
+    })
+    .safeParse(req.body || {});
+
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Pengaturan visibilitas tidak valid.',
+    });
+    return;
+  }
+
+  const all = await readAllOsnBankPackets();
+  const existing = all.find((p) => p.id === targetId);
+  if (!existing) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Paket OSN tidak ditemukan di database.' });
+    return;
+  }
+
+  const nextStatus: OsnPacketStatus = parsed.data.status ?? existing.status;
+  const nextPacket: ServerOsnPacket = {
+    ...existing,
+    status: nextStatus,
+    showExplanationAfterSubmit:
+      typeof parsed.data.showExplanationAfterSubmit === 'boolean'
+        ? parsed.data.showExplanationAfterSubmit
+        : existing.showExplanationAfterSubmit,
+    durationMinutes: parsed.data.durationMinutes ?? existing.durationMinutes,
+    kktp: parsed.data.kktp ?? existing.kktp,
+    title: parsed.data.title ?? existing.title,
+    instructions: parsed.data.instructions ?? existing.instructions,
+    publishedByName: nextStatus === 'published' ? user.fullName || existing.publishedByName : existing.publishedByName,
+    publishedByEmail: nextStatus === 'published' ? user.email || existing.publishedByEmail : existing.publishedByEmail,
+    publishedAt: nextStatus === 'published' ? new Date().toISOString() : existing.publishedAt,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const saved = await upsertSingleOsnBankPacket(nextPacket, { email: user.email });
+  const message =
+    parsed.data.status === 'published'
+      ? `Paket "${nextPacket.title}" resmi dipublikasikan ke Ruang OSN Murid.`
+      : parsed.data.status === 'draft'
+        ? `Paket "${nextPacket.title}" ditarik ke status Draf (soal tetap tersimpan aman di database).`
+        : typeof parsed.data.showExplanationAfterSubmit === 'boolean'
+          ? parsed.data.showExplanationAfterSubmit
+            ? `Kunci & pembahasan "${nextPacket.title}" dikonfirmasi TAMPIL setelah murid submit.`
+            : `Kunci & pembahasan "${nextPacket.title}" DISEMBUNYIKAN setelah murid submit.`
+          : `Pengaturan paket "${nextPacket.title}" berhasil diperbarui.`;
+
+  res.json({
+    data: nextPacket,
+    persistedRemote: saved.persistedRemote,
+    storageBackend: saved.backend,
+    message,
+  });
+});
+
+// Ganti / muat ulang seluruh bank soal OSN dengan 36 paket resmi OSN 2025 Jilid 1 & 2
+app.post('/api/osn/staff/reset-2025', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canManageOsn(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembimbing OSN, Waka, atau Admin sekolah yang dapat memuat ulang Bank Soal OSN 2025.',
+    });
+    return;
+  }
+  const seeded = buildDefaultServerOsn2025Packets();
+  const saved = await writeAllOsnBankPackets(seeded, { email: user.email });
+  res.json({
+    data: seeded,
+    persistedRemote: saved.persistedRemote,
+    storageBackend: saved.backend,
+    message: `Berhasil memuat ulang ${seeded.length} paket resmi OSN 2025 Jilid 1 & 2 (9 cabang × 4 tahap) ke database tunggal.`,
+  });
+});
+
+// Generator pembahasan & rubrik otomatis menggunakan Gemini AI server-side
+app.post('/api/osn/staff/generate-explanation', requireAuth, async (req, res) => {
+  const user = req.authUser!;
+  if (!canManageOsn(user)) {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Hanya Guru Pembimbing OSN, Waka, atau Admin sekolah yang dapat membuat pembahasan otomatis.',
+    });
+    return;
+  }
+  if (!isGeminiConfigured()) {
+    res.status(503).json({
+      error: 'AI_UNAVAILABLE',
+      message: 'Layanan AI pembuat pembahasan otomatis belum aktif di server. Anda tetap dapat mengedit pembahasan secara manual.',
+    });
+    return;
+  }
+  const schema = z.object({
+    branchName: z.string().min(2).max(120),
+    stage: z.enum(['OSNK', 'OSNP', 'SEMIFINAL', 'NASIONAL']).default('OSNK'),
+    question: osnQuestionSchema,
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Data soal tidak valid.' });
+    return;
+  }
+
+  const { branchName, stage, question } = parsed.data;
+  const stageMeta = getOsnStageMeta(stage);
+  const optionsText = question.options
+    ? question.options.map((o) => `${o.key}. ${o.text}`).join('\n')
+    : '(Soal Uraian / Isian)';
+
+  const prompt = [
+    `Anda adalah guru pembimbing Olimpiade Sains Nasional (OSN) SMA bidang ${branchName} (${stageMeta.label}).`,
+    'Susun pembahasan yang jelas, akurat, langkah demi langkah, dan ringkas dalam Bahasa Indonesia.',
+    'ATURAN PENULISAN: DILARANG menggunakan kode LaTeX (seperti \\frac, \\(, \\cdot, \\sqrt). Gunakan simbol Unicode bersih (×, ÷, √, ², ³, π, ≤, ≥, →, ∑, ±, °).',
+    `Topik: ${question.topic}`,
+    `Tipe: ${question.type}`,
+    `Pertanyaan:\n${question.questionText}`,
+    `Opsi:\n${optionsText}`,
+    question.type === 'PG'
+      ? `Kunci Jawaban Resmi: ${question.correctAnswer || '(verifikasi jawaban terbaik)'}`
+      : `Kunci / Jawaban Acuan Saat Ini: ${question.modelAnswer || '(buatkan jawaban model)'}`,
+    question.type === 'PG'
+      ? 'Kembalikan JSON dengan field: { "explanation": "pembahasan langkah demi langkah..." }'
+      : 'Kembalikan JSON dengan field: { "modelAnswer": "jawaban lengkap & jelas...", "rubric": "rubrik penskoran singkat..." }',
+  ].join('\n\n');
+
+  try {
+    const schema =
+      question.type === 'PG'
+        ? {
+            type: 'object',
+            properties: {
+              explanation: { type: 'string' },
+            },
+            required: ['explanation'],
+          }
+        : {
+            type: 'object',
+            properties: {
+              modelAnswer: { type: 'string' },
+              rubric: { type: 'string' },
+            },
+            required: ['modelAnswer', 'rubric'],
+          };
+    const result = await generateJsonWithGemini<{
+      explanation?: string;
+      modelAnswer?: string;
+      rubric?: string;
+    }>({
+      prompt,
+      systemInstruction:
+        'Anda adalah guru pembimbing Olimpiade Sains Nasional (OSN) SMA SMAN 2 Buay Bahuga. Jawab selalu dalam Bahasa Indonesia yang jelas, ringkas, akurat, dan tanpa kode LaTeX. Gunakan simbol Unicode bersih (×, ÷, √, ², ³, π, ≤, ≥, →, ∑, ±, °).',
+      schema,
+      thinkingLevel: 'low',
+    });
+    const clean = (s?: string) => String(s || '').trim();
+    res.json({
+      explanation: clean(result?.explanation),
+      modelAnswer: clean(result?.modelAnswer),
+      rubric: clean(result?.rubric),
+      message: 'Pembahasan otomatis berhasil dibuat. Silakan tinjau dan simpan perubahan.',
+    });
+  } catch (err) {
+    res.status(502).json({
+      error: 'AI_FAILED',
+      message: err instanceof Error ? err.message : 'Gagal membuat pembahasan otomatis saat ini.',
+    });
+  }
+});
+
+// Kompatibilitas route lama: publikasikan & tarik langsung di tabel tunggal tanpa duplikasi / tanpa hapus soal
 app.post('/api/osn/publish', requireAuth, async (req, res) => {
   const user = req.authUser!;
   if (!canManageOsn(user)) {
@@ -8665,41 +9226,7 @@ app.post('/api/osn/publish', requireAuth, async (req, res) => {
     return;
   }
 
-  const questionSchema = z.object({
-    id: z.string().min(1).max(160),
-    subjectName: z.string().min(2).max(120),
-    type: z.enum(['PG', 'Uraian']),
-    difficulty: z.enum(['Mudah', 'Sedang', 'Sulit']),
-    topic: z.string().min(1).max(160),
-    tpCode: z.string().max(40).optional(),
-    semesterTag: z.enum(['Ganjil', 'Genap', 'Semua']).optional(),
-    questionText: z.string().min(3).max(2500),
-    options: z.array(z.object({ key: z.enum(['A', 'B', 'C', 'D', 'E']), text: z.string().min(1).max(600) })).optional(),
-    correctAnswer: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
-    explanation: z.string().max(1500).optional(),
-    rubric: z.string().max(1500).optional(),
-    modelAnswer: z.string().max(2000).optional(),
-    isAiGenerated: z.boolean().optional(),
-  });
-
-  const schema = z.object({
-    packet: z.object({
-      id: z.string().min(2).max(180),
-      title: z.string().min(2).max(200),
-      branchName: z.string().min(2).max(120),
-      academicYear: z.string().min(4).max(30),
-      durationMinutes: z.number().int().min(5).max(240),
-      kktp: z.number().int().min(1).max(100),
-      instructions: z.string().min(2).max(1500),
-      showExplanationAfterSubmit: z.boolean().default(true),
-      publishedByName: z.string().min(1).max(150),
-      publishedByEmail: z.string().max(180).optional(),
-      publishedAt: z.string().optional(),
-      questions: z.array(questionSchema).min(1, 'Minimal harus ada 1 butir soal OSN.').max(100),
-    }),
-  });
-
-  const parsed = schema.safeParse(req.body);
+  const parsed = z.object({ packet: osnPacketInputSchema }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
       error: 'VALIDATION_ERROR',
@@ -8708,23 +9235,33 @@ app.post('/api/osn/publish', requireAuth, async (req, res) => {
     return;
   }
 
+  const all = await readAllOsnBankPackets();
+  const existing = all.find((p) => p.id === parsed.data.packet.id);
+  const stage: OsnStageId = parsed.data.packet.stage || existing?.stage || 'OSNK';
+  const stageMeta = getOsnStageMeta(stage);
+
   const nextPacket: ServerOsnPacket = {
+    ...existing,
     ...parsed.data.packet,
+    stage,
+    volume: parsed.data.packet.volume || existing?.volume || stageMeta.volume,
+    status: 'published',
+    pdfUrl: parsed.data.packet.pdfUrl || existing?.pdfUrl || stageMeta.pdfUrl,
+    pdfPage: parsed.data.packet.pdfPage || existing?.pdfPage || 1,
+    sourceLabel: parsed.data.packet.sourceLabel || existing?.sourceLabel || stageMeta.label,
+    seedVersion: OSN_SEED_VERSION,
     publishedByName: parsed.data.packet.publishedByName || user.fullName,
     publishedByEmail: user.email,
     publishedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   };
 
-  const current = await readOsnPublishedPackets();
-  const updated = [nextPacket, ...current.filter((p) => p.id !== nextPacket.id)].slice(0, 100);
-  const saveResult = await writeOsnPublishedPackets(updated, { email: user.email });
-
+  const saveResult = await upsertSingleOsnBankPacket(nextPacket, { email: user.email });
   res.status(201).json({
     data: nextPacket,
     persistedRemote: saveResult.persistedRemote,
-    message: saveResult.persistedRemote
-      ? `Paket "${nextPacket.title}" berhasil dipublikasikan ke Ruang OSN Murid (terkunci token pembimbing).`
-      : `Paket "${nextPacket.title}" dipublikasikan di server aktif (cadangan lokal sementara: ${saveResult.errorMessage || 'OK'}).`,
+    storageBackend: saveResult.backend,
+    message: `Paket "${nextPacket.title}" berhasil dipublikasikan ke Ruang OSN Murid (database tunggal).`,
   });
 });
 
@@ -8735,15 +9272,22 @@ app.delete('/api/osn/published/:id', requireAuth, async (req, res) => {
     return;
   }
   const targetId = String(req.params.id || '').trim();
-  const current = await readOsnPublishedPackets();
+  const current = await readAllOsnBankPackets();
   const existing = current.find((p) => p.id === targetId);
-  if (existing && !isOsnAdminUser(user) && existing.publishedByEmail && !sameEmail(existing.publishedByEmail, user.email)) {
+  if (!existing) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Paket OSN tidak ditemukan.' });
+    return;
+  }
+  if (!isOsnAdminUser(user) && existing.publishedByEmail && !sameEmail(existing.publishedByEmail, user.email)) {
     res.status(403).json({ error: 'FORBIDDEN', message: 'Hanya pembimbing pemilik paket ini yang dapat menarik publikasinya.' });
     return;
   }
-  const updated = current.filter((p) => p.id !== targetId);
-  await writeOsnPublishedPackets(updated, { email: user.email });
-  res.json({ message: 'Publikasi paket OSN telah ditarik dari Ruang Murid.' });
+  // Jangan hapus soal — cukup kembalikan status ke 'draft' pada penyimpanan tunggal
+  await upsertSingleOsnBankPacket(
+    { ...existing, status: 'draft', updatedAt: new Date().toISOString() },
+    { email: user.email },
+  );
+  res.json({ message: 'Publikasi paket OSN telah ditarik ke status Draf (soal tetap tersimpan di database).' });
 });
 
 app.post('/api/osn/token/rotate', requireAuth, async (req, res) => {
@@ -12513,6 +13057,415 @@ app.get('/api/bahan-ajar/readings', requireAuth, async (req, res) => {
   if (subject) rows = rows.filter((r) => String(r.subjectName || '') === subject);
   if (moduleId) rows = rows.filter((r) => String(r.moduleId || '') === moduleId);
   res.json({ data: rows });
+});
+
+const ALLOWED_READING_PALETTES = [
+  'emerald',
+  'teal',
+  'blue',
+  'indigo',
+  'purple',
+  'rose',
+  'amber',
+  'orange',
+  'cyan',
+  'slate',
+] as const;
+
+const ALLOWED_READING_MOTIFS = [
+  'bio_growth',
+  'bio_heredity',
+  'sosiologi_network',
+  'sosiologi_scale',
+  'sosiologi_digital',
+  'geografi_globe',
+  'geografi_map',
+  'geografi_layers',
+  'geografi_hazard',
+  'math_algebra',
+  'math_calculus',
+  'math_geometry',
+  'math_stats',
+  'sejarah_timeline',
+  'sejarah_nusantara',
+  'sejarah_world',
+  'english_book',
+  'english_media',
+  'pjok_ball',
+  'pjok_track',
+  'pjok_health',
+  'antikorupsi_integrity',
+  'bk_compass',
+  'bk_mind',
+  'info_code',
+  'info_network',
+  'ai_neural',
+  'ai_data',
+  'lampung_tapis',
+  'lampung_aksara',
+  'phys_wave',
+  'phys_energy',
+  'phys_modern',
+  'chem_green',
+  'chem_reaction',
+  'chem_atom',
+  'chem_bond',
+  'chem_organic',
+] as const;
+
+function pickDefaultVisualForSubject(subjectName: string): {
+  palette: (typeof ALLOWED_READING_PALETTES)[number];
+  motif: (typeof ALLOWED_READING_MOTIFS)[number];
+} {
+  const s = subjectName.toLowerCase();
+  if (s.includes('biologi')) return { palette: 'emerald', motif: 'bio_growth' };
+  if (s.includes('fisika')) return { palette: 'cyan', motif: 'phys_wave' };
+  if (s.includes('kimia')) return { palette: 'teal', motif: 'chem_bond' };
+  if (s.includes('matematika') && s.includes('lanjut')) return { palette: 'indigo', motif: 'math_calculus' };
+  if (s.includes('matematika')) return { palette: 'blue', motif: 'math_algebra' };
+  if (s.includes('geografi')) return { palette: 'cyan', motif: 'geografi_globe' };
+  if (s.includes('sosiologi')) return { palette: 'purple', motif: 'sosiologi_network' };
+  if (s.includes('ekonomi')) return { palette: 'amber', motif: 'math_stats' };
+  if (s.includes('sejarah')) return { palette: 'orange', motif: 'sejarah_nusantara' };
+  if (s.includes('inggris')) return { palette: 'blue', motif: 'english_book' };
+  if (s.includes('indonesia')) return { palette: 'rose', motif: 'english_book' };
+  if (s.includes('lampung')) return { palette: 'amber', motif: 'lampung_tapis' };
+  if (s.includes('informatika')) return { palette: 'indigo', motif: 'info_code' };
+  if (s.includes('koding') || s.includes('kecerdasan artifisial')) return { palette: 'purple', motif: 'ai_neural' };
+  if (s.includes('pjok') || s.includes('jasmani')) return { palette: 'emerald', motif: 'pjok_track' };
+  if (s.includes('antikorupsi')) return { palette: 'rose', motif: 'antikorupsi_integrity' };
+  if (s.includes('bimbingan') || s.includes('konseling')) return { palette: 'teal', motif: 'bk_compass' };
+  if (s.includes('seni')) return { palette: 'rose', motif: 'lampung_tapis' };
+  if (s.includes('agama') || s.includes('islam')) return { palette: 'emerald', motif: 'antikorupsi_integrity' };
+  if (s.includes('pancasila') || s.includes('pkn')) return { palette: 'rose', motif: 'sosiologi_scale' };
+  if (s.includes('prakarya') || s.includes('kewirausahaan')) return { palette: 'orange', motif: 'math_stats' };
+  return { palette: 'teal', motif: 'english_book' };
+}
+
+function clampText(value: unknown, maxLen: number, fallback = ''): string {
+  const clean = String(value ?? '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return fallback;
+  return clean.length > maxLen ? `${clean.slice(0, maxLen - 1).trim()}…` : clean;
+}
+
+function parseBookFieldNumber(chapterLabel: string): {
+  chapterNumber: number;
+  bookField:
+    | 'Bab 1'
+    | 'Bab 2'
+    | 'Bab 3'
+    | 'Bab 4'
+    | 'Bab 5'
+    | 'Bab 6'
+    | 'Bab 7'
+    | 'Bab 8'
+    | 'Bab 9'
+    | 'Bab 10';
+} {
+  const m = chapterLabel.match(/(\d+)/);
+  const num = m ? Math.min(10, Math.max(1, Number.parseInt(m[1], 10) || 1)) : 1;
+  return {
+    chapterNumber: num,
+    bookField: `Bab ${num}` as
+      | 'Bab 1'
+      | 'Bab 2'
+      | 'Bab 3'
+      | 'Bab 4'
+      | 'Bab 5'
+      | 'Bab 6'
+      | 'Bab 7'
+      | 'Bab 8'
+      | 'Bab 9'
+      | 'Bab 10',
+  };
+}
+
+// Generator otomatis Bahan Bacaan Siswa bergambar & menarik sesuai format buku bacaan Ruang Murid
+app.post('/api/bahan-bacaan/generate', async (req, res) => {
+  const clientIp = String(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!checkExtractRateLimit(clientIp)) {
+    res.status(429).json({
+      error: 'RATE_LIMITED',
+      message: 'Terlalu banyak permintaan pembuatan bahan bacaan otomatis. Tunggu sekitar 1 menit lalu coba lagi.',
+    });
+    return;
+  }
+
+  const reqSchema = z.object({
+    subjectName: z.string().trim().min(2).max(120),
+    gradeLevel: z.enum(['X', 'XI', 'XII']).default('X'),
+    semester: z.enum(['Ganjil', 'Genap']).default('Ganjil'),
+    chapterLabel: z.string().trim().min(1).max(60).default('Bab 1'),
+    topic: z.string().trim().min(3).max(240),
+    extraNotes: z.string().trim().max(1000).optional(),
+    sectionCount: z.number().int().min(3).max(5).default(4),
+    estimatedMinutes: z.number().int().min(15).max(120).default(40),
+    preferredPalette: z.enum(['auto', ...ALLOWED_READING_PALETTES]).default('auto'),
+  });
+
+  const parsed = reqSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Data permintaan generator bahan bacaan tidak valid.',
+    });
+    return;
+  }
+
+  if (!isGeminiConfigured()) {
+    res.status(503).json({
+      error: 'GEMINI_NOT_CONFIGURED',
+      message: 'GEMINI_API_KEY belum tersedia pada server. Periksa panel Settings > Secrets.',
+    });
+    return;
+  }
+
+  const input = parsed.data;
+  const fase = input.gradeLevel === 'X' ? 'Fase E' : 'Fase F';
+  const defaultVisual = pickDefaultVisualForSubject(input.subjectName);
+  const { chapterNumber, bookField } = parseBookFieldNumber(input.chapterLabel);
+
+  const responseSchema = {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: 'Judul buku bacaan siswa yang menarik, jelas, dan edukatif.' },
+      bookTheme: { type: 'string', description: 'Tema utama singkat (4-8 kata).' },
+      bookSubtitle: { type: 'string', description: 'Subjudul memikat yang menjelaskan manfaat membaca buku ini (1-2 kalimat).' },
+      eyebrow: { type: 'string', description: 'Label singkat di atas sampul, mis. Biologi Kelas XII · Bab 1.' },
+      palette: { type: 'string', enum: [...ALLOWED_READING_PALETTES] },
+      motif: { type: 'string', enum: [...ALLOWED_READING_MOTIFS] },
+      chips: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Tepat 3 kata kunci singkat (1-3 kata per chip) yang muncul pada sampul bergambar.',
+      },
+      learningObjectives: {
+        type: 'array',
+        items: { type: 'string' },
+        description: '3 sampai 4 tujuan pembelajaran yang konkret dan mudah dipahami siswa.',
+      },
+      summary: { type: 'string', description: 'Pengantar buku yang hangat, komunikatif, dan mudah dipahami siswa SMA (1 paragraf utuh).' },
+      sections: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            heading: { type: 'string', description: 'Judul sub-bab diawali nomor, mis. 1. Mengenal Konsep Utama.' },
+            body: { type: 'string', description: 'Uraian bacaan kaya, komunikatif, terstruktur 2-3 paragraf dipisahkan baris kosong. Hindari kode LaTeX mentah.' },
+            highlights: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Tepat 3 poin inti/highlight singkat untuk kartu bergambar di bawah sub-bab.',
+            },
+            imageCaption: { type: 'string', description: 'Keterangan ilustrasi visual yang mendukung sub-bab ini.' },
+          },
+          required: ['heading', 'body', 'highlights', 'imageCaption'],
+        },
+      },
+      keyConcepts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            term: { type: 'string' },
+            definition: { type: 'string' },
+          },
+          required: ['term', 'definition'],
+        },
+        description: '5 istilah penting dan definisi ringkasnya untuk Kamus Mini.',
+      },
+      workedExample: { type: 'string', description: 'Satu contoh penerapan nyata, studi kasus kontekstual Indonesia/Lampung, atau contoh penyelesaian langkah demi langkah.' },
+      reflectionQuestions: {
+        type: 'array',
+        items: { type: 'string' },
+        description: '3 pertanyaan refleksi & cek pemahaman yang mendorong berpikir kritis.',
+      },
+      practiceTask: { type: 'string', description: 'Tugas mandiri kreatif dan realistis yang dapat dikerjakan siswa dari rumah atau sekolah.' },
+    },
+    required: [
+      'title',
+      'bookTheme',
+      'bookSubtitle',
+      'eyebrow',
+      'palette',
+      'motif',
+      'chips',
+      'learningObjectives',
+      'summary',
+      'sections',
+      'keyConcepts',
+      'workedExample',
+      'reflectionQuestions',
+      'practiceTask',
+    ],
+  };
+
+  const prompt = [
+    `Buatkan 1 buku BAHAN BACAAN SISWA bergambar dan menarik (bukan RPP/Modul Ajar guru) dalam Bahasa Indonesia yang hangat, komunikatif, dan setara kualitas buku teks Kurikulum Merdeka.`,
+    `- Mata Pelajaran: ${input.subjectName}`,
+    `- Jenjang / Fase: Kelas ${input.gradeLevel} (${fase})`,
+    `- Semester: ${input.semester}`,
+    `- Bab: ${input.chapterLabel}`,
+    `- Topik / Judul yang Diminta Guru: ${input.topic}`,
+    `- Jumlah Sub-Bab: tepat ${input.sectionCount} sub-bab`,
+    `- Estimasi Waktu Baca: ±${input.estimatedMinutes} menit`,
+    input.extraNotes ? `- Catatan/Arahan Tambahan Guru: ${input.extraNotes}` : '',
+    `- Pilih palette terbaik dari daftar schema${input.preferredPalette !== 'auto' ? ` (utamakan "${input.preferredPalette}")` : ''} dan motif SVG paling relevan dengan mata pelajaran & topik.`,
+    `- Aturan penulisan rumus/simbol: TULISKAN secara bersih dengan simbol Unicode biasa (contoh: x², H₂O, ΣF = m·a, Δt, √), JANGAN pernah menulis sintaks LaTeX mentah seperti \\( \\) atau \\frac{}.`,
+    `- Setiap sub-bab wajib punya narasi lengkap (bukan sekadar poin tipis), tepat 3 highlight singkat untuk kartu visual, dan 1 keterangan ilustrasi (imageCaption) yang deskriptif.`,
+    `- Sertakan contoh kasus nyata yang akrab dengan kehidupan siswa SMA di Indonesia (boleh mengaitkan konteks lingkungan Way Kanan / Lampung bila relevan dan alami).`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  try {
+    const rawBook = await generateJsonWithGemini<Record<string, unknown>>({
+      prompt,
+      systemInstruction:
+        'Anda adalah penulis buku bacaan siswa SMA berstandar Kurikulum Merdeka di SMAN 2 BUAY BAHUGA, Kabupaten Way Kanan, Provinsi Lampung. Tulis buku bacaan bergambar yang menarik, akurat secara keilmuan, mudah dicerna siswa, bebas dari kode LaTeX mentah, dan kembalikan JSON murni sesuai skema. Jangan mengarang nomor regulasi atau kutipan fiktif.',
+      schema: responseSchema,
+      thinkingLevel: 'low',
+    });
+
+    const rawPalette = String(rawBook.palette || '');
+    const chosenPalette =
+      input.preferredPalette !== 'auto'
+        ? input.preferredPalette
+        : (ALLOWED_READING_PALETTES as readonly string[]).includes(rawPalette)
+          ? (rawPalette as (typeof ALLOWED_READING_PALETTES)[number])
+          : defaultVisual.palette;
+
+    const rawMotif = String(rawBook.motif || '');
+    const chosenMotif = (ALLOWED_READING_MOTIFS as readonly string[]).includes(rawMotif)
+      ? (rawMotif as (typeof ALLOWED_READING_MOTIFS)[number])
+      : defaultVisual.motif;
+
+    const rawChips = Array.isArray(rawBook.chips) ? rawBook.chips.map((c) => clampText(c, 40)).filter(Boolean) : [];
+    const chips: [string, string, string] = [
+      rawChips[0] || `Kelas ${input.gradeLevel}`,
+      rawChips[1] || input.chapterLabel,
+      rawChips[2] || `Sem. ${input.semester}`,
+    ];
+
+    const rawSections = Array.isArray(rawBook.sections) ? rawBook.sections : [];
+    const sections = rawSections.slice(0, 8).map((sec, idx) => {
+      const sObj = (sec || {}) as Record<string, unknown>;
+      const rawHighlights = Array.isArray(sObj.highlights)
+        ? sObj.highlights.map((h) => clampText(h, 190)).filter(Boolean).slice(0, 6)
+        : [];
+      return {
+        heading: clampText(sObj.heading, 190, `${idx + 1}. Bagian ${idx + 1}`),
+        body: clampText(sObj.body, 7800, 'Materi bacaan sedang dilengkapi.'),
+        highlights: rawHighlights.length > 0 ? rawHighlights : ['Pahami konsep inti sub-bab ini.', 'Catat istilah baru yang ditemui.', 'Kaitkan dengan contoh di sekitar sekolah.'],
+        imageCaption: clampText(sObj.imageCaption, 280, `Ilustrasi visual pendukung bagian ${idx + 1}: ${input.topic}.`),
+      };
+    });
+
+    if (sections.length === 0) {
+      res.status(502).json({
+        error: 'EMPTY_SECTIONS',
+        message: 'AI tidak menghasilkan sub-bab bahan bacaan yang lengkap. Silakan coba klik Buat ulang.',
+      });
+      return;
+    }
+
+    const rawObjectives = Array.isArray(rawBook.learningObjectives)
+      ? rawBook.learningObjectives.map((o) => clampText(o, 480)).filter(Boolean).slice(0, 6)
+      : [];
+    const rawConcepts = Array.isArray(rawBook.keyConcepts)
+      ? rawBook.keyConcepts
+          .map((c) => {
+            const cObj = (c || {}) as Record<string, unknown>;
+            const term = clampText(cObj.term, 110);
+            const definition = clampText(cObj.definition, 580);
+            return term && definition ? { term, definition } : null;
+          })
+          .filter((x): x is { term: string; definition: string } => Boolean(x))
+          .slice(0, 10)
+      : [];
+    const rawReflections = Array.isArray(rawBook.reflectionQuestions)
+      ? rawBook.reflectionQuestions.map((q) => clampText(q, 480)).filter(Boolean).slice(0, 6)
+      : [];
+
+    const title = clampText(rawBook.title, 190, input.topic);
+    const slug = `${input.subjectName}-${input.gradeLevel}-${input.semester}-${title}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 80);
+
+    const bookId = `bb-ai-${slug}-${Date.now().toString(36)}`;
+    const fullChapterLabel = clampText(`${bookField} · ${input.subjectName} Kelas ${input.gradeLevel} (${input.semester})`, 80);
+
+    const artCards = sections.slice(0, 3).map((sec, i) => ({
+      badge: clampText(chips[i] || `Poin ${i + 1}`, 38),
+      title: clampText(sec.heading.replace(/^\d+\.\s*/, ''), 115),
+      detail: clampText(sec.imageCaption, 380),
+    }));
+
+    const book = {
+      id: bookId,
+      subjectName: input.subjectName,
+      chapterNumber,
+      chapterLabel: fullChapterLabel,
+      title,
+      bookField,
+      bookGrade: input.gradeLevel,
+      bookTheme: clampText(rawBook.bookTheme, 190, input.topic),
+      bookSubtitle: clampText(
+        rawBook.bookSubtitle,
+        580,
+        `Buku bacaan bergambar ${input.subjectName} untuk membantu siswa memahami ${input.topic} secara mudah dan menyenangkan.`,
+      ),
+      fase,
+      semester: input.semester,
+      estimatedMinutes: input.estimatedMinutes,
+      sourceLabel: 'Generator Bahan Bacaan AI · Perlu Verifikasi Guru',
+      isAiGenerated: true,
+      illustration: {
+        palette: chosenPalette,
+        motif: chosenMotif,
+        eyebrow: clampText(rawBook.eyebrow, 110, `${input.subjectName} · Kelas ${input.gradeLevel} · ${bookField}`),
+        headline: clampText(title, 210),
+        chips,
+      },
+      learningObjectives:
+        rawObjectives.length > 0
+          ? rawObjectives
+          : [`Memahami konsep utama mengenai ${input.topic} secara runtut.`, `Menjelaskan penerapan materi ${input.topic} dalam kehidupan sehari-hari.`],
+      summary: clampText(
+        rawBook.summary,
+        2400,
+        `Bacaan ini mengajak siswa memahami ${input.topic} dengan bahasa yang ringan, contoh nyata, dan ringkasan visual.`,
+      ),
+      sections,
+      artCards,
+      keyConcepts: rawConcepts,
+      workedExample: clampText(rawBook.workedExample, 4800),
+      reflectionQuestions:
+        rawReflections.length > 0
+          ? rawReflections
+          : [
+              `Apa ide paling penting yang Anda pelajari dari bacaan "${title}"?`,
+              'Bagaimana cara menerapkan konsep tersebut dalam kehidupan sehari-hari di sekolah atau rumah?',
+            ],
+      practiceTask: clampText(
+        rawBook.practiceTask,
+        1900,
+        `Buatlah ringkasan kreatif atau peta konsep singkat tentang "${input.topic}" berdasarkan isi bacaan di atas.`,
+      ),
+    };
+
+    res.json({
+      data: book,
+      message: 'Buku bahan bacaan siswa bergambar berhasil dibuat. Periksa hasilnya, unduh, atau publikasikan ke Ruang Murid.',
+    });
+  } catch (err) {
+    res.status(502).json({
+      error: 'AI_GENERATE_FAILED',
+      message: err instanceof Error ? err.message : 'Gagal membuat bahan bacaan siswa bergambar dengan AI.',
+    });
+  }
 });
 
 // Ekstraksi Bahan Ajar otomatis dari Impor File/Teks, Word (.docx), Link Materi/Soal (URL), dan Foto

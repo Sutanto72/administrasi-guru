@@ -1,43 +1,28 @@
 import { apiFetch } from './api';
-import { buildDefaultOsnQuestions } from './osnLibrary';
+import { buildDefaultOsn2025Packets } from './osnLibrary';
 import type { MediaProvider } from './mediaLinks';
 import type {
   BankSoalQuestion,
-  BankSoalStudentQuestion,
   BankSoalSubmissionItemResult,
 } from './bankSoalTypes';
+import type {
+  OsnBankPacket,
+  OsnPacketStatus,
+  OsnPublicPacket,
+  OsnStageId,
+  OsnVolume,
+} from './osn2025Types';
 
-export interface OsnPublishedPacket {
-  id: string;
-  title: string;
-  branchName: string;
-  academicYear: string;
-  durationMinutes: number;
-  kktp: number;
-  instructions: string;
-  showExplanationAfterSubmit: boolean;
-  publishedByName: string;
-  publishedByEmail?: string;
-  publishedAt: string;
-  questions: BankSoalQuestion[];
-}
+export type {
+  OsnBankPacket,
+  OsnPacketStatus,
+  OsnPublicPacket,
+  OsnStageId,
+  OsnVolume,
+};
 
-export interface OsnPublicPacket {
-  id: string;
-  title: string;
-  branchName: string;
-  academicYear: string;
-  durationMinutes: number;
-  kktp: number;
-  instructions: string;
-  showExplanationAfterSubmit: boolean;
-  publishedByName: string;
-  publishedAt: string;
-  questionCount: number;
-  pgCount: number;
-  uraianCount: number;
-  questions: BankSoalStudentQuestion[];
-}
+/** Kompatibilitas alias dengan tipe lama jika ada import di modul lain. */
+export type OsnPublishedPacket = OsnBankPacket;
 
 export interface OsnActiveTokenRecord {
   token: string;
@@ -61,6 +46,7 @@ export interface OsnSubmissionRecord {
   packetId: string;
   packetTitle: string;
   branchName: string;
+  stage?: OsnStageId;
   publishedByName?: string;
   issuedByName?: string;
   issuedByEmail?: string;
@@ -99,102 +85,8 @@ export interface OsnPembinaLink {
   createdAt: string;
 }
 
-const DRAFT_KEY = 'sman2bb_osn_drafts_v1';
-const LOCAL_PUB_KEY = 'sman2bb_osn_published_v1';
 const LOCAL_LOCKS_KEY = 'sman2bb_osn_completed_locks_v1';
 const LOCAL_EVALS_KEY = 'sman2bb_osn_my_evaluations_v1';
-
-type DraftMap = Record<string, BankSoalQuestion[]>;
-
-function getDraftMapKey(branchName: string, ownerEmail?: string): string {
-  const cleanOwner = (ownerEmail || 'local').trim().toLowerCase();
-  return `${cleanOwner}::${branchName}`;
-}
-
-export function loadOsnDraftQuestions(branchName: string, ownerEmail?: string): BankSoalQuestion[] {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      const scopedKey = getDraftMapKey(branchName, ownerEmail);
-      if (Array.isArray(map[scopedKey]) && map[scopedKey].length > 0) {
-        return map[scopedKey];
-      }
-      if (Array.isArray(map[branchName]) && map[branchName].length > 0) {
-        return map[branchName];
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return buildDefaultOsnQuestions(branchName);
-}
-
-export function saveOsnDraftQuestions(
-  branchName: string,
-  questions: BankSoalQuestion[],
-  ownerEmail?: string,
-): void {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    const map: DraftMap = raw ? (JSON.parse(raw) as DraftMap) : {};
-    map[getDraftMapKey(branchName, ownerEmail)] = questions;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-export function resetOsnDraftToLibrary(branchName: string, ownerEmail?: string): BankSoalQuestion[] {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) {
-      const map = JSON.parse(raw) as DraftMap;
-      delete map[getDraftMapKey(branchName, ownerEmail)];
-      delete map[branchName];
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
-    }
-  } catch {
-    // ignore
-  }
-  return buildDefaultOsnQuestions(branchName);
-}
-
-function loadLocalPublished(): OsnPublishedPacket[] {
-  try {
-    const raw = localStorage.getItem(LOCAL_PUB_KEY);
-    return raw ? (JSON.parse(raw) as OsnPublishedPacket[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalPublished(list: OsnPublishedPacket[]): void {
-  try {
-    localStorage.setItem(LOCAL_PUB_KEY, JSON.stringify(list));
-  } catch {
-    // ignore
-  }
-}
-
-function toPublicMetadata(packet: OsnPublishedPacket): OsnPublicPacket {
-  return {
-    id: packet.id,
-    title: packet.title,
-    branchName: packet.branchName,
-    academicYear: packet.academicYear,
-    durationMinutes: packet.durationMinutes,
-    kktp: packet.kktp,
-    instructions: packet.instructions,
-    showExplanationAfterSubmit: packet.showExplanationAfterSubmit,
-    publishedByName: packet.publishedByName,
-    publishedAt: packet.publishedAt,
-    questionCount: packet.questions.length,
-    pgCount: packet.questions.filter((q) => q.type === 'PG').length,
-    uraianCount: packet.questions.filter((q) => q.type === 'Uraian').length,
-    questions: [],
-  };
-}
 
 export function buildOsnPacketId(branchName: string, ownerEmail?: string): string {
   const branchSlug = branchName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -208,66 +100,164 @@ export function buildOsnPacketId(branchName: string, ownerEmail?: string): strin
   return `osn-pkt-${branchSlug}-${ownerSlug}`;
 }
 
-export async function fetchOsnPublishedPackets(branchName?: string): Promise<{
+/**
+ * Mengambil paket OSN yang SUDAH DIPUBLIKASIKAN untuk Ruang OSN Murid / Pratinjau Murid.
+ * Kunci jawaban & pembahasan selalu disterilkan di sisi server.
+ */
+export async function fetchOsnPublishedPackets(
+  branchName?: string,
+  stage?: OsnStageId | 'Semua Tahap',
+): Promise<{
   data: OsnPublicPacket[];
   source: 'server' | 'local';
 }> {
   try {
-    const qs = branchName && branchName !== 'Semua Cabang' ? `?branchName=${encodeURIComponent(branchName)}` : '';
-    const res = await apiFetch<{ data: OsnPublicPacket[] }>(`/api/osn/packets${qs}`);
+    const qs = new URLSearchParams();
+    if (branchName && branchName !== 'Semua Cabang') qs.set('branchName', branchName);
+    if (stage && stage !== 'Semua Tahap') qs.set('stage', stage);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await apiFetch<{ data: OsnPublicPacket[] }>(`/api/osn/packets${query}`);
     return { data: res.data || [], source: 'server' };
   } catch {
-    let local = loadLocalPublished();
-    if (branchName && branchName !== 'Semua Cabang') {
-      local = local.filter((p) => p.branchName === branchName);
-    }
-    return { data: local.map(toPublicMetadata), source: 'local' };
+    return { data: [], source: 'local' };
   }
 }
 
-export async function publishOsnPacket(
-  packet: Omit<OsnPublishedPacket, 'publishedAt'>,
-): Promise<{ ok: boolean; source: 'server' | 'local'; message: string }> {
-  const fullPacket: OsnPublishedPacket = {
-    ...packet,
-    publishedAt: new Date().toISOString(),
-  };
-
-  const existing = loadLocalPublished().filter((p) => p.id !== fullPacket.id);
-  saveLocalPublished([fullPacket, ...existing]);
-
+/**
+ * Mengambil seluruh paket OSN (Draf & Dipublikasikan) lengkap dengan kunci & pembahasan
+ * dari SATU SUMBER database `osn_bank_soal` khusus Guru Pembimbing / Waka / Admin.
+ */
+export async function fetchStaffOsnPackets(params?: {
+  branchName?: string;
+  stage?: OsnStageId | 'Semua Tahap';
+}): Promise<{
+  data: OsnBankPacket[];
+  source: 'server' | 'fallback';
+  storageBackend?: string;
+  errorMessage?: string;
+}> {
   try {
-    const res = await apiFetch<{ message: string }>('/api/osn/publish', {
-      method: 'POST',
-      body: JSON.stringify({ packet: fullPacket }),
-    });
+    const qs = new URLSearchParams();
+    if (params?.branchName && params.branchName !== 'Semua Cabang') {
+      qs.set('branchName', params.branchName);
+    }
+    if (params?.stage && params.stage !== 'Semua Tahap') {
+      qs.set('stage', params.stage);
+    }
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await apiFetch<{
+      data: OsnBankPacket[];
+      storageBackend?: string;
+    }>(`/api/osn/staff/packets${query}`);
     return {
-      ok: true,
+      data: Array.isArray(res.data) ? res.data : [],
       source: 'server',
-      message: res.message || 'Paket OSN berhasil dipublikasikan ke Ruang OSN Murid.',
+      storageBackend: res.storageBackend,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : '';
+    let fallback = buildDefaultOsn2025Packets();
+    if (params?.branchName && params.branchName !== 'Semua Cabang') {
+      fallback = fallback.filter((p) => p.branchName === params.branchName);
+    }
+    if (params?.stage && params.stage !== 'Semua Tahap') {
+      fallback = fallback.filter((p) => p.stage === params.stage);
+    }
     return {
-      ok: true,
-      source: 'local',
-      message: msg
-        ? `Tersimpan lokal (${msg}). Masuk sebagai akun Guru/Pembina terhubung Supabase agar langsung tampil di semua HP peserta OSN.`
-        : 'Tersimpan lokal. Masuk sebagai akun Guru/Pembina terhubung Supabase agar tampil di semua perangkat peserta.',
+      data: fallback,
+      source: 'fallback',
+      errorMessage: err instanceof Error ? err.message : undefined,
     };
   }
 }
 
-export async function unpublishOsnPacket(id: string): Promise<{ message: string }> {
-  saveLocalPublished(loadLocalPublished().filter((p) => p.id !== id));
-  try {
-    const res = await apiFetch<{ message: string }>(`/api/osn/published/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    return { message: res.message || 'Publikasi paket OSN berhasil ditarik.' };
-  } catch {
-    return { message: 'Publikasi lokal paket OSN telah dihapus.' };
-  }
+/**
+ * Menyimpan perubahan satu paket OSN langsung ke database tunggal `osn_bank_soal`.
+ */
+export async function saveStaffOsnPacket(packet: OsnBankPacket): Promise<{
+  data: OsnBankPacket;
+  persistedRemote?: boolean;
+  storageBackend?: string;
+  message: string;
+}> {
+  return apiFetch<{
+    data: OsnBankPacket;
+    persistedRemote?: boolean;
+    storageBackend?: string;
+    message: string;
+  }>('/api/osn/staff/packets/save', {
+    method: 'POST',
+    body: JSON.stringify({ packet }),
+  });
+}
+
+/**
+ * Memperbarui status publikasi (`draft` / `published`) dan konfirmasi tampil kunci/pembahasan
+ * setelah submit (`showExplanationAfterSubmit`) tanpa menggandakan atau menghapus soal.
+ */
+export async function updateOsnPacketVisibility(
+  id: string,
+  payload: {
+    status?: OsnPacketStatus;
+    showExplanationAfterSubmit?: boolean;
+    durationMinutes?: number;
+    kktp?: number;
+    title?: string;
+    instructions?: string;
+  },
+): Promise<{
+  data: OsnBankPacket;
+  persistedRemote?: boolean;
+  message: string;
+}> {
+  return apiFetch<{
+    data: OsnBankPacket;
+    persistedRemote?: boolean;
+    message: string;
+  }>(`/api/osn/staff/packets/${encodeURIComponent(id)}/visibility`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Memuat ulang / mengganti seluruh isi bank soal OSN dengan 36 paket resmi OSN 2025 Jilid 1 & 2.
+ */
+export async function resetOsnBankTo2025(): Promise<{
+  data: OsnBankPacket[];
+  persistedRemote?: boolean;
+  message: string;
+}> {
+  return apiFetch<{
+    data: OsnBankPacket[];
+    persistedRemote?: boolean;
+    message: string;
+  }>('/api/osn/staff/reset-2025', {
+    method: 'POST',
+  });
+}
+
+/**
+ * Membuat / memperkaya pembahasan & rubrik otomatis menggunakan layanan AI server-side.
+ */
+export async function generateOsnQuestionExplanation(payload: {
+  branchName: string;
+  stage: OsnStageId;
+  question: BankSoalQuestion;
+}): Promise<{
+  explanation?: string;
+  modelAnswer?: string;
+  rubric?: string;
+  message: string;
+}> {
+  return apiFetch<{
+    explanation?: string;
+    modelAnswer?: string;
+    rubric?: string;
+    message: string;
+  }>('/api/osn/staff/generate-explanation', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function rotateOsnToken(payload: {

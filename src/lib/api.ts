@@ -33,7 +33,8 @@ export async function apiFetch<T = unknown>(
     path.includes('/api/bahan-ajar/extract') ||
     path.includes('/api/tugas-kelompok/extract') ||
     path.includes('/api/osn/staff/generate-explanation');
-  const timeoutMs = isAiEndpoint ? 90000 : 25000;
+  // AI: harus lebih besar dari AI_TOTAL_BUDGET_MS (110 detik) di server/gemini.ts
+  const timeoutMs = isAiEndpoint ? 125000 : 25000;
   const maxAttempts = isIdempotentGet ? 2 : 1;
 
   let lastErr: unknown = null;

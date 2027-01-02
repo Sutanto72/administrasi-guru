@@ -110,11 +110,17 @@ function parseJsonLenient<T>(raw: string, errorMessage: string): T {
   throw new Error(errorMessage);
 }
 
+// Total waktu satu permintaan AI, termasuk coba ulang. Harus lebih kecil dari
+// batas tunggu browser untuk endpoint AI (src/lib/api.ts).
+const AI_TOTAL_BUDGET_MS = 110_000;
+const AI_MIN_ATTEMPT_MS = 5_000;
+
 async function runWithRetryAndFallback<T>(
-  runner: (model: string) => Promise<T>,
-  options?: { allowPrimaryRetry?: boolean }
+  runner: (model: string, timeoutMs: number) => Promise<T>,
+  options: { perCallTimeoutMs: number; deadline?: number; allowPrimaryRetry?: boolean }
 ): Promise<T> {
-  const attempts: Array<{ model: string; waitMs: number }> = options?.allowPrimaryRetry === false
+  const deadline = options.deadline ?? Date.now() + AI_TOTAL_BUDGET_MS;
+  const attempts: Array<{ model: string; waitMs: number }> = options.allowPrimaryRetry === false
     ? [
         { model: 'gemini-helium', waitMs: 0 },
         { model: 'gemini-3.5-flash-lite', waitMs: 400 },
@@ -126,13 +132,14 @@ async function runWithRetryAndFallback<T>(
       ];
 
   let lastErr: unknown;
-  let primaryQuotaHit = false;
+  let skipPrimary = false;
   for (const step of attempts) {
-    // Jika model utama terkena batas kuota (429), langsung pindah ke model gratis cadangan
-    if (primaryQuotaHit && step.model === 'gemini-helium') continue;
+    // Jika model utama kena batas kuota (429) atau kehabisan waktu, langsung pindah ke model cadangan
+    if (skipPrimary && step.model === 'gemini-helium') continue;
+    if (deadline - Date.now() - step.waitMs < AI_MIN_ATTEMPT_MS) break;
     if (step.waitMs > 0) await delay(step.waitMs);
     try {
-      return await runner(step.model);
+      return await runner(step.model, Math.min(options.perCallTimeoutMs, deadline - Date.now()));
     } catch (err) {
       lastErr = err;
       if (isAuthOrKeyError(err)) {
@@ -140,13 +147,16 @@ async function runWithRetryAndFallback<T>(
       }
       if (isQuotaExhaustedError(err)) {
         if (step.model === 'gemini-helium') {
-          primaryQuotaHit = true;
+          skipPrimary = true;
           continue;
         }
         throw new Error(formatGeminiError(err));
       }
       if (!isTransientOverloadError(err)) {
         throw new Error(formatGeminiError(err));
+      }
+      if (err instanceof Error && err.message.startsWith('timeout:')) {
+        skipPrimary = true;
       }
     }
   }
@@ -223,8 +233,8 @@ export async function generateWithGeminiGrounded(options: {
     options.systemInstruction ||
     'Anda adalah ASISTEN AI SMAN 2 BUAY BAHUGA, Kecamatan Buay Bahuga, Kabupaten Way Kanan, Provinsi Lampung. Gunakan Bahasa Indonesia baku, edukatif, praktis, dan sopan. Jangan mengarang nomor surat resmi, regulasi fiktif, kutipan CP kementerian yang belum diverifikasi, referensi fiktif, atau diagnosis psikologis. Selalu beri penanda bahwa konten dibuat dengan bantuan AI dan memerlukan verifikasi guru/pejabat berwenang.';
 
-  const callModel = async (model: string, withSearch: boolean) => {
-    const perCallTimeoutMs = withSearch ? 12_000 : 45_000;
+  const deadline = Date.now() + AI_TOTAL_BUDGET_MS;
+  const callModel = async (model: string, withSearch: boolean, timeoutMs: number) => {
     const interaction = await withTimeout(
       ai.interactions.create({
         model,
@@ -234,7 +244,7 @@ export async function generateWithGeminiGrounded(options: {
         ...(withSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
         store: false,
       }),
-      perCallTimeoutMs,
+      timeoutMs,
       withSearch ? 'pencarian AI' : 'layanan AI'
     );
 
@@ -250,19 +260,25 @@ export async function generateWithGeminiGrounded(options: {
     try {
       // Coba 1x cepat dengan Google Search grounding; jika kuota/lambat/tidak didukung,
       // segera lanjut tanpa search menggunakan tautan resmi terkurasi sekolah.
-      return await callModel('gemini-helium', true);
+      return await callModel('gemini-helium', true, 12_000);
     } catch (err) {
       if (isAuthOrKeyError(err)) {
         throw new Error(formatGeminiError(err));
       }
       if (shouldFallbackWithoutSearch(err)) {
-        return runWithRetryAndFallback((model) => callModel(model, false));
+        return runWithRetryAndFallback((model, timeoutMs) => callModel(model, false, timeoutMs), {
+          perCallTimeoutMs: 45_000,
+          deadline,
+        });
       }
       throw new Error(formatGeminiError(err));
     }
   }
 
-  return runWithRetryAndFallback((model) => callModel(model, false));
+  return runWithRetryAndFallback((model, timeoutMs) => callModel(model, false, timeoutMs), {
+    perCallTimeoutMs: 45_000,
+    deadline,
+  });
 }
 
 export async function generateWithGemini(options: {
@@ -285,7 +301,7 @@ export async function generateJsonWithGemini<T>(options: {
     throw new Error('Layanan AI (GEMINI_API_KEY) belum dikonfigurasi pada server.');
   }
 
-  const raw = await runWithRetryAndFallback(async (model) => {
+  const raw = await runWithRetryAndFallback(async (model, timeoutMs) => {
     const interaction = await withTimeout(
       ai.interactions.create({
         model,
@@ -301,7 +317,7 @@ export async function generateJsonWithGemini<T>(options: {
         },
         store: false,
       }),
-      70_000,
+      timeoutMs,
       'pembuatan JSON AI'
     );
 
@@ -310,7 +326,7 @@ export async function generateJsonWithGemini<T>(options: {
       throw new Error('Layanan AI tidak mengembalikan data terstruktur. Silakan coba ulangi.');
     }
     return out;
-  });
+  }, { perCallTimeoutMs: 70_000 });
 
   return parseJsonLenient<T>(
     raw,
@@ -342,7 +358,7 @@ export async function generateMultimodalJsonWithGemini<T>(options: {
     { type: 'text' as const, text: options.prompt },
   ];
 
-  const raw = await runWithRetryAndFallback(async (model) => {
+  const raw = await runWithRetryAndFallback(async (model, timeoutMs) => {
     const interaction = await withTimeout(
       ai.interactions.create({
         model,
@@ -356,7 +372,7 @@ export async function generateMultimodalJsonWithGemini<T>(options: {
         },
         store: false,
       }),
-      70_000,
+      timeoutMs,
       'pembacaan foto AI'
     );
 
@@ -365,7 +381,7 @@ export async function generateMultimodalJsonWithGemini<T>(options: {
       throw new Error('Layanan AI tidak berhasil membaca teks dari foto. Pastikan foto cukup terang dan fokus.');
     }
     return out;
-  });
+  }, { perCallTimeoutMs: 70_000 });
 
   return parseJsonLenient<T>(
     raw,
